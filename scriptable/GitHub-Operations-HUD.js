@@ -5,7 +5,7 @@ const ops=importModule("WidgetOperations"),{createStore}=importModule("WidgetDat
 const fm=FileManager.local(),hub=core.makeHub(createStore(fm)),now=Date.now();
 const palette={green:"3FB950",amber:"D29922",red:"F85149",gray:"8B949E",white:"E6EDF3",muted:"8B949E"};
 let d;
-try{d=await ops.collect(core,hub,geo,source,lunar,fm,{manual:!config.runsInWidget});}
+try{d=await ops.collect(core,hub,geo,source,lunar,fm,{manual:!config.runsInWidget,background:config.runsInWidget});}
 catch(_){d={summary:{label:"NO HEALTH DATA",tone:"gray"},workflows:[],publicRows:[],local:[],repositoryState:"missing"};}
 const w=new ListWidget();
 w.backgroundColor=new Color("0D1117");w.setPadding(10,11,10,11);w.spacing=0;
@@ -17,12 +17,12 @@ function text(stack,value,size,color="white",bold=false){
 function row(parent,x,isWorkflow=false){
   const r=parent.addStack();r.centerAlignContent();
   text(r,x.label,10,"white");r.addSpacer(3);text(r,x.status,9,x.tone,true);
-  if(isWorkflow)r.url=x.url;parent.addSpacer(2);
+  parent.addSpacer(2);
 }
 const small=config.runsInWidget&&config.widgetFamily==="small";
-const face=args.face==="details"?"details":"overview",ui=importModule("WidgetInteraction");
+const face=args.face==="details"?"details":"overview";
 const head=w.addStack();text(head,face==="details"?"OPERATIONS DETAIL":"GITHUB OPERATIONS",10,"muted",true);head.addSpacer();
-ui.attach(head,face);
+
 if(!small)text(head,"Drawn "+new Date(now).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}),9,"muted",true);
 if(face==="details"){
   w.addSpacer(4);
@@ -80,14 +80,11 @@ if(small){
 }
 w.addSpacer();
 const footer=w.addStack();text(footer,args.releaseVersion||"Preview",9,"muted");footer.addSpacer();
-if(d.publishedAt&&typeof footer.addDate==="function"){
-  text(footer,"Feed ",9,d.repositoryState==="fresh"?"muted":"amber");
-  const age=footer.addDate(new Date(d.publishedAt));age.applyRelativeStyle();
-  age.font=Font.systemFont(9);age.textColor=new Color(palette[d.repositoryState==="fresh"?"muted":"amber"]);age.lineLimit=1;age.minimumScaleFactor=.65;
-}else text(footer,d.publishedAt?"Feed "+ops.age(d.publishedAt,Date.now()):"Feed "+(d.repositoryReason||d.repositoryExecution||"unavailable"),9,d.repositoryState==="fresh"?"muted":"amber");
+text(footer,d.publishedAt?"Feed "+ops.age(d.publishedAt,Date.now()):"Feed "+(d.repositoryReason||d.repositoryExecution||"unavailable"),9,d.repositoryState==="fresh"?"muted":"amber");
 if(small)text(w,"Drawn "+new Date(now).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}),8,"muted");
 
 Script.setWidget(w);
+if(typeof args.mark==="function")args.mark("submitted");
 if(!config.runsInWidget){
   await w.presentMedium();
   // In-app report contains ages and branches but no location or tokens.

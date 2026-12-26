@@ -79,7 +79,7 @@ test("actual bundle renders medium operations HUD without user location or provi
   Color:class{},Size:class{},Font:{systemFont:()=>({}),semiboldSystemFont:()=>({})},Script:{setWidget:()=>rendered=true,complete(){}}};
  vm.runInNewContext(fs.readFileSync(require("node:path").join(__dirname,"../release/preview/widget-bundle.js"),"utf8"),ctx);
  await ctx.module.exports.run("github-operations",{});
- assert.ok(rendered);assert.ok(labels.includes("GITHUB OPERATIONS"));assert.ok(labels.includes("preview-17"));assert.ok(labels.includes("MISSING"));assert.equal(paths.length,2);assert.deepEqual(dates,[now]);assert.ok(labels.some(x=>x.startsWith("Drawn ")));
+ assert.ok(rendered);assert.ok(labels.includes("GITHUB OPERATIONS"));assert.ok(labels.includes("preview-18"));assert.ok(labels.includes("MISSING"));assert.equal(paths.length,2);assert.deepEqual(dates,[]);assert.ok(labels.some(x=>x.startsWith("Drawn ")));
 });
 test("public feed recovery works automatically through API when raw host fails",async()=>{
  const f=memory(),now=Date.now(),calls=[];

@@ -63,7 +63,9 @@ async function run(name,options={}){
     }
   }
   const locTask=location?locate():Promise.resolve(null);
-  const publicTask=tide||iss||moon?source.sync(core,hub,geo,clock(),async()=>{
+  const orbit=iss&&!all&&!manual?hub.read(geo.keys.iss,geo.policies.iss):null;
+  const orbitDue=!orbit||orbit.status!=="fresh"||now-orbit.fetchedAt>=geo.policies.iss.interval;
+  const publicTask=tide||moon||(iss&&orbitDue)?source.sync(core,hub,geo,clock(),async()=>{
     return source.retrieveWithFallback(geo,clock,getJSON);
   },manual):Promise.resolve(null);
   const weatherTask=async()=>{
@@ -112,6 +114,7 @@ async function run(name,options={}){
   };
   const issTask=async()=>{
     if(!iss)return;
+    if(!orbitDue){report.iss="fresh / cache";return;}
     const shared=await publicTask;
     const prior=hub.read(geo.keys.iss,geo.policies.iss);
     // A newer local orbit is valid even if GitHub publishes an older epoch.

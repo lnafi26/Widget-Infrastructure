@@ -17,7 +17,7 @@ ENTRIES = {
     "github-operations": ("GitHub-Operations-HUD", "widget"),
     "refresh": ("WidgetDataRefresh-Preview", "refresh"),
 }
-VERSION = "preview-17"
+VERSION = "preview-18"
 VENDOR_NAMES = ("astronomy-engine-2.1.19-reviewed", "satellite-5.0.0-reviewed")
 OUTPUT = ROOT / "release" / "preview"
 def source(name):
@@ -62,35 +62,26 @@ const entries = Object.create(null);
         parts.append(f"entries[{json.dumps(key)}] = async function(importModule,args) {{\n{source(name)}\n}};\n")
     parts.append("""module.exports = { async run(name,runtimeArgs) {
   if (!Object.prototype.hasOwnProperty.call(entries,name)) throw Error("Unknown widget entry");
-  let face="overview";
-  // The installed launcher passes only the allowlisted entry name. Scriptable
-  // supplies widgetAction as a native global during a stack-action invocation.
-  if(typeof config!=="undefined"&&config.runsInWidget&&typeof FileManager!=="undefined"){
-    const ui=load("WidgetInteraction"),fm=FileManager.local(),family=config.widgetFamily;
-    if(ui.supported(name,family)){
-      const action=typeof args!=="undefined"?args.widgetAction:null;
-      const accepted=ui.accept(fm,name,family,action);
-      if(accepted){
-        // Persist the requested face before any network work. The system reloads
-        // the widget after the action returns; do not display an app preview.
-        try{
-          if(typeof Request!=="undefined"){
-            if(name==="github-operations"){
-              const core=load("WidgetDataCore"),{createStore}=load("WidgetDataLocalStore");
-              await load("WidgetOperations").collect(core,core.makeHub(createStore(fm)),load("WidgetGeoData"),load("WidgetPublicData"),load("WidgetLunarImages"),fm,{manual:true,interactive:true});
-            }else await load("WidgetAutoRefresh").run(name,{manual:true,budget:6500});
-          }
-        }catch(e){console.log("Interactive refresh unavailable: "+String(e));}
-        Script.complete();return;
-      }
-      face=ui.read(fm,name,family);
-    }
+  // Recovery release: ignore any previously installed native action or face.
+  // Always submit a normal widget; no action-only completion path.
+  const face="overview";
+  const monitored=typeof config!=="undefined"&&config.runsInWidget&&["iss-tracker","github-operations"].includes(name)&&typeof FileManager!=="undefined";
+  const started=Date.now();
+  function mark(phase){
+    if(!monitored)return;
+    try{
+      const fm=FileManager.local(),path=fm.joinPath(fm.documentsDirectory(),"widget-run-"+name+".json");
+      fm.writeString(path,JSON.stringify({version:RELEASE_VERSION,started,phase,elapsed:Date.now()-started}));
+    }catch(_){}
   }
+  mark("started");
   if (name !== "refresh" && name !== "github-operations" && typeof FileManager !== "undefined" && typeof Request !== "undefined") {
-    try { await load("WidgetAutoRefresh").run(name,{manual:!config.runsInWidget,budget:config.runsInWidget?6000:28000}); }
+    try { await load("WidgetAutoRefresh").run(name,{manual:!config.runsInWidget,budget:config.runsInWidget?(name==="iss-tracker"?3200:6000):28000}); }
     catch(e) { console.log("Shared refresh unavailable: " + String(e)); }
   }
-  return entries[name](load,{...runtimeArgs,face,releaseVersion:RELEASE_VERSION});
+  mark("rendering");
+  try{return await entries[name](load,{...runtimeArgs,face,releaseVersion:RELEASE_VERSION,mark});}
+  catch(e){mark("render exception");throw e;}
 }};
 """)
     bundle = "".join(parts).encode("utf-8")

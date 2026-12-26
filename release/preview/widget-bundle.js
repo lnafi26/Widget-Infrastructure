@@ -486,7 +486,15 @@ function cachedISSPass(fm,core,e,loc,now,compute){
   if(valid(pass))try{fm.writeString(path,JSON.stringify({key:e.key,scope,at:now,pass}));}catch(_){}
   return pass;
 }
-module.exports={cachedISSPass,keys,urls,policies,normalizeISS,normalizeStations,legacyStations,legacyTides,nearestStation,tideKey,tideURL,normalizeTides,covers,reserveISS,refreshGeo,observer,readTideView,saveTideView,readTide};
+function passProgress(fm){
+  const path=fm.joinPath(fm.documentsDirectory(),"widget-iss-pass-progress-v1.json");
+  return {
+    read(){try{return JSON.parse(fm.readString(path));}catch(_){return null;}},
+    save(v){try{fm.writeString(path,JSON.stringify(v));}catch(_){}},
+    clear(){try{if(fm.fileExists(path))fm.remove(path);}catch(_){}}
+  };
+}
+module.exports={passProgress,cachedISSPass,keys,urls,policies,normalizeISS,normalizeStations,legacyStations,legacyTides,nearestStation,tideKey,tideURL,normalizeTides,covers,reserveISS,refreshGeo,observer,readTideView,saveTideView,readTide};
 
 };
 factories["WidgetAstronomy"] = function(module, exports, importModule) {
@@ -606,6 +614,24 @@ function createCache(fm){
       .sort((a,b)=>b.at-a.at)[0];
     return x?{...x,status:x.at===wanted?"fresh":"stale"}:null;
   }
+  // Diagnostics only need published cache metadata, not decoded image pixels.
+  // The lunar widget itself still validates/decodes the actual image.
+  function displayMetadata(now){
+    const wanted=Math.floor(now/H)*H,frames=[];
+    for(const i of [0,1])try{
+      const m=JSON.parse(fm.readString(path("frame-"+i+".json")));
+      if(frame(m.at).at===m.at&&frame(m.at).url===m.url&&fm.fileExists(path("frame-"+i+".jpg")))frames.push(m.at);
+    }catch(_){}
+    try{
+      const k=/^(\d{4})-(\d{4})$/.exec(fm.readString(fm.joinPath(fm.documentsDirectory(),"lunar-v3-frame.txt")).trim());
+      if(k&&fm.fileExists(fm.joinPath(fm.documentsDirectory(),"lunar-v3-small.png"))){
+        const at=Date.UTC(+k[1],0,1)+(+k[2]-1)*H;
+        if(frame(at).year===+k[1]&&frame(at).n===+k[2])frames.push(at);
+      }
+    }catch(_){}
+    const at=frames.filter(t=>t<=wanted&&wanted-t<=24*H).sort((a,b)=>b-a)[0];
+    return at===undefined?null:{at,status:at===wanted?"fresh":"stale"};
+  }
   async function refresh(now,getImage){
     const f=frame(now),old=read(now);
     if(old?.status==="fresh")return "fresh / cache";
@@ -623,7 +649,7 @@ function createCache(fm){
     if(slot(i)?.at!==f.at)throw Error("Image publish failed");
     return "fresh / network";
   }
-  return {read,readDisplay,refresh};
+  return {read,readDisplay,displayMetadata,refresh};
 }
 // Shared image fetch used by Refresh all and the explicit in-app lunar preview.
 async function fetchImage(url,timeout=12000){
@@ -876,7 +902,9 @@ async function run(name,options={}){
     }
   }
   const locTask=location?locate():Promise.resolve(null);
-  const publicTask=tide||iss||moon?source.sync(core,hub,geo,clock(),async()=>{
+  const orbit=iss&&!all&&!manual?hub.read(geo.keys.iss,geo.policies.iss):null;
+  const orbitDue=!orbit||orbit.status!=="fresh"||now-orbit.fetchedAt>=geo.policies.iss.interval;
+  const publicTask=tide||moon||(iss&&orbitDue)?source.sync(core,hub,geo,clock(),async()=>{
     return source.retrieveWithFallback(geo,clock,getJSON);
   },manual):Promise.resolve(null);
   const weatherTask=async()=>{
@@ -925,6 +953,7 @@ async function run(name,options={}){
   };
   const issTask=async()=>{
     if(!iss)return;
+    if(!orbitDue){report.iss="fresh / cache";return;}
     const shared=await publicTask;
     const prior=hub.read(geo.keys.iss,geo.policies.iss);
     // A newer local orbit is valid even if GitHub publishes an older epoch.
@@ -1099,7 +1128,7 @@ function localViews(core,hub,geo,lunar,fm,now){
   }
   const tide=geo.readTideView(core,hub,now,now+H,now);
   views.push(["TIDE",tide?(tide.location.gps?"fresh":"stale"):"missing"]);
-  const image=lunar.createCache(fm).readDisplay(now);
+  const cache=lunar.createCache(fm),image=cache.displayMetadata?cache.displayMetadata(now):cache.readDisplay(now);
   views.push(["MOON",image?.status||"missing"]);
   views.push(["ISS",hub.read(geo.keys.iss,geo.policies.iss).status]);
   return views.map(([label,status])=>({label,status,tone:status==="fresh"?"green":["stale","saved"].includes(status)?"amber":"gray"}));
@@ -1132,7 +1161,21 @@ async function requestJSON(url,headers,timeout=4){
   try{return JSON.parse(s);}catch(_){throw Error("invalid JSON");}
 }
 async function collect(core,hub,geo,source,lunar,fm,options={}){
-  const now=options.clock||Date.now,get=options.getJSON||requestJSON;
+  const now=options.clock||Date.now,fetch=options.getJSON||requestJSON;
+  const deadline=now()+(options.background?2800:20000);
+  const get=async(url,headers,timeout=4)=>{
+    if(!options.background)return fetch(url,headers,timeout);
+    const remaining=deadline-now();
+    if(remaining<300)throw Error("refresh budget exhausted");
+    const ms=Math.min(remaining,Math.ceil(timeout*1000));
+    let timer;
+    try{
+      const task=fetch(url,headers,ms/1000);
+      return typeof Timer==="undefined"?await task:await Promise.race([task,new Promise((_,reject)=>{
+        timer=Timer.schedule(ms,false,()=>reject(Error("timeout")));
+      })]);
+    }finally{if(timer)timer.invalidate();}
+  };
   const headers={"Accept":"application/vnd.github+json","User-Agent":"WidgetInfrastructure/1.2"};
   // One five-minute repository-level request instead of three. Preserve
   // existing provider throttling across release upgrades.
@@ -1142,7 +1185,7 @@ async function collect(core,hub,geo,source,lunar,fm,options={}){
   const jobs=(async()=>{
     const batch=oldThrottle?{...hub.read(batchKey,batchPolicy),execution:"cooldown",reason:oldThrottle.reason}:
       await hub.refresh(batchKey,options.manual?{...batchPolicy,force:true,recover:true}:batchPolicy,async()=>({
-        value:normalizeBatch(await get(RUNS,headers),now()),sourceAt:now()
+        value:normalizeBatch(await get(RUNS,headers,options.background?2:4),now()),sourceAt:now()
       }));
     const rows=await Promise.all(WORKFLOWS.map(async w=>{
       const key="operations.workflow.v1."+w.id,prior=hub.read(key,runPolicy);
@@ -4934,7 +4977,7 @@ function satRequire(name){
 }
 module.exports=satRequire("src/index.js");
 };
-const RELEASE_VERSION = "preview-17";
+const RELEASE_VERSION = "preview-18";
 
 const cache = Object.create(null);
 function load(name) {
@@ -5367,19 +5410,37 @@ function viewing(sat,rec,loc,t){
   const lit=along>=0||Math.sqrt(Math.max(0,dot(p.p,p.p)-along*along))>6378.137;
   return {visible:lit&&sunAlt<=-6,el,az};
 }
-function findPass(sat,rec,loc,from){
-  const step=30000,end=from+72*HOUR;
+function findPass(sat,rec,loc,from,key){
+  const step=30000,started=Date.now();
+  const progress=importModule("WidgetGeoData").passProgress?.(fm);
+  const scope=loc.lat+","+loc.lon;
+  let origin=from,cursor=from,prev=from-step,p=null;
+  // Resume a bounded scan on the next redraw instead of repeating the same work.
+  try{
+    const c=progress?.read();
+    if(c.key===key&&c.scope===scope&&Number.isFinite(c.origin)&&c.origin<=from&&from-c.origin<2*HOUR&&
+       Number.isFinite(c.cursor)&&c.cursor>=c.origin&&c.cursor<=c.origin+72*HOUR&&
+       (!c.pass||["start","peak","max","az","startAz"].every(k=>Number.isFinite(c.pass[k])))){
+      origin=c.origin;cursor=c.cursor;prev=cursor-step;p=c.pass;
+    }
+  }catch(_){}
+  const end=origin+72*HOUR;
+  const clear=()=>progress?.clear();
+
   const look=t=>viewing(sat,rec,loc,t);
   function boundary(a,b,target){
     while(b-a>1000){const m=(a+b)/2;if(!!look(m)?.visible===target)b=m;else a=m;}
     return b;
   }
-  let prev=from-step,p=null;
-  for(let t=from;t<=end;t+=step){
+  for(let t=cursor;t<=end;t+=step){
+    if(config.runsInWidget&&Date.now()-started>650){
+      progress?.save({key,scope,origin,cursor:t,pass:p});
+      throw Error("Pass calculation pending");
+    }
     const v=look(t);
     if(v?.visible){
       if(!p){
-        const start=t===from?t:boundary(prev,t,true);
+        const start=t===origin?t:boundary(prev,t,true);
         p={start,peak:t,max:v.el,az:v.az,startAz:look(start)?.az??v.az};
       }
       if(v.el>p.max){p.max=v.el;p.peak=t;p.az=v.az;}
@@ -5389,20 +5450,29 @@ function findPass(sat,rec,loc,from){
       for(let s=Math.max(p.start,p.peak-step);s<=Math.min(p.end,p.peak+step);s+=5000){
         const q=look(s);if(q?.visible&&q.el>p.max){p.max=q.el;p.az=q.az;}
       }
-      if(p.end-p.start>=20000)return p;
+      if(p.end-p.start>=20000&&p.end>from){clear();return p;}
       p=null;
     }
     prev=t;
   }
-  return null;
+  clear();return null;
 }
 function nextPass(sat,e,loc){
   const geo=importModule("WidgetGeoData"),core=importModule("WidgetDataCore");
-  return geo.cachedISSPass(fm,core,e,loc,now,()=>findPass(sat,e.rec,loc,now));
+  return geo.cachedISSPass(fm,core,e,loc,now,()=>findPass(sat,e.rec,loc,now,e.key));
 }
 // Reuse original NASA Blue Marble cache; explicit app preview may recover it.
-const TW=512,TH=256,GL=256;
-function dataBytes(b){return Data.fromBytes(Array.from(b));}
+const TW=512,TH=256,GL=config.runsInWidget?160:256;
+function dataBytes(b){
+  if(typeof Data.fromBase64String!=="function")return Data.fromBytes(Array.from(b));
+  const abc="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  let out="";
+  for(let i=0;i<b.length;i+=3){
+    const n=(b[i]<<16)|((b[i+1]||0)<<8)|(b[i+2]||0);
+    out+=abc[(n>>>18)&63]+abc[(n>>>12)&63]+(i+1<b.length?abc[(n>>>6)&63]:"=")+(i+2<b.length?abc[n&63]:"=");
+  }
+  return Data.fromBase64String(out);
+}
 async function texture(){return importModule("WidgetEarthTexture").get(fm,!config.runsInWidget);}
 // A small, lossless RGBA PNG encoder (stored DEFLATE blocks), so normal
 // widget refreshes do not need a browser/WebView or a PNG decoder library.
@@ -5497,7 +5567,7 @@ function earthPixels(tex,cam,s){
   return out;
 }
 function globe(sat,rec,pos,tex){
-  const c=new DrawContext();c.size=new Size(128,128);c.opaque=false;c.respectScreenScale=true;
+  const c=new DrawContext();c.size=new Size(128,128);c.opaque=false;c.respectScreenScale=false;
   const cam=camera(pos),s=sat.eciToEcf(sun(now),pos.gmst);
   let realistic=!!tex;
   try{
@@ -5531,10 +5601,10 @@ function globe(sat,rec,pos,tex){
 }
 async function main(){
   w.addSpacer();
-  const face=args.face==="details"?"details":"overview",ui=importModule("WidgetInteraction");
+  const face=args.face==="details"?"details":"overview";
   const head=w.addStack();head.addSpacer();
   text(head,face==="details"?"ISS TELEMETRY":"ISS TRACKER",11,GRAY,true).centerAlignText();
-  head.addSpacer();ui.attach(head,face);
+  head.addSpacer();
   w.addSpacer(2);
   try{
     const [sat,loc,tex]=await Promise.all([library(),gps(),face==="details"?Promise.resolve(null):texture()]);
@@ -5542,8 +5612,9 @@ async function main(){
     if(!p)throw Error("Position unavailable");
     // Provider health can warn at 6h; original V4 permits estimates up to 48h.
     const age=Math.max(0,(now-e.epoch)/HOUR),old=e.status!=="fresh"||age>48;
-    const pass=loc&&!old?nextPass(sat,e,loc):null;
-    const status=old?"Orbit data stale":!loc?"GPS required":pass?pass.start<=now?countdown(pass.end-now)+" left":"Next pass · "+countdown(pass.start-now):"No pass in 72h";
+    let pass=null,pending=false;
+    if(loc&&!old)try{pass=nextPass(sat,e,loc);}catch(err){pending=true;console.log("ISS pass: "+String(err));}
+    const status=old?"Orbit data stale":!loc?"GPS required":pass?pass.start<=now?countdown(pass.end-now)+" left":"Next pass · "+countdown(pass.start-now):pending?"Pass calculation pending":"No pass in 72h";
     if(face==="details"){
       const info=(parent,label,value,color=WHITE)=>{
         const line=parent.addStack();line.centerAlignContent();
@@ -5560,7 +5631,7 @@ async function main(){
       if(!SMALL)right.layoutVertically();
       if(!SMALL)info(right,"Observer",loc?(loc.saved?"Saved GPS":"GPS"):"Unavailable",loc&&!loc.saved?WHITE:WARN);
       if(loc)info(right,"GPS age",Math.max(0,Math.floor((now-loc.at)/MIN))+"m",loc.saved?WARN:GRAY);
-      info(right,"Pass",pass?clock(pass.start):old?"Orbit stale":loc?"None in 72h":"GPS required",AMBER);
+      info(right,"Pass",pass?clock(pass.start):old?"Orbit stale":loc?(pending?"Calculating":"None in 72h"):"GPS required",AMBER);
       if(pass)info(right,"Peak",Math.round(pass.max)+"° "+compass(pass.az),WHITE);
       w.addSpacer(2);
       text(w,"Drawn "+new Date(now).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}),8,GRAY).centerAlignText();
@@ -5582,12 +5653,12 @@ async function main(){
     const im=row.addImage(graphic.image);im.imageSize=new Size(106,106);row.addSpacer(6);
     const col=row.addStack();col.layoutVertically();col.spacing=0;
     text(col,old?"ORBIT DATA STALE":!loc?"GPS REQUIRED":pass&&pass.start<=now?"VISIBLE PASS NOW":"NEXT VISIBLE PASS",10,GRAY,true);
-    text(col,old?"Update data":!loc?"Run in app":pass?pass.start<=now?countdown(pass.end-now)+" left":countdown(pass.start-now):"None in 72h",11,old||!loc?WARN:AMBER,true);
+    text(col,old?"Update data":!loc?"Run in app":pass?pass.start<=now?countdown(pass.end-now)+" left":countdown(pass.start-now):pending?"Calculating pass":"None in 72h",11,old||!loc?WARN:AMBER,true);
     if(pass){
       text(col,clock(pass.start)+" · "+Math.round(pass.max)+"° "+compass(pass.az),10);
       text(col,(pass.end-pass.start<MIN?"<1":Math.round((pass.end-pass.start)/MIN))+" min visible window",10,GRAY);
     }else{
-      text(col,!loc?"Allow Location in Scriptable":old?"Awaiting fresh elements":"Clear sky assumed",10,GRAY);
+      text(col,!loc?"Allow Location in Scriptable":old?"Awaiting fresh elements":pending?"Open preview for pass":"Clear sky assumed",10,GRAY);
     }
     col.addSpacer(4);
     text(col,Math.round(p.height*0.621371)+" mi altitude",13,WHITE,true);
@@ -5607,6 +5678,7 @@ async function main(){
 }
 await main();
 Script.setWidget(w);
+if(typeof args.mark==="function")args.mark("submitted");
 if(!config.runsInWidget){if(SMALL)await w.presentSmall();else await w.presentMedium();}
 Script.complete();
 
@@ -5737,7 +5809,7 @@ const ops=importModule("WidgetOperations"),{createStore}=importModule("WidgetDat
 const fm=FileManager.local(),hub=core.makeHub(createStore(fm)),now=Date.now();
 const palette={green:"3FB950",amber:"D29922",red:"F85149",gray:"8B949E",white:"E6EDF3",muted:"8B949E"};
 let d;
-try{d=await ops.collect(core,hub,geo,source,lunar,fm,{manual:!config.runsInWidget});}
+try{d=await ops.collect(core,hub,geo,source,lunar,fm,{manual:!config.runsInWidget,background:config.runsInWidget});}
 catch(_){d={summary:{label:"NO HEALTH DATA",tone:"gray"},workflows:[],publicRows:[],local:[],repositoryState:"missing"};}
 const w=new ListWidget();
 w.backgroundColor=new Color("0D1117");w.setPadding(10,11,10,11);w.spacing=0;
@@ -5749,12 +5821,12 @@ function text(stack,value,size,color="white",bold=false){
 function row(parent,x,isWorkflow=false){
   const r=parent.addStack();r.centerAlignContent();
   text(r,x.label,10,"white");r.addSpacer(3);text(r,x.status,9,x.tone,true);
-  if(isWorkflow)r.url=x.url;parent.addSpacer(2);
+  parent.addSpacer(2);
 }
 const small=config.runsInWidget&&config.widgetFamily==="small";
-const face=args.face==="details"?"details":"overview",ui=importModule("WidgetInteraction");
+const face=args.face==="details"?"details":"overview";
 const head=w.addStack();text(head,face==="details"?"OPERATIONS DETAIL":"GITHUB OPERATIONS",10,"muted",true);head.addSpacer();
-ui.attach(head,face);
+
 if(!small)text(head,"Drawn "+new Date(now).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}),9,"muted",true);
 if(face==="details"){
   w.addSpacer(4);
@@ -5812,14 +5884,11 @@ if(small){
 }
 w.addSpacer();
 const footer=w.addStack();text(footer,args.releaseVersion||"Preview",9,"muted");footer.addSpacer();
-if(d.publishedAt&&typeof footer.addDate==="function"){
-  text(footer,"Feed ",9,d.repositoryState==="fresh"?"muted":"amber");
-  const age=footer.addDate(new Date(d.publishedAt));age.applyRelativeStyle();
-  age.font=Font.systemFont(9);age.textColor=new Color(palette[d.repositoryState==="fresh"?"muted":"amber"]);age.lineLimit=1;age.minimumScaleFactor=.65;
-}else text(footer,d.publishedAt?"Feed "+ops.age(d.publishedAt,Date.now()):"Feed "+(d.repositoryReason||d.repositoryExecution||"unavailable"),9,d.repositoryState==="fresh"?"muted":"amber");
+text(footer,d.publishedAt?"Feed "+ops.age(d.publishedAt,Date.now()):"Feed "+(d.repositoryReason||d.repositoryExecution||"unavailable"),9,d.repositoryState==="fresh"?"muted":"amber");
 if(small)text(w,"Drawn "+new Date(now).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}),8,"muted");
 
 Script.setWidget(w);
+if(typeof args.mark==="function")args.mark("submitted");
 if(!config.runsInWidget){
   await w.presentMedium();
   // In-app report contains ages and branches but no location or tokens.
@@ -5839,6 +5908,15 @@ if(config.runsInWidget){
 }else{
   const service=importModule("WidgetAutoRefresh");
   const summary=await service.run(args.shortcutParameter==="all"?"all":"dynamic-weather",{manual:true,budget:28000});
+  if(args.shortcutParameter==="all"){
+    const fm=FileManager.local();
+    for(const name of ["github-operations","iss-tracker"]){
+      try{
+        const r=JSON.parse(fm.readString(fm.joinPath(fm.documentsDirectory(),"widget-run-"+name+".json")));
+        summary[name+"Draw"]=r.version+" / "+r.phase+" / "+r.elapsed+"ms / "+new Date(r.started).toLocaleTimeString("en-US");
+      }catch(_){summary[name+"Draw"]="No Home Screen run recorded";}
+    }
+  }
   Script.setShortcutOutput(JSON.stringify(summary));
   if(args.shortcutParameter==null||config.runsInApp){
     const a=new Alert();a.title="Shared data preview";a.message=JSON.stringify(summary,null,2);a.addAction("OK");await a.presentAlert();
@@ -5849,33 +5927,24 @@ if(config.runsInWidget){
 };
 module.exports = { async run(name,runtimeArgs) {
   if (!Object.prototype.hasOwnProperty.call(entries,name)) throw Error("Unknown widget entry");
-  let face="overview";
-  // The installed launcher passes only the allowlisted entry name. Scriptable
-  // supplies widgetAction as a native global during a stack-action invocation.
-  if(typeof config!=="undefined"&&config.runsInWidget&&typeof FileManager!=="undefined"){
-    const ui=load("WidgetInteraction"),fm=FileManager.local(),family=config.widgetFamily;
-    if(ui.supported(name,family)){
-      const action=typeof args!=="undefined"?args.widgetAction:null;
-      const accepted=ui.accept(fm,name,family,action);
-      if(accepted){
-        // Persist the requested face before any network work. The system reloads
-        // the widget after the action returns; do not display an app preview.
-        try{
-          if(typeof Request!=="undefined"){
-            if(name==="github-operations"){
-              const core=load("WidgetDataCore"),{createStore}=load("WidgetDataLocalStore");
-              await load("WidgetOperations").collect(core,core.makeHub(createStore(fm)),load("WidgetGeoData"),load("WidgetPublicData"),load("WidgetLunarImages"),fm,{manual:true,interactive:true});
-            }else await load("WidgetAutoRefresh").run(name,{manual:true,budget:6500});
-          }
-        }catch(e){console.log("Interactive refresh unavailable: "+String(e));}
-        Script.complete();return;
-      }
-      face=ui.read(fm,name,family);
-    }
+  // Recovery release: ignore any previously installed native action or face.
+  // Always submit a normal widget; no action-only completion path.
+  const face="overview";
+  const monitored=typeof config!=="undefined"&&config.runsInWidget&&["iss-tracker","github-operations"].includes(name)&&typeof FileManager!=="undefined";
+  const started=Date.now();
+  function mark(phase){
+    if(!monitored)return;
+    try{
+      const fm=FileManager.local(),path=fm.joinPath(fm.documentsDirectory(),"widget-run-"+name+".json");
+      fm.writeString(path,JSON.stringify({version:RELEASE_VERSION,started,phase,elapsed:Date.now()-started}));
+    }catch(_){}
   }
+  mark("started");
   if (name !== "refresh" && name !== "github-operations" && typeof FileManager !== "undefined" && typeof Request !== "undefined") {
-    try { await load("WidgetAutoRefresh").run(name,{manual:!config.runsInWidget,budget:config.runsInWidget?6000:28000}); }
+    try { await load("WidgetAutoRefresh").run(name,{manual:!config.runsInWidget,budget:config.runsInWidget?(name==="iss-tracker"?3200:6000):28000}); }
     catch(e) { console.log("Shared refresh unavailable: " + String(e)); }
   }
-  return entries[name](load,{...runtimeArgs,face,releaseVersion:RELEASE_VERSION});
+  mark("rendering");
+  try{return await entries[name](load,{...runtimeArgs,face,releaseVersion:RELEASE_VERSION,mark});}
+  catch(e){mark("render exception");throw e;}
 }};

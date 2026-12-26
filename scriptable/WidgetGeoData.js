@@ -170,4 +170,12 @@ function cachedISSPass(fm,core,e,loc,now,compute){
   if(valid(pass))try{fm.writeString(path,JSON.stringify({key:e.key,scope,at:now,pass}));}catch(_){}
   return pass;
 }
-module.exports={cachedISSPass,keys,urls,policies,normalizeISS,normalizeStations,legacyStations,legacyTides,nearestStation,tideKey,tideURL,normalizeTides,covers,reserveISS,refreshGeo,observer,readTideView,saveTideView,readTide};
+function passProgress(fm){
+  const path=fm.joinPath(fm.documentsDirectory(),"widget-iss-pass-progress-v1.json");
+  return {
+    read(){try{return JSON.parse(fm.readString(path));}catch(_){return null;}},
+    save(v){try{fm.writeString(path,JSON.stringify(v));}catch(_){}},
+    clear(){try{if(fm.fileExists(path))fm.remove(path);}catch(_){}}
+  };
+}
+module.exports={passProgress,cachedISSPass,keys,urls,policies,normalizeISS,normalizeStations,legacyStations,legacyTides,nearestStation,tideKey,tideURL,normalizeTides,covers,reserveISS,refreshGeo,observer,readTideView,saveTideView,readTide};

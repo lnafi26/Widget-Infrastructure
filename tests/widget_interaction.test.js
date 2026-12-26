@@ -19,7 +19,7 @@ test("title tap uses native stack appearance without adding a button; old API re
  assert.equal(ui.attach(stack,"details"),true);assert.deepEqual(calls[1],["Show overview",{id:"hud.overview"}]);
  assert.equal(ui.attach({},"overview"),false);
 });
-test("actual generated Operations bundle handles widget action, then renders supplementary face",async()=>{
+test("recovery bundle always renders normal HUD even for stale native actions",async()=>{
  const fm=memory(),labels=[],actions=[],paths=[];let completes=0,draws=0;
  class Stack{
   addText(value){labels.push(String(value));return {};}
@@ -44,13 +44,28 @@ test("actual generated Operations bundle handles widget action, then renders sup
   Color:class{},Size:class{},Font:{systemFont:()=>({}),semiboldSystemFont:()=>({})},Script:{setWidget:()=>draws++,complete:()=>completes++}};
  vm.runInNewContext(fs.readFileSync(require("node:path").join(__dirname,"../release/preview/widget-bundle.js"),"utf8"),ctx);
  await ctx.module.exports.run("github-operations",{widgetParameter:"github-operations"});
- assert.equal(draws,0);assert.equal(completes,1);assert.deepEqual(paths.sort(),[ops.RUNS,pub.URL].sort());
+ assert.equal(draws,1);assert.equal(completes,1);assert.deepEqual(paths.sort(),[ops.RUNS,pub.URL].sort());
+ assert.ok(labels.includes("GITHUB OPERATIONS"));assert.deepEqual(actions,[]);
  nativeArgs.widgetAction=null;
+ labels.length=0;
  await ctx.module.exports.run("github-operations",{widgetParameter:"github-operations"});
- assert.equal(draws,1);assert.ok(labels.includes("OPERATIONS DETAIL"));assert.ok(actions.includes("hud.overview"));assert.ok(labels.includes("WORKFLOW AGE / CHECK"));
- nativeArgs.widgetAction={id:"hud.overview"};
- await ctx.module.exports.run("github-operations",{widgetParameter:"github-operations"});
- nativeArgs.widgetAction=null;labels.length=0;
- await ctx.module.exports.run("github-operations",{widgetParameter:"github-operations"});
- assert.ok(labels.includes("GITHUB OPERATIONS"));assert.ok(actions.includes("hud.details"));
+ assert.equal(draws,2);assert.ok(labels.includes("GITHUB OPERATIONS"));assert.deepEqual(actions,[]);
+});
+test("Operations submits a diagnostic widget even when native actions are present and network fails",async()=>{
+ const fm=memory(),labels=[];let renders=0;
+ class Stack{
+   addText(s){labels.push(String(s));return {};}
+   addStack(){return new Stack();}
+   addSpacer(){}centerAlignContent(){}layoutHorizontally(){}layoutVertically(){}
+   setAction(){assert.fail("native action must remain disabled");}
+ }
+ class ListWidget extends Stack{setPadding(){}}
+ class Request{constructor(url){this.url=url;}async loadString(){throw Error("offline");}}
+ const ctx={module:{exports:{}},Date,console,ListWidget,Request,FileManager:{local:()=>fm},config:{runsInWidget:true,widgetFamily:"medium"},args:{widgetAction:{id:"hud.details"}},
+ Color:class{},Size:class{},Font:{systemFont:()=>({}),semiboldSystemFont:()=>({})},Script:{setWidget:()=>renders++,complete(){}}};
+ vm.runInNewContext(fs.readFileSync(require("node:path").join(__dirname,"../release/preview/widget-bundle.js"),"utf8"),ctx);
+ await ctx.module.exports.run("github-operations",{});
+ assert.equal(renders,1);assert.ok(labels.includes("GITHUB OPERATIONS"));assert.ok(labels.includes("FEED OFFLINE"));
+ const run=JSON.parse(fm.readString("/doc/widget-run-github-operations.json"));
+ assert.equal(run.phase,"submitted");assert.equal(run.version,"preview-18");
 });

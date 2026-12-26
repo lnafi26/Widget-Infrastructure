@@ -97,7 +97,7 @@ function localViews(core,hub,geo,lunar,fm,now){
   }
   const tide=geo.readTideView(core,hub,now,now+H,now);
   views.push(["TIDE",tide?(tide.location.gps?"fresh":"stale"):"missing"]);
-  const image=lunar.createCache(fm).readDisplay(now);
+  const cache=lunar.createCache(fm),image=cache.displayMetadata?cache.displayMetadata(now):cache.readDisplay(now);
   views.push(["MOON",image?.status||"missing"]);
   views.push(["ISS",hub.read(geo.keys.iss,geo.policies.iss).status]);
   return views.map(([label,status])=>({label,status,tone:status==="fresh"?"green":["stale","saved"].includes(status)?"amber":"gray"}));
@@ -130,7 +130,21 @@ async function requestJSON(url,headers,timeout=4){
   try{return JSON.parse(s);}catch(_){throw Error("invalid JSON");}
 }
 async function collect(core,hub,geo,source,lunar,fm,options={}){
-  const now=options.clock||Date.now,get=options.getJSON||requestJSON;
+  const now=options.clock||Date.now,fetch=options.getJSON||requestJSON;
+  const deadline=now()+(options.background?2800:20000);
+  const get=async(url,headers,timeout=4)=>{
+    if(!options.background)return fetch(url,headers,timeout);
+    const remaining=deadline-now();
+    if(remaining<300)throw Error("refresh budget exhausted");
+    const ms=Math.min(remaining,Math.ceil(timeout*1000));
+    let timer;
+    try{
+      const task=fetch(url,headers,ms/1000);
+      return typeof Timer==="undefined"?await task:await Promise.race([task,new Promise((_,reject)=>{
+        timer=Timer.schedule(ms,false,()=>reject(Error("timeout")));
+      })]);
+    }finally{if(timer)timer.invalidate();}
+  };
   const headers={"Accept":"application/vnd.github+json","User-Agent":"WidgetInfrastructure/1.2"};
   // One five-minute repository-level request instead of three. Preserve
   // existing provider throttling across release upgrades.
@@ -140,7 +154,7 @@ async function collect(core,hub,geo,source,lunar,fm,options={}){
   const jobs=(async()=>{
     const batch=oldThrottle?{...hub.read(batchKey,batchPolicy),execution:"cooldown",reason:oldThrottle.reason}:
       await hub.refresh(batchKey,options.manual?{...batchPolicy,force:true,recover:true}:batchPolicy,async()=>({
-        value:normalizeBatch(await get(RUNS,headers),now()),sourceAt:now()
+        value:normalizeBatch(await get(RUNS,headers,options.background?2:4),now()),sourceAt:now()
       }));
     const rows=await Promise.all(WORKFLOWS.map(async w=>{
       const key="operations.workflow.v1."+w.id,prior=hub.read(key,runPolicy);

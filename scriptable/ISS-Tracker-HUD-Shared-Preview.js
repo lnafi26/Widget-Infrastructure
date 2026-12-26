@@ -75,19 +75,37 @@ function viewing(sat,rec,loc,t){
   const lit=along>=0||Math.sqrt(Math.max(0,dot(p.p,p.p)-along*along))>6378.137;
   return {visible:lit&&sunAlt<=-6,el,az};
 }
-function findPass(sat,rec,loc,from){
-  const step=30000,end=from+72*HOUR;
+function findPass(sat,rec,loc,from,key){
+  const step=30000,started=Date.now();
+  const progress=importModule("WidgetGeoData").passProgress?.(fm);
+  const scope=loc.lat+","+loc.lon;
+  let origin=from,cursor=from,prev=from-step,p=null;
+  // Resume a bounded scan on the next redraw instead of repeating the same work.
+  try{
+    const c=progress?.read();
+    if(c.key===key&&c.scope===scope&&Number.isFinite(c.origin)&&c.origin<=from&&from-c.origin<2*HOUR&&
+       Number.isFinite(c.cursor)&&c.cursor>=c.origin&&c.cursor<=c.origin+72*HOUR&&
+       (!c.pass||["start","peak","max","az","startAz"].every(k=>Number.isFinite(c.pass[k])))){
+      origin=c.origin;cursor=c.cursor;prev=cursor-step;p=c.pass;
+    }
+  }catch(_){}
+  const end=origin+72*HOUR;
+  const clear=()=>progress?.clear();
+
   const look=t=>viewing(sat,rec,loc,t);
   function boundary(a,b,target){
     while(b-a>1000){const m=(a+b)/2;if(!!look(m)?.visible===target)b=m;else a=m;}
     return b;
   }
-  let prev=from-step,p=null;
-  for(let t=from;t<=end;t+=step){
+  for(let t=cursor;t<=end;t+=step){
+    if(config.runsInWidget&&Date.now()-started>650){
+      progress?.save({key,scope,origin,cursor:t,pass:p});
+      throw Error("Pass calculation pending");
+    }
     const v=look(t);
     if(v?.visible){
       if(!p){
-        const start=t===from?t:boundary(prev,t,true);
+        const start=t===origin?t:boundary(prev,t,true);
         p={start,peak:t,max:v.el,az:v.az,startAz:look(start)?.az??v.az};
       }
       if(v.el>p.max){p.max=v.el;p.peak=t;p.az=v.az;}
@@ -97,20 +115,29 @@ function findPass(sat,rec,loc,from){
       for(let s=Math.max(p.start,p.peak-step);s<=Math.min(p.end,p.peak+step);s+=5000){
         const q=look(s);if(q?.visible&&q.el>p.max){p.max=q.el;p.az=q.az;}
       }
-      if(p.end-p.start>=20000)return p;
+      if(p.end-p.start>=20000&&p.end>from){clear();return p;}
       p=null;
     }
     prev=t;
   }
-  return null;
+  clear();return null;
 }
 function nextPass(sat,e,loc){
   const geo=importModule("WidgetGeoData"),core=importModule("WidgetDataCore");
-  return geo.cachedISSPass(fm,core,e,loc,now,()=>findPass(sat,e.rec,loc,now));
+  return geo.cachedISSPass(fm,core,e,loc,now,()=>findPass(sat,e.rec,loc,now,e.key));
 }
 // Reuse original NASA Blue Marble cache; explicit app preview may recover it.
-const TW=512,TH=256,GL=256;
-function dataBytes(b){return Data.fromBytes(Array.from(b));}
+const TW=512,TH=256,GL=config.runsInWidget?160:256;
+function dataBytes(b){
+  if(typeof Data.fromBase64String!=="function")return Data.fromBytes(Array.from(b));
+  const abc="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  let out="";
+  for(let i=0;i<b.length;i+=3){
+    const n=(b[i]<<16)|((b[i+1]||0)<<8)|(b[i+2]||0);
+    out+=abc[(n>>>18)&63]+abc[(n>>>12)&63]+(i+1<b.length?abc[(n>>>6)&63]:"=")+(i+2<b.length?abc[n&63]:"=");
+  }
+  return Data.fromBase64String(out);
+}
 async function texture(){return importModule("WidgetEarthTexture").get(fm,!config.runsInWidget);}
 // A small, lossless RGBA PNG encoder (stored DEFLATE blocks), so normal
 // widget refreshes do not need a browser/WebView or a PNG decoder library.
@@ -205,7 +232,7 @@ function earthPixels(tex,cam,s){
   return out;
 }
 function globe(sat,rec,pos,tex){
-  const c=new DrawContext();c.size=new Size(128,128);c.opaque=false;c.respectScreenScale=true;
+  const c=new DrawContext();c.size=new Size(128,128);c.opaque=false;c.respectScreenScale=false;
   const cam=camera(pos),s=sat.eciToEcf(sun(now),pos.gmst);
   let realistic=!!tex;
   try{
@@ -239,10 +266,10 @@ function globe(sat,rec,pos,tex){
 }
 async function main(){
   w.addSpacer();
-  const face=args.face==="details"?"details":"overview",ui=importModule("WidgetInteraction");
+  const face=args.face==="details"?"details":"overview";
   const head=w.addStack();head.addSpacer();
   text(head,face==="details"?"ISS TELEMETRY":"ISS TRACKER",11,GRAY,true).centerAlignText();
-  head.addSpacer();ui.attach(head,face);
+  head.addSpacer();
   w.addSpacer(2);
   try{
     const [sat,loc,tex]=await Promise.all([library(),gps(),face==="details"?Promise.resolve(null):texture()]);
@@ -250,8 +277,9 @@ async function main(){
     if(!p)throw Error("Position unavailable");
     // Provider health can warn at 6h; original V4 permits estimates up to 48h.
     const age=Math.max(0,(now-e.epoch)/HOUR),old=e.status!=="fresh"||age>48;
-    const pass=loc&&!old?nextPass(sat,e,loc):null;
-    const status=old?"Orbit data stale":!loc?"GPS required":pass?pass.start<=now?countdown(pass.end-now)+" left":"Next pass · "+countdown(pass.start-now):"No pass in 72h";
+    let pass=null,pending=false;
+    if(loc&&!old)try{pass=nextPass(sat,e,loc);}catch(err){pending=true;console.log("ISS pass: "+String(err));}
+    const status=old?"Orbit data stale":!loc?"GPS required":pass?pass.start<=now?countdown(pass.end-now)+" left":"Next pass · "+countdown(pass.start-now):pending?"Pass calculation pending":"No pass in 72h";
     if(face==="details"){
       const info=(parent,label,value,color=WHITE)=>{
         const line=parent.addStack();line.centerAlignContent();
@@ -268,7 +296,7 @@ async function main(){
       if(!SMALL)right.layoutVertically();
       if(!SMALL)info(right,"Observer",loc?(loc.saved?"Saved GPS":"GPS"):"Unavailable",loc&&!loc.saved?WHITE:WARN);
       if(loc)info(right,"GPS age",Math.max(0,Math.floor((now-loc.at)/MIN))+"m",loc.saved?WARN:GRAY);
-      info(right,"Pass",pass?clock(pass.start):old?"Orbit stale":loc?"None in 72h":"GPS required",AMBER);
+      info(right,"Pass",pass?clock(pass.start):old?"Orbit stale":loc?(pending?"Calculating":"None in 72h"):"GPS required",AMBER);
       if(pass)info(right,"Peak",Math.round(pass.max)+"° "+compass(pass.az),WHITE);
       w.addSpacer(2);
       text(w,"Drawn "+new Date(now).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}),8,GRAY).centerAlignText();
@@ -290,12 +318,12 @@ async function main(){
     const im=row.addImage(graphic.image);im.imageSize=new Size(106,106);row.addSpacer(6);
     const col=row.addStack();col.layoutVertically();col.spacing=0;
     text(col,old?"ORBIT DATA STALE":!loc?"GPS REQUIRED":pass&&pass.start<=now?"VISIBLE PASS NOW":"NEXT VISIBLE PASS",10,GRAY,true);
-    text(col,old?"Update data":!loc?"Run in app":pass?pass.start<=now?countdown(pass.end-now)+" left":countdown(pass.start-now):"None in 72h",11,old||!loc?WARN:AMBER,true);
+    text(col,old?"Update data":!loc?"Run in app":pass?pass.start<=now?countdown(pass.end-now)+" left":countdown(pass.start-now):pending?"Calculating pass":"None in 72h",11,old||!loc?WARN:AMBER,true);
     if(pass){
       text(col,clock(pass.start)+" · "+Math.round(pass.max)+"° "+compass(pass.az),10);
       text(col,(pass.end-pass.start<MIN?"<1":Math.round((pass.end-pass.start)/MIN))+" min visible window",10,GRAY);
     }else{
-      text(col,!loc?"Allow Location in Scriptable":old?"Awaiting fresh elements":"Clear sky assumed",10,GRAY);
+      text(col,!loc?"Allow Location in Scriptable":old?"Awaiting fresh elements":pending?"Open preview for pass":"Clear sky assumed",10,GRAY);
     }
     col.addSpacer(4);
     text(col,Math.round(p.height*0.621371)+" mi altitude",13,WHITE,true);
@@ -315,5 +343,6 @@ async function main(){
 }
 await main();
 Script.setWidget(w);
+if(typeof args.mark==="function")args.mark("submitted");
 if(!config.runsInWidget){if(SMALL)await w.presentSmall();else await w.presentMedium();}
 Script.complete();

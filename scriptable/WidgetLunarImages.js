@@ -57,6 +57,24 @@ function createCache(fm){
       .sort((a,b)=>b.at-a.at)[0];
     return x?{...x,status:x.at===wanted?"fresh":"stale"}:null;
   }
+  // Diagnostics only need published cache metadata, not decoded image pixels.
+  // The lunar widget itself still validates/decodes the actual image.
+  function displayMetadata(now){
+    const wanted=Math.floor(now/H)*H,frames=[];
+    for(const i of [0,1])try{
+      const m=JSON.parse(fm.readString(path("frame-"+i+".json")));
+      if(frame(m.at).at===m.at&&frame(m.at).url===m.url&&fm.fileExists(path("frame-"+i+".jpg")))frames.push(m.at);
+    }catch(_){}
+    try{
+      const k=/^(\d{4})-(\d{4})$/.exec(fm.readString(fm.joinPath(fm.documentsDirectory(),"lunar-v3-frame.txt")).trim());
+      if(k&&fm.fileExists(fm.joinPath(fm.documentsDirectory(),"lunar-v3-small.png"))){
+        const at=Date.UTC(+k[1],0,1)+(+k[2]-1)*H;
+        if(frame(at).year===+k[1]&&frame(at).n===+k[2])frames.push(at);
+      }
+    }catch(_){}
+    const at=frames.filter(t=>t<=wanted&&wanted-t<=24*H).sort((a,b)=>b-a)[0];
+    return at===undefined?null:{at,status:at===wanted?"fresh":"stale"};
+  }
   async function refresh(now,getImage){
     const f=frame(now),old=read(now);
     if(old?.status==="fresh")return "fresh / cache";
@@ -74,7 +92,7 @@ function createCache(fm){
     if(slot(i)?.at!==f.at)throw Error("Image publish failed");
     return "fresh / network";
   }
-  return {read,readDisplay,refresh};
+  return {read,readDisplay,displayMetadata,refresh};
 }
 // Shared image fetch used by Refresh all and the explicit in-app lunar preview.
 async function fetchImage(url,timeout=12000){
