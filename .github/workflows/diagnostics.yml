@@ -18,9 +18,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: python3 -m tools.diagnose_sources
-      - run: python3 -m pipelines.astronomy_preview --report diagnostic-report.json
+      # PRs verify NASA migration without repeatedly polling CelesTrak and wikis.
+      - if: github.event_name == 'pull_request'
+        run: python3 -m tools.diagnose_sources --nasa-only
+      - if: github.event_name == 'workflow_dispatch'
+        run: python3 -m tools.diagnose_sources
+      - if: github.event_name == 'workflow_dispatch'
+        run: python3 -m pipelines.astronomy_preview --report diagnostic-report.json
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: source-diagnostic-report
           path: |
