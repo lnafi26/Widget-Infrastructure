@@ -744,6 +744,18 @@ function parse(doc,now,geo){
     if(stamp(v.frameAt,lunar.fetchedAt)&&v.frameAt%H===0&&now-v.frameAt<=24*H&&typeof v.jpeg==="string"&&v.jpeg.length<=670000&&/^[A-Za-z0-9+/]+={0,2}$/.test(v.jpeg))
       result.lunar={frameAt:v.frameAt,jpeg:v.jpeg};
   }
+  // Operations metadata is separate from usable data; never trust claimed freshness
+  // without comparing the actual record's source time on the phone.
+  if(doc.health&&typeof doc.health==="object"){
+    result.health={};
+    for(const key of ["iss","stations","lunar"]){
+      const h=doc.health[key];
+      if(h&&typeof h==="object")result.health[key]={
+        sourceAt:stamp(h.sourceAt,doc.publishedAt)?h.sourceAt:null,
+        execution:typeof h.execution==="string"&&/^[a-zA-Z0-9_-]{1,40}$/.test(h.execution)?h.execution:"unknown"
+      };
+    }
+  }
   return result;
 }
 async function retrieve(){
@@ -934,6 +946,152 @@ async function run(name,options={}){
   return report;
 }
 module.exports={run};
+
+};
+factories["WidgetOperations"] = function(module, exports, importModule) {
+// First-party operations monitor. Public GitHub GETs; local diagnostics never leave device.
+const MIN=60000,H=60*MIN,D=24*H;
+const REPO="lnafi26/Widget-Infrastructure";
+const API="https://api.github.com/repos/"+REPO+"/actions/workflows/";
+const WEB="https://github.com/"+REPO+"/actions";
+const WORKFLOWS=[
+  {id:"live-widgets.yml",label:"Live data",branch:"production",maxAge:2*H},
+  {id:"ci.yml",label:"CI checks",branch:null,maxAge:null},
+  {id:"diagnostics.yml",label:"Diagnostics",branch:null,maxAge:null}
+];
+const SOURCES=[["lunar","NASA Moon",H],["iss","ISS orbit",6*H],["stations","NOAA stations",30*D]];
+const ACTIVE=["queued","in_progress","requested","waiting","pending"];
+const BAD=["failure","timed_out","action_required","startup_failure","stale"];
+const STATES=["success","failure","cancelled","skipped","neutral","unknown",...ACTIVE,...BAD];
+function stamp(t,now){return Number.isSafeInteger(t)&&t>0&&t<=now;}
+function state(r){
+  if(ACTIVE.includes(r.status))return r.status;
+  return r.status==="completed"&&STATES.includes(r.conclusion)?r.conclusion:"unknown";
+}
+function normalizeRuns(raw,w,now){
+  if(!raw||!Array.isArray(raw.workflow_runs))throw Error("invalid dataset");
+  if(!raw.workflow_runs.length)return {run:null};
+  const r=raw.workflow_runs[0],at=Date.parse(r.updated_at);
+  if(!Number.isSafeInteger(r.id)||r.id<=0||!stamp(at,now)||typeof r.status!=="string"||
+    (w.branch&&r.head_branch!==w.branch))throw Error("invalid dataset");
+  const branch=typeof r.head_branch==="string"?r.head_branch.slice(0,80):"unknown";
+  return {run:{id:r.id,at,branch,state:state(r)}};
+}
+function validRun(v){
+  return v&&Object.prototype.hasOwnProperty.call(v,"run")&&(v.run===null||
+    (Number.isSafeInteger(v.run.id)&&v.run.id>0&&Number.isSafeInteger(v.run.at)&&v.run.at>0&&
+     typeof v.run.branch==="string"&&v.run.branch.length<=80&&STATES.includes(v.run.state)));
+}
+const runPolicy={interval:15*MIN,retryInterval:H,maxCacheAge:24*H,maxSourceAge:24*H,validate:validRun};
+function workflowView(w,r,now){
+  const run=r.value?.run;
+  const stale=!stamp(r.fetchedAt,now)||now-r.fetchedAt>30*MIN;
+  const offline=r.execution==="failure"||(r.execution==="cooldown"&&!!r.reason);
+  const cache=stale||offline;
+  let label="NO DATA",tone="gray";
+  if(run&&stamp(run.at,now)){
+    if(run.state==="success"){label="PASS";tone="green";}
+    else if(BAD.includes(run.state)){label="FAIL";tone="red";}
+    else if(ACTIVE.includes(run.state)){label=run.state==="in_progress"?"RUNNING":"QUEUED";tone="amber";}
+    else if(run.state==="cancelled"||run.state==="skipped"){label=run.state.toUpperCase();tone="amber";}
+    else {label="UNKNOWN";tone="gray";}
+    if(w.maxAge&&now-run.at>w.maxAge&&tone!=="red"){label="OVERDUE";tone="amber";}
+    if(cache&&tone==="red"){label="LAST FAIL";tone="amber";}
+    else if(cache&&tone!=="gray"){label="CACHED";tone="amber";}
+  }else if(r.value?.run===null&&!cache){label="NO RUN";}
+  return {label:w.label,status:label,tone,checkedAt:r.fetchedAt||null,runAt:run?.at||null,
+    branch:run?.branch||w.branch||"any",cache,reason:r.reason||null,runState:run?.state||null,
+    url:run?WEB+"/runs/"+run.id:WEB+"/workflows/"+w.id};
+}
+function publicViews(doc,now){
+  const checked=stamp(doc?.publishedAt,now)?doc.publishedAt:null;
+  return SOURCES.map(([key,label,maxAge])=>{
+    const row=doc?.health?.[key],actual=key==="lunar"?doc?.lunar?.frameAt:doc?.[key]?.sourceAt;
+    const dataAt=stamp(actual,now)?actual:null;
+    const reported=stamp(row?.sourceAt,now)?row.sourceAt:null;
+    const at=dataAt||reported,execution=typeof row?.execution==="string"?row.execution:"unknown";
+    const failure=execution!=="unknown"&&execution!=="success"&&execution!=="cooldown";
+    let status="NO DATA",tone="gray";
+    if(checked){
+      if(!at){status=row?"MISSING":"UNKNOWN";tone=status==="MISSING"?"red":"gray";}
+      else if(now-at>maxAge){status="STALE";tone="amber";}
+      else if(!dataAt||reported&&reported!==dataAt){status="INVALID";tone="red";}
+      else if(failure){status="RETRY";tone="amber";}
+      else if(execution==="unknown"){status="UNCONFIRMED";tone="amber";}
+      else if(now-checked>2*H){status="OLD FEED";tone="amber";}
+      else if(doc.execution==="failure"||doc.execution==="cooldown"&&doc.reason){status="CACHED";tone="amber";}
+      else {status="FRESH";tone="green";}
+    }
+    return {label,status,tone,sourceAt:at,execution};
+  });
+}
+function localViews(core,hub,geo,lunar,fm,now){
+  const loc=hub.read("observer.v1",core.policies.location);
+  const views=[["GPS",loc.status]];
+  for(const [label,key,policy] of [["WX",core.weatherKey,core.policies.weather],["NWS",core.alertsKey,core.policies.alerts]]){
+    const status=loc.value?hub.read(key(loc.value),policy).status:"missing";
+    views.push([label,loc.status!=="fresh"&&status==="fresh"?"stale":status]);
+  }
+  const tide=geo.readTideView(core,hub,now,now+H,now);
+  views.push(["TIDE",tide?(tide.location.gps?"fresh":"stale"):"missing"]);
+  const image=lunar.createCache(fm).readDisplay(now);
+  views.push(["MOON",image?.status||"missing"]);
+  views.push(["ISS",hub.read(geo.keys.iss,geo.policies.iss).status]);
+  return views.map(([label,status])=>({label,status,tone:status==="fresh"?"green":status==="stale"?"amber":"gray"}));
+}
+function summary(workflows,publicRows,local){
+  const rows=[...workflows,...publicRows,...local];
+  if(!rows.some(r=>r.tone!=="gray"))return {label:"NO HEALTH DATA",tone:"gray"};
+  if(workflows.some(r=>r.tone==="red"))return {label:"WORKFLOW FAILURE",tone:"red"};
+  if(rows.some(r=>r.tone==="red"||r.tone==="amber"||r.tone==="gray"))return {label:"PARTIAL DEGRADATION",tone:"amber"};
+  return {label:"ALL SYSTEMS NOMINAL",tone:"green"};
+}
+function age(at,now){
+  if(!stamp(at,now))return "—";
+  const n=Math.floor((now-at)/MIN);
+  return n<60?n+"m":n<1440?Math.floor(n/60)+"h":Math.floor(n/1440)+"d";
+}
+async function requestJSON(url,headers,timeout=4){
+  const r=new Request(url);
+  r.headers=headers;r.timeoutInterval=timeout;r.onRedirect=()=>null;
+  let timer,s;
+  try{
+    const task=r.loadString();
+    s=typeof Timer==="undefined"?await task:await Promise.race([task,new Promise((_,reject)=>{
+      timer=Timer.schedule(timeout*1000,false,()=>reject(Error("timeout")));
+    })]);
+  }catch(e){if(String(e?.message)==="timeout")throw e;throw Error("network unavailable");}
+  finally{if(timer)timer.invalidate();}
+  if(r.response?.statusCode!==200)throw Error("HTTP "+(r.response?.statusCode||0));
+  if(typeof s!=="string"||s.length>2000000)throw Error("response too large");
+  try{return JSON.parse(s);}catch(_){throw Error("invalid JSON");}
+}
+async function collect(core,hub,geo,source,lunar,fm,options={}){
+  const now=options.clock||Date.now,get=options.getJSON||requestJSON;
+  const headers={"Accept":"application/vnd.github+json","User-Agent":"WidgetInfrastructure/1.2"};
+  // Fetch each known workflow independently so frequent scheduled runs cannot obscure CI.
+  // Individual cache/lease and hour-long failure backoff limit anonymous API traffic.
+  const jobs=WORKFLOWS.map(async w=>{
+    const key="operations.workflow.v1."+w.id;
+    const url=API+w.id+"/runs?per_page=1"+(w.branch?"&branch="+w.branch:"");
+    const r=await hub.refresh(key,runPolicy,async()=>({value:normalizeRuns(await get(url,headers),w,now()),sourceAt:now()}));
+    return workflowView(w,r,now());
+  });
+  const publicJob=source.sync(core,hub,geo,now(),async()=>{
+    try{return await get(source.URL,{"Cache-Control":"no-cache"});}
+    catch(e){
+      if(!options.manual||["HTTP 429","HTTP 403"].includes(String(e?.message)))throw e;
+      return get(source.API,{"Accept":"application/vnd.github.raw+json","User-Agent":"WidgetInfrastructure/1.2"});
+    }
+  },false);
+  const results=await Promise.allSettled([...jobs,publicJob]);
+  const wf=results.slice(0,WORKFLOWS.length).map((r,i)=>r.status==="fulfilled"?r.value:workflowView(WORKFLOWS[i],{},now()));
+  const doc=results[WORKFLOWS.length].status==="fulfilled"?results[WORKFLOWS.length].value:null;
+  const pub=publicViews(doc,now()),local=localViews(core,hub,geo,lunar,fm,now());
+  return {workflows:wf,publicRows:pub,local,summary:summary(wf,pub,local),publishedAt:doc?.publishedAt||null,
+    repositoryState:doc?.status||"missing",repositoryExecution:doc?.execution||"unknown",repositoryReason:doc?.reason||null};
+}
+module.exports={WORKFLOWS,REPO,WEB,normalizeRuns,workflowView,publicViews,localViews,summary,age,collect};
 
 };
 /*
@@ -4645,6 +4803,7 @@ function satRequire(name){
 }
 module.exports=satRequire("src/index.js");
 };
+const RELEASE_VERSION = "preview-12";
 
 const cache = Object.create(null);
 function load(name) {
@@ -5410,6 +5569,72 @@ const w=new ListWidget();
   Script.complete();
 
 };
+entries["github-operations"] = async function(importModule,args) {
+// Original GitHub Operations HUD — compact first-party status view.
+const core=importModule("WidgetDataCore"),geo=importModule("WidgetGeoData");
+const source=importModule("WidgetPublicData"),lunar=importModule("WidgetLunarImages");
+const ops=importModule("WidgetOperations"),{createStore}=importModule("WidgetDataLocalStore");
+const fm=FileManager.local(),hub=core.makeHub(createStore(fm)),now=Date.now();
+const palette={green:"3FB950",amber:"D29922",red:"F85149",gray:"8B949E",white:"E6EDF3",muted:"8B949E"};
+let d;
+try{d=await ops.collect(core,hub,geo,source,lunar,fm,{manual:!config.runsInWidget});}
+catch(_){d={summary:{label:"NO HEALTH DATA",tone:"gray"},workflows:[],publicRows:[],local:[],repositoryState:"missing"};}
+const w=new ListWidget();
+w.backgroundColor=new Color("0D1117");w.setPadding(10,11,10,11);w.spacing=0;
+w.url=ops.WEB;w.refreshAfterDate=new Date(Date.now()+15*60000);
+function text(stack,value,size,color="white",bold=false){
+  const t=stack.addText(String(value));t.font=bold?Font.semiboldSystemFont(size):Font.systemFont(size);
+  t.textColor=new Color(palette[color]||palette.white);t.lineLimit=1;t.minimumScaleFactor=.65;return t;
+}
+function row(parent,x,isWorkflow=false){
+  const r=parent.addStack();r.centerAlignContent();
+  text(r,x.label,10,"white");r.addSpacer(3);text(r,x.status,9,x.tone,true);
+  if(isWorkflow)r.url=x.url;parent.addSpacer(2);
+}
+const small=config.runsInWidget&&config.widgetFamily==="small";
+const head=w.addStack();text(head,"GITHUB OPERATIONS",10,"muted",true);head.addSpacer();
+if(!small)text(head,"PROD FEED",9,"muted",true);
+w.addSpacer(3);text(w,d.summary.label,small?12:15,d.summary.tone,true);
+w.addSpacer(5);
+if(small){
+  for(const x of d.workflows)row(w,x,true);
+  const n=d.publicRows.filter(x=>x.tone==="green").length;
+  text(w,"Public "+n+"/"+d.publicRows.length+" fresh",10,n===3?"green":"amber",true);
+}else{
+  const grid=w.addStack();grid.layoutHorizontally();
+  const a=grid.addStack();a.layoutVertically();a.size=new Size(137,0);
+  text(a,"WORKFLOWS",9,"muted",true);a.addSpacer(3);
+  for(const x of d.workflows)row(a,x,true);
+  grid.addSpacer(9);
+  const b=grid.addStack();b.layoutVertically();
+  text(b,"PUBLIC DATA",9,"muted",true);b.addSpacer(3);
+  for(const x of d.publicRows)row(b,x);
+}
+w.addSpacer(3);
+const local=w.addStack();local.centerAlignContent();
+if(small){
+  const n=d.local.filter(x=>x.tone==="green").length;
+  text(local,"Device "+n+"/"+d.local.length+" fresh",9,n===d.local.length&&n>0?"green":"amber",true);
+}else{
+  text(local,"DEVICE",8,"muted",true);local.addSpacer(3);
+  for(const x of d.local){text(local,x.label,8,x.tone,true);local.addSpacer(4);}
+}
+w.addSpacer();
+const footer=w.addStack();text(footer,args.releaseVersion||"Preview",9,"muted");footer.addSpacer();
+text(footer,"Feed "+ops.age(d.publishedAt,Date.now())+" · "+(d.repositoryState==="fresh"?"read":"check"),9,d.repositoryState==="fresh"?"muted":"amber");
+Script.setWidget(w);
+if(!config.runsInWidget){
+  await w.presentMedium();
+  // In-app report contains ages and branches but no location or tokens.
+  const detail=new Alert();detail.title="Operations details";
+  const lines=d.workflows.map(x=>x.label+": "+x.status+" · "+x.branch+" · "+ops.age(x.runAt,Date.now())+" ago"+(x.reason?" · "+x.reason:""));
+  lines.push("",...d.publicRows.map(x=>x.label+": "+x.status+" · "+ops.age(x.sourceAt,Date.now())+" · "+x.execution));
+  lines.push("",...d.local.map(x=>x.label+": "+x.status),"","Repository: "+d.repositoryState+" / "+(d.repositoryExecution||"unknown")+(d.repositoryReason?" / "+d.repositoryReason:""));
+  detail.message=lines.join("\n");detail.addAction("OK");await detail.presentAlert();
+}
+Script.complete();
+
+};
 entries["refresh"] = async function(importModule,args) {
 // Optional manual diagnostics; no Shortcut is needed for normal widget updates.
 if(config.runsInWidget){
@@ -5427,9 +5652,9 @@ if(config.runsInWidget){
 };
 module.exports = { async run(name,runtimeArgs) {
   if (!Object.prototype.hasOwnProperty.call(entries,name)) throw Error("Unknown widget entry");
-  if (name !== "refresh" && typeof FileManager !== "undefined" && typeof Request !== "undefined") {
+  if (name !== "refresh" && name !== "github-operations" && typeof FileManager !== "undefined" && typeof Request !== "undefined") {
     try { await load("WidgetAutoRefresh").run(name,{manual:!config.runsInWidget,budget:config.runsInWidget?6000:28000}); }
     catch(e) { console.log("Shared refresh unavailable: " + String(e)); }
   }
-  return entries[name](load,runtimeArgs);
+  return entries[name](load,{...runtimeArgs,releaseVersion:RELEASE_VERSION});
 }};

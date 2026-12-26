@@ -18,6 +18,18 @@ function parse(doc,now,geo){
     if(stamp(v.frameAt,lunar.fetchedAt)&&v.frameAt%H===0&&now-v.frameAt<=24*H&&typeof v.jpeg==="string"&&v.jpeg.length<=670000&&/^[A-Za-z0-9+/]+={0,2}$/.test(v.jpeg))
       result.lunar={frameAt:v.frameAt,jpeg:v.jpeg};
   }
+  // Operations metadata is separate from usable data; never trust claimed freshness
+  // without comparing the actual record's source time on the phone.
+  if(doc.health&&typeof doc.health==="object"){
+    result.health={};
+    for(const key of ["iss","stations","lunar"]){
+      const h=doc.health[key];
+      if(h&&typeof h==="object")result.health[key]={
+        sourceAt:stamp(h.sourceAt,doc.publishedAt)?h.sourceAt:null,
+        execution:typeof h.execution==="string"&&/^[a-zA-Z0-9_-]{1,40}$/.test(h.execution)?h.execution:"unknown"
+      };
+    }
+  }
   return result;
 }
 async function retrieve(){

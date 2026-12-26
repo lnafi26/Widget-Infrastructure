@@ -7,16 +7,17 @@ import re
 from vendor_satellite import satellite_module
 
 ROOT = Path(__file__).resolve().parents[1]
-MODULES = ("WidgetDataCore", "WidgetDataLocalStore", "WidgetDataReader", "WeatherHUDPresenter", "WidgetGeoData", "WidgetAstronomy", "WidgetLunarImages", "WidgetCelestialCatalog", "WidgetEarthTexture", "WidgetPublicData", "WidgetAutoRefresh")
+MODULES = ("WidgetDataCore", "WidgetDataLocalStore", "WidgetDataReader", "WeatherHUDPresenter", "WidgetGeoData", "WidgetAstronomy", "WidgetLunarImages", "WidgetCelestialCatalog", "WidgetEarthTexture", "WidgetPublicData", "WidgetAutoRefresh", "WidgetOperations")
 ENTRIES = {
     "dynamic-weather": ("Dynamic-Weather-HUD-Shared-Preview", "widget"),
     "lunar": ("Lunar-Shared-Data-Preview", "widget"),
     "celestial-radar": ("Celestial-Radar-HUD-Shared-Preview", "widget"),
     "iss-tracker": ("ISS-Tracker-HUD-Shared-Preview", "widget"),
     "tide": ("Tide-Graph-Shared-Preview", "widget"),
+    "github-operations": ("GitHub-Operations-HUD", "widget"),
     "refresh": ("WidgetDataRefresh-Preview", "refresh"),
 }
-VERSION = "preview-11"
+VERSION = "preview-12"
 VENDOR_NAMES = ("astronomy-engine-2.1.19-reviewed", "satellite-5.0.0-reviewed")
 OUTPUT = ROOT / "release" / "preview"
 def source(name):
@@ -44,6 +45,7 @@ def build():
         parts.append("/*\n"+pinned(name).replace("*/","* /")+"\n*/\n")
     for name,code in ((VENDOR_NAMES[0],pinned("astronomy-engine-2.1.19.js")),(VENDOR_NAMES[1],satellite_module(json.loads(pinned("satellite-5.0.0-source.json"))))):
         parts.append(f"factories[{json.dumps(name)}] = function(module, exports, importModule) {{\n{code}\n}};\n")
+    parts.append("const RELEASE_VERSION = "+json.dumps(VERSION)+";\n")
     parts.append("""
 const cache = Object.create(null);
 function load(name) {
@@ -60,11 +62,11 @@ const entries = Object.create(null);
         parts.append(f"entries[{json.dumps(key)}] = async function(importModule,args) {{\n{source(name)}\n}};\n")
     parts.append("""module.exports = { async run(name,runtimeArgs) {
   if (!Object.prototype.hasOwnProperty.call(entries,name)) throw Error("Unknown widget entry");
-  if (name !== "refresh" && typeof FileManager !== "undefined" && typeof Request !== "undefined") {
+  if (name !== "refresh" && name !== "github-operations" && typeof FileManager !== "undefined" && typeof Request !== "undefined") {
     try { await load("WidgetAutoRefresh").run(name,{manual:!config.runsInWidget,budget:config.runsInWidget?6000:28000}); }
     catch(e) { console.log("Shared refresh unavailable: " + String(e)); }
   }
-  return entries[name](load,runtimeArgs);
+  return entries[name](load,{...runtimeArgs,releaseVersion:RELEASE_VERSION});
 }};
 """)
     bundle = "".join(parts).encode("utf-8")

@@ -40,7 +40,7 @@ test("shared lunar cache reuses frame, preserves previous image and bounds stale
 });
 test("repository lineup removes tactical while preserving astronomy render entries",()=>{
   const m=JSON.parse(fs.readFileSync(require("node:path").resolve(__dirname,"../release/preview/manifest.json"),"utf8"));
-  assert.deepEqual(Object.keys(m.entries).sort(),["celestial-radar","dynamic-weather","iss-tracker","lunar","refresh","tide"]);
+  assert.deepEqual(Object.keys(m.entries).sort(),["celestial-radar","dynamic-weather","github-operations","iss-tracker","lunar","refresh","tide"]);
 });
 test("original alert label and on-device forecast link are preserved",()=>{
   const b=loadBundle(),core=b.testLoad("WidgetDataCore"),p=b.testLoad("WeatherHUDPresenter"),now=Date.UTC(2027,0,1,12);
