@@ -1,7 +1,13 @@
 """UTC frame numbering for reviewed NASA SVS annual series."""
 from datetime import datetime, timezone
 
+# 2026 legacy URLs passed the prior live gate; 2027 uses the exact asset
+# layout observed in NASA's new Dial-A-Moon viewer at both year boundaries.
+# Do not extrapolate series IDs or silently reuse a previous year's frames.
 SERIES = {2026:"a005500/a005587", 2027:"a005600/a005691"}
+MIGRATED_YEARS = frozenset({2027})
+LEGACY_BASE = "https://svs.gsfc.nasa.gov/vis/a000000/"
+ASSET_BASE = "https://assets.science.nasa.gov/content/dam/science/cds/svs/a000000/"
 
 
 def frame_number(when):
@@ -18,7 +24,10 @@ def frame_url(when):
     year = when.astimezone(timezone.utc).year
     if year not in SERIES:
         raise ValueError("unregistered lunar year")
-    return "https://svs.gsfc.nasa.gov/vis/a000000/"+SERIES[year]+"/frames/730x730_1x1_30p/moon."+str(frame_number(when)).zfill(4)+".jpg"
+    filename = "moon."+str(frame_number(when)).zfill(4)+".jpg"
+    if year in MIGRATED_YEARS:
+        return ASSET_BASE+SERIES[year]+"/frames/730x730_1x1_30p.jpg/_jcr_content/items/"+filename
+    return LEGACY_BASE+SERIES[year]+"/frames/730x730_1x1_30p/"+filename
 
 
 def jpeg_dimensions(body):
