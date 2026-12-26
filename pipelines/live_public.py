@@ -78,7 +78,7 @@ def publish(root,client=None,now=None):
                 if key=="iss":
                     v=tle(client.get(ISS,limit=8192).body,now)
                     if previous and v["epoch"]<previous["value"]["epoch"]: raise ValueError("regressing epoch")
-                elif key=="stations": v=stations(client.get(STATIONS,limit=2_000_000).body)
+                elif key=="stations": v=stations(client.get(STATIONS,limit=16*1024*1024).body)
                 else: v=lunar(client.get(frame_url(datetime.fromtimestamp(frame/1000,timezone.utc)),limit=500_000).body,frame)
                 datasets[key]={"fetchedAt":now,"value":v}
             except (FetchError,ValueError,KeyError,TypeError,AttributeError,OverflowError) as exc: status=getattr(exc,"category","validation")
