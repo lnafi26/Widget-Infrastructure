@@ -1,6 +1,6 @@
 // Variables used by Scriptable.
 // icon-color: deep-blue; icon-glyph: star;
-// Multiversal Intelligence HUD — personnel preview 2
+// Multiversal Intelligence HUD — personnel preview 3
 const BASE="https://raw.githubusercontent.com/lnafi26/Widget-Infrastructure/personnel-preview/personnel/";
 const MIN=60000,HOUR=60*MIN,now=Date.now(),SLOT=3*HOUR;
 const fm=FileManager.local(),root=fm.joinPath(fm.documentsDirectory(),"multiversal-personnel-v1");
@@ -47,11 +47,11 @@ async function asset(rel){
     return result;
   }catch(e){console.log("Asset: "+String(e));return null;}
 }
-const w=new ListWidget();w.setPadding(9,11,9,11);w.spacing=0;
+const w=new ListWidget();w.setPadding(10,12,10,12);w.spacing=0;
 w.refreshAfterDate=new Date(Math.min(now+15*MIN,(Math.floor(now/SLOT)+1)*SLOT));
 function line(s,t,n,c,b=false,mono=false){const x=s.addText(String(t));x.font=mono?Font.mediumMonospacedSystemFont(n):b?Font.semiboldSystemFont(n):Font.systemFont(n);x.textColor=new Color(c);x.lineLimit=1;x.minimumScaleFactor=0.65;return x;}
 function rule(s,c){const x=s.addStack();x.size=new Size(0,1);x.backgroundColor=new Color(c,0.45);}
-function field(s,label,value,c){const x=s.addStack();x.layoutVertically();x.spacing=1;line(x,label,8,c,false,true);line(x,value,11,"E5EDF3",true);return x;}
+function field(s,label,value,c){const x=s.addStack();x.layoutVertically();x.spacing=1;line(x,label,10,c,false,true);line(x,value,12,"E5EDF3",true);return x;}
 function frame(image,c){
  const d=new DrawContext();d.size=new Size(156,168);d.opaque=false;d.respectScreenScale=false;
  d.setFillColor(new Color("101D28"));d.fillRect(new Rect(0,0,156,168));
@@ -72,28 +72,27 @@ else{
  const [badge,portrait]=await Promise.all([asset(a.badge),asset(p.portrait)]);
  const header=w.addStack();header.centerAlignContent();
  if(badge){const im=header.addImage(badge);im.imageSize=new Size(22,22);header.addSpacer(5);}
- const h=header.addStack();h.layoutVertically();line(h,a.name,12,c,true);line(h,"INTELLIGENCE DIVISION",8,muted,false,true);
- header.addSpacer();line(header,"RESTRICTED",9,c,true,true);
- w.addSpacer(4);rule(w,c);w.addSpacer(5);
+ const h=header.addStack();h.layoutVertically();line(h,a.name,15,c,true);line(h,"INTELLIGENCE DIVISION",10,muted,false,true);
+ header.addSpacer();line(header,"RESTRICTED",10,c,true,true);
+ w.addSpacer(3);rule(w,c);w.addSpacer(3);
  const row=w.addStack();row.centerAlignContent();
  const left=row.addStack();left.layoutVertically();left.spacing=2;
- const im=left.addImage(frame(portrait,c));im.imageSize=new Size(70,75);
- line(left,portrait?"SUBJECT IMAGE":"IMAGE PENDING",7,c,false,true).centerAlignText();
+ const im=left.addImage(frame(portrait,c));im.imageSize=new Size(82,88);
+ line(left,portrait?"SUBJECT IMAGE":"IMAGE PENDING",9,c,false,true).centerAlignText();
  row.addSpacer(9);
  const col=row.addStack();col.layoutVertically();col.spacing=2;
- line(col,"SUBJECT DESIGNATION",8,c,false,true);
- line(col,p.name.toUpperCase(),18,"FFFFFF",true);
- line(col,p.identity||"Identity unverified",10,muted);
+ line(col,p.name.toUpperCase(),21,"FFFFFF",true);
+ line(col,p.identity||"Identity unverified",12,muted);
  const fields=col.addStack();fields.centerAlignContent();
- field(fields,"CONTINUITY",p.continuity,c);fields.addSpacer(8);field(fields,"VS TIER",p.power?.tier||"Unverified",c);
- line(col,"AFFIL. / "+(p.affiliation||"Unverified"),9,muted,false,true);
- w.addSpacer(4);
- line(w,"CAP / "+(p.capabilities||"Pending verification"),9,"D4DFE8");
- w.addSpacer(4);rule(w,c);w.addSpacer(3);
+ field(fields,"CONTINUITY",p.continuity,c);fields.addSpacer(8);field(fields,"POWER TIER",p.power?.tier||"Unverified",c);
+ line(col,"Affiliation: "+(p.affiliation||"Unverified"),11,muted);
+ w.addSpacer(2);
+ line(w,"Capabilities: "+(p.capabilities||"Pending verification"),11,"D4DFE8");
+ w.addSpacer(2);rule(w,c);w.addSpacer(2);
  const footer=w.addStack();footer.centerAlignContent();
- line(footer,"PERSONNEL ARCHIVE",8,muted,false,true);footer.addSpacer();
+ line(footer,"PERSONNEL ARCHIVE",10,muted,false,true);footer.addSpacer();
  const num=String(data.characters.indexOf(p)+1).padStart(3,"0");
- line(footer,num+" / "+String(data.characters.length).padStart(3,"0"),8,c,true,true);
+ line(footer,num+" / "+String(data.characters.length).padStart(3,"0"),10,c,true,true);
  const url=p.sources?.find(s=>s.kind==="official")?.url;if(typeof url==="string"&&url.startsWith("https://"))w.url=url;
 }
 Script.setWidget(w);if(!config.runsInWidget)await w.presentMedium();Script.complete();
