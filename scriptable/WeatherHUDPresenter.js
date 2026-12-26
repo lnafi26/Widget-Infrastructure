@@ -70,7 +70,9 @@ function present(views,now=Date.now(),tactical=false){
   if(result.location!=="fresh")return result;
   result.alertStatus=views.alerts?.status==="fresh"&&Array.isArray(views.alerts.value)?"available":"unavailable";
   const alert=bestAlert(views,now);
-  if(alert){result.alert={event:alert.event,until:alert.until,label:null};result.refreshAt=Math.min(result.refreshAt,alert.until);}
+  if(alert){result.alert={event:alert.event,until:alert.until,label:null};
+    const p=views.observer;
+    if(p&&Number.isFinite(p.lat)&&Number.isFinite(p.lon))result.alert.url="https://forecast.weather.gov/MapClick.php?lat="+encodeURIComponent(p.lat)+"&lon="+encodeURIComponent(p.lon);result.refreshAt=Math.min(result.refreshAt,alert.until);}
   const w=views.weather,d=w?.value;
   // Last known values may be shown, clearly labelled, for up to 90 minutes; never for an expired observer.
   if(!d||!["fresh","stale"].includes(w.status)||!Number.isFinite(w.sourceAt)||!Number.isFinite(w.fetchedAt)||w.sourceAt>now||w.fetchedAt>now||
@@ -84,7 +86,7 @@ function present(views,now=Date.now(),tactical=false){
   if(daily)result.hl="H "+temp(daily.high)+(tactical?"  L ":" · L ")+temp(daily.low);
   if(alert){
     const expiry=alert.until/1000;
-    result.alert.label="Until "+clock(expiry,zone)+(dateKey(expiry,zone)!==today?" +day":"");
+    result.alert.label=(alert.untilKind==="Expires"?"Expires ":alert.untilKind==="Until"?"Until ":"Ends by ")+clock(expiry,zone)+(dateKey(expiry,zone)!==today?" +day":"");
   }
   if(!stale){
     const solar=views.solar;
