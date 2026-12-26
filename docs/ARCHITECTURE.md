@@ -43,4 +43,4 @@ Observed in workspace copies of the current scripts, not a complete audit of eve
 - Confirm on-device that widgets render and update independently while sharing one data generation, including travel, DST, lock-screen and shortcut refresh scenarios. Never represent untested scheduling, real-time updates, or last-good remote publication as complete.
 - No promotion or installed widget modification until the user approves the staged rollout, public redistribution has been reviewed and the remaining NASA 2027/source issues are addressed.
 
-Status: architecture decision recorded; shared on-device coordinator and widget migrations not yet implemented. Existing scripts remain unchanged.
+Status: initial shared on-device core, local storage adapter, manual refresh coordinator and read-only projections implemented as uninstalled development previews. Real device and provider testing, Apple Weather adapter, multi-process writer coordination, astronomy/tide integration and migration of existing scripts remain pending. See [device migration and recovery](DEVICE-RECOVERY.md). Existing installed scripts remain unchanged.
