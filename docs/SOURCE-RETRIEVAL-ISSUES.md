@@ -1,0 +1,40 @@
+# Source retrieval issues and mitigation register
+
+Updated 2026-12-26 UTC. Development only; no schedules, device changes, release, or third-party redistribution authorized.
+
+## Latest evidence
+
+[Source diagnostics run 51883022201](https://github.com/lnafi26/Widget-Infrastructure/actions/runs/51883022201) (main commit 9fddff9): 34/34 format probes passed, four astronomy metadata previews succeeded. [CI run 51883022161](https://github.com/lnafi26/Widget-Infrastructure/actions/runs/51883022161) succeeded. Format success is not proof of accurate values, coverage, redistribution rights, or on-device functionality.
+
+| ID | Priority | Source / observed gap | Mitigation and acceptance gate |
+|---|---|---|---|
+| SRC-01 | P0 | ISS: valid TLE/checksum, epoch 9.46h old, preview marked fresh despite 6h max age | Separate source epoch from fetch time; label stale/invalid separately from successful transport. Keep the last usable orbit, never imply live precision. Test fresh, stale, future and expired epochs; validate SGP4 against reference positions before device integration. |
+| SRC-02 | P1 | NASA lunar: 2026 hourly frames succeeded, 2027 mapping not exercised by December live run; year directory hardcoded | Official 2027 North Up series ID 5691 exists. Preflight first/last frames, leap-year UTC math and year rollover; maintain a verified year registry, use cached image only with its timestamp, otherwise local phase drawing. Check image decoding and exact dimensions rather than just markers. |
+| SRC-03 | P1 | CelesTrak: legacy TLE works for ISS (25544), but not new six-digit IDs; upstream usage limits | Evaluate CSV/OMM adapter while retaining TLE compatibility for ISS. Coordinate per-host requests, avoid fetching same data repeatedly, minimum two-hour GP update interval; stop requests for at least 15 minutes on service overload per provider policy. No automatic retry storm or proxy circumvention. |
+| SRC-04 | P1 | Celestial: 5,044 stars and 89 constellation features validated; D3 master URLs mutable; CDN JS only checked for plausible text | Pin reviewed revisions and hashes, verify dataset licenses/attribution separately from library licenses, validate coordinates and magnitudes. Run astronomy-engine and satellite.js numerical reference tests in CI. Fall back to local approved copy and mark missing data if no valid copy. |
+| SRC-05 | P1 | NOAA: 3,502 prediction stations and 12 ordered high/low events from Battery test station; only one station and time range verified | Select eligible nearby station locally, preserve station ID/datum/units/UTC and coverage interval; cache by station + date + datum and show correct coverage or unavailable. Test coastal/subordinate/no station cases and daylight-saving transitions. Never upload user coordinates or chosen station. Predictions are not observations. |
+| SRC-06 | P0 | Marvel Database: 8/8 resolved page revisions and portrait metadata; simple labels found reality on 8/8, status on 1/8, no real-name field | Maintain explicit entity crosswalk (page IDs, reality, canonical title, aliases). Compare structured infobox/template parsing with revision-specific MediaWiki action=parse output; map only explicitly supported identity/life/operational state, unknown on ambiguity. Portrait metadata is not a valid image or permission to redistribute it. |
+| SRC-07 | P0 | VS Battles: 8/8 linked tier labels now detected; equipment, time/version and conditional qualifiers still mixed in free text | Use explicit canonical titles/aliases and revision IDs; parse tier groups alongside corresponding Key labels, preserve uncertainty and equipment constraints; do not choose strongest tier, combine versions or present community ratings as Marvel canon. Verify each of eight identities and key-to-tier correspondence before publication. |
+| SRC-08 | P2 | EDITH: first 100 sample rows expose only text; not structured character records | Inspect dataset card, license, features, splits, provenance and truncation; discovery only until deterministic entity matching and permission established. Do not publish corpus or treat model extraction as verified. |
+| SRC-09 | P2 | MCUAPI: paginated API shape data/total/page/limit/_links; snapshot 377 records, coverage/schema not verified and master URL mutable | Inspect schema and pagination, bound traversal, pin commit if using snapshot; match identities/reality against crosswalk, treat conflicting fields as unknown, verify coverage and terms. Secondary candidate only. |
+| SRC-10 | P2 | FanArchive: HTML landing page accessible; no verified stable API, coverage or terms | Investigate documented access and version metadata; do not assume HTML success means usable profile catalog or bypass restrictions. Defer unless it proves a reliable, permitted fallback. |
+| SRC-11 | P0 | Shared retrieval: HTTPS/size/time limits, no retry classification, persistent last-good remote publication not implemented | Add bounded source-specific backoff, conditional requests where supported, failure classification (transport, auth, throttle, missing, malformed, semantic, stale), host cooldown/circuit breaker, and per-source cache. Never retry permanent failures; respect Retry-After and upstream policy. Stage validated data atomically and preserve previous success on partial failures. |
+| SRC-12 | P0 | Diagnostics previously included raw wiki tier snippets; rights and source-specific terms not verified | Store only field presence and structural counts in diagnostic output; no raw content or third-party portrait publishing. Record provenance and per-item terms in THIRD_PARTY_NOTICES before any publication, including derived metadata where applicable. |
+
+## Source hierarchy and next implementation batch
+
+- Astronomy: official primary data first, verified local cache second; degrade explicitly rather than silently substituting mismatched sources. Static catalogs should be versioned rather than polled frequently.
+- Personnel: Marvel Database identity/status evidence and VS Battles community tier evidence are separate fields; MCUAPI may supplement verified matching identity metadata, EDITH/FanArchive remain discovery-only. Unknown is a valid value.
+- Distinguish transport success, content validity, source data age, accepted snapshot age, and publication status. A green workflow can contain stale/failed inputs.
+- Test synthetic failures without contacting upstream (timeouts, 429 + Retry-After, 503, 404, malformed/truncated JSON, invalid checksums, redirects, stale epoch, conflicting character variants). Add live checks only within each provider's policy.
+- Before promotion: verified source-specific schema and fixtures, rights review, source-age health, rollback/last-good test, phone-side rendering and offline tests. Continue on main until review.
+
+## Research references
+
+- NASA SVS annual series and 2027: https://svs.gsfc.nasa.gov/gallery/moonphase/ and https://svs.gsfc.nasa.gov/5691
+- CelesTrak usage policy and current GP formats: https://celestrak.org/usage-policy.php and https://celestrak.org/NORAD/elements/
+- NOAA retrieval and metadata APIs: https://api.tidesandcurrents.noaa.gov/api/prod/ and https://api.tidesandcurrents.noaa.gov/mdapi/dev/
+- MediaWiki revision-specific parse API: https://www.mediawiki.org/wiki/API:Parsing_wikitext
+- Hugging Face sample rows and truncation: https://huggingface.co/docs/dataset-viewer/first_rows
+
+No source policy or license clearance is implied by this research.
