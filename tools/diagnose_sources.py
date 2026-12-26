@@ -9,13 +9,18 @@ import urllib.parse
 import math
 import re
 import struct
+from pipelines.common.fetch import FetchClient, FetchError
+from pipelines.lunar import frame_url, jpeg_dimensions
+from pipelines.personnel import ROSTER, field_values, identity_matches, structural_summary
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 LIMIT = 16 * 1024 * 1024
 
 def validate(kind, body):
     if kind == "jpeg":
-        assert body.startswith(b"\xff\xd8") and body.endswith(b"\xff\xd9"), "invalid JPEG markers"
+        width,height = jpeg_dimensions(body)
+        assert (width,height)==(730,730), "unexpected lunar frame dimensions"
+        return {"width":width,"height":height}
     elif kind == "png":
         assert body.startswith(b"\x89PNG\r\n\x1a\n") and body.endswith(b"IEND\xaeB\x60\x82"), "invalid PNG markers"
     elif kind == "tle":
@@ -82,6 +87,8 @@ def semantic(source, body):
         pages=obj["query"]["pages"]
         page=next(iter(pages.values()))
         assert "missing" not in page and "invalid" not in page, "page not found"
+        if source.get("expected_title") and not identity_matches(page["title"], source["expected_title"]):
+            raise ValueError("unexpected canonical identity")
         rev=page["revisions"][0]
         raw=rev.get("slots",{}).get("main",{}).get("*") or rev.get("*")
         assert isinstance(raw,str) and len(raw)>200, "missing revision text"
@@ -98,6 +105,9 @@ def semantic(source, body):
         for label in ("Tier","Real Name","Reality","Status","Powers and Abilities","Attack Potency","Speed","Durability"):
             m=re.search(r"(?im)^\s*(?:[|*]+\s*)?"+r"\x27*"+re.escape(label)+r"(?:\x27*\s*[:=]|\s*[:=]\x27*)\s*(.+)",raw)
             fields[label]=bool(m) or (label=="Tier" and fields.get("tier_label_detected",False))
+        if "vsbattles" in source["name"]:
+            fields["Tier"] = bool(field_values(raw,"Tier")) or fields["Tier"]
+            fields["tier_structure"] = structural_summary(raw)
         return {"title":page["title"],"revision":rev.get("revid"),"revision_bytes":len(raw.encode()),"fields":fields,"portrait_metadata":bool(page.get("thumbnail"))}
     if kind == "edith_rows":
         obj=json.loads(body)
@@ -106,44 +116,50 @@ def semantic(source, body):
         return {"sample_rows":len(rows),"columns":list(rows[0]["row"])}
     return {}
 
-def probe(source):
+def probe(source, client=None):
     result = {**source,"status":"failed"}
     start = time.monotonic()
+    phase = "retrieval"
     try:
-        req = urllib.request.Request(source["url"],headers={"User-Agent":"Widget-Infrastructure/0.1 source diagnostics","Accept-Encoding":"identity"})
-        with urllib.request.urlopen(req,timeout=20) as response:
-            result.update(http_status=response.status,content_type=response.headers.get("Content-Type"),final_url=response.geturl())
-            body = response.read(LIMIT+1)
-        if len(body)>LIMIT:
-            raise ValueError("response exceeds byte limit")
-        result["bytes"] = len(body)
+        response = (client or FetchClient()).get(source["url"],limit=LIMIT)
+        body=response.body
+        result.update(http_status=response.status,content_type=response.content_type, final_url=response.final_url,fetched_at=response.fetched_at,bytes=len(body))
+        phase = "validation"
         result["details"] = validate(source["kind"],body) if source["kind"] not in ("predictions","wiki","edith_rows") else {}
         result["details"].update(semantic(source,body))
         result["status"] = "format_pass"
+    except FetchError as exc:
+        result.update(error=str(exc),failure_class=exc.category)
+        if exc.status is not None:
+            result["http_status"]=exc.status
     except Exception as exc:
-        result["error"] = str(exc)[:300]
-        if hasattr(exc,"code"):
-            result["http_status"] = exc.code
+        # Never log exception data that might contain raw source content.
+        result.update(error=type(exc).__name__,failure_class=phase)
     result["elapsed_seconds"] = round(time.monotonic()-start,2)
     return result
 
 def main():
     sources = json.loads((ROOT/"config/sources.json").read_text())["sources"]
     now=dt.datetime.now(dt.timezone.utc)
-    for date in (now,now+dt.timedelta(hours=24)):
-        directory={2026:"a005500/a005587",2027:"a005600/a005691"}.get(date.year)
-        if directory:
-            frame=int((date-dt.datetime(date.year,1,1,tzinfo=dt.timezone.utc)).total_seconds()//3600)+1
-            sources.append(dict(group="lunar",name="NASA hourly "+date.isoformat(),kind="jpeg",url=f"https://svs.gsfc.nasa.gov/vis/a000000/{directory}/frames/730x730_1x1_30p/moon.{frame:04d}.jpg"))
+    dates = (now, now+dt.timedelta(hours=24),
+             dt.datetime(2027,1,1,tzinfo=dt.timezone.utc),
+             dt.datetime(2027,12,31,23,tzinfo=dt.timezone.utc))
+    for date in dates:
+        try:
+            url=frame_url(date)
+        except ValueError:
+            continue
+        sources.append(dict(group="lunar",name="NASA hourly "+date.isoformat(),kind="jpeg",url=url))
     query=dict(product="predictions",application="WidgetInfrastructure",begin_date=now.strftime("%Y%m%d"),end_date=(now+dt.timedelta(days=2)).strftime("%Y%m%d"),datum="MLLW",station="8518750",time_zone="gmt",units="english",interval="hilo",format="json")
     sources.append(dict(group="tide",name="NOAA Battery reference predictions",kind="predictions",url="https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?"+urllib.parse.urlencode(query)))
-    for title in ("Sentry","Captain America (Sam Wilson)","Mister Fantastic","Iron Man","Cyclops","Daredevil","Nick Fury","Daisy Johnson"):
-        for host in ("marvel","vsbattles"):
-            query=dict(action="query",format="json",redirects=1,prop="revisions|pageimages",rvprop="ids|content",rvslots="main",titles=({"Sentry":"The Sentry (Marvel Cinematic Universe)","Captain America (Sam Wilson)":"Falcon (Marvel Cinematic Universe)","Cyclops":"Cyclops (FOX)","Daisy Johnson":"Quake (Marvel Cinematic Universe)"}.get(title,title+" (Marvel Cinematic Universe)") if host=="vsbattles" else {"Sentry":"Robert Reynolds (Earth-199999)","Captain America (Sam Wilson)":"Samuel Wilson (Earth-199999)","Mister Fantastic":"Reed Richards (Earth-828)","Iron Man":"Anthony Stark (Earth-199999)","Cyclops":"Scott Summers (Earth-10005)","Daredevil":"Matthew Murdock (Earth-199999)","Nick Fury":"Nicholas Fury (Earth-199999)","Daisy Johnson":"Daisy Johnson (Earth-199999)"}[title]))
-            sources.append(dict(group="shield",name=host+" candidate "+title,kind="wiki",url="https://"+host+".fandom.com/api.php?"+urllib.parse.urlencode(query)))
+    for title, pair in ROSTER.items():
+        for host, expected in zip(("marvel","vsbattles"),pair):
+            query=dict(action="query",format="json",redirects=1,prop="revisions|pageimages",rvprop="ids|content",rvslots="main",titles=expected)
+            sources.append(dict(group="shield",name=host+" candidate "+title,kind="wiki",expected_title=expected,url="https://"+host+".fandom.com/api.php?"+urllib.parse.urlencode(query)))
     sources.append(dict(group="shield",name="EDITH sample rows candidate",kind="edith_rows",url="https://datasets-server.huggingface.co/first-rows?dataset=Tomionkkas%2Fedith-marvel-corpus&config=default&split=train"))
+    client=FetchClient()
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-        results = list(pool.map(probe,sources))
+        results = list(pool.map(lambda source: probe(source,client),sources))
     report = {"checked_at":dt.datetime.now(dt.timezone.utc).isoformat(),"results":results}
     out = ROOT/"diagnostic-report.json"
     out.write_text(json.dumps(report,indent=2)+"\n")
