@@ -23,11 +23,14 @@ async function run(name,options={}){
     return ms;
   }
   async function get(url,headers={},text=false,limit=2000000){
-    const ms=remaining(manual?8000:4000),r=new Request(url);
+    const ms=remaining(manual?10000:3000),r=new Request(url);
     r.timeoutInterval=ms/1000;r.headers=headers;r.onRedirect=()=>null;
-    const s=await bounded(r.loadString(),ms);
-    if(r.response.statusCode!==200||typeof s!=="string"||s.length>limit)throw Error("provider unavailable");
-    return text?s:JSON.parse(s);
+    let s;
+    try{s=await bounded(r.loadString(),ms);}catch(e){if(String(e?.message)==="timeout")throw e;throw Error("network unavailable");}
+    if(r.response?.statusCode!==200)throw Error("HTTP "+(r.response?.statusCode||0));
+    if(typeof s!=="string"||s.length>limit)throw Error("response too large");
+    if(text)return s;
+    try{return JSON.parse(s);}catch(_){throw Error("invalid JSON");}
   }
   const getJSON=options.getJSON||get;
   const gps=options.gps||async function(){
@@ -36,9 +39,36 @@ async function run(name,options={}){
     const p=await bounded(Location.current(),ms);
     return core.normalizeLocation({lat:p.latitude,lon:p.longitude});
   };
-  const status=x=>x.status+" / "+x.execution;
-  const locTask=location?hub.refresh("observer.v1",core.policies.location,async()=>({value:await gps(),sourceAt:clock()})):Promise.resolve(null);
-  const publicTask=tide||iss||moon?source.sync(core,hub,geo,clock(),()=>getJSON(source.URL),manual):Promise.resolve(null);
+  const status=x=>x.status+" / "+x.execution+(x.reason?" / "+x.reason:"");
+  // A small validated tide view is sufficient to render and interpolate the
+  // current graph. Do not download or parse the national catalog on this fast path.
+  const now=clock();
+  if(moon&&!all&&!manual){const image=(options.lunarCache||lunar.createCache(fm)).readDisplay(now);if(image?.status==="fresh")return {lunar:"fresh / cache"};}
+  const compact=tide&&!manual&&!all?geo.readTideView(core,hub,now-D,now+2*D,now):null;
+  if(compact&&now-compact.sourceAt<D&&now-compact.observedAt<30*MIN){
+    return {tides:"fresh / compact cache",location:"fresh / cache"};
+  }
+  const locate=()=>hub.refresh("observer.v1",core.policies.location,async()=>({value:await gps(),sourceAt:clock()}));
+  if(compact){
+    const loc=await locate(),view=geo.readTideView(core,hub,now-D,now+2*D,clock());
+    if(view){
+      if(loc.status==="fresh"){
+        const p=await hub.refresh(geo.tideKey(view.station),{...geo.policies.tides,retryInterval:5*MIN},async()=>geo.normalizeTides(await getJSON(geo.tideURL(view.station,clock())),view.station,clock()));
+        await geo.saveTideView(core,hub,loc,p);
+        return {tides:status(p),location:status(loc)};
+      }
+      // Current prediction coverage remains valid for the explicitly saved location.
+      return {tides:"fresh / compact cache",location:"saved location"};
+    }
+  }
+  const locTask=location?locate():Promise.resolve(null);
+  const publicTask=tide||iss||moon?source.sync(core,hub,geo,clock(),async()=>{
+    try{return await getJSON(source.URL,{"Cache-Control":"no-cache"});}
+    catch(e){
+      if(!manual||String(e?.message)==="HTTP 429")throw e;
+      return getJSON(source.API,{"Accept":"application/vnd.github.raw+json","User-Agent":"WidgetInfrastructure/1.1","Cache-Control":"no-cache"});
+    }
+  },manual):Promise.resolve(null);
   const weatherTask=async()=>{
     if(!weather)return;
     const loc=await locTask;
@@ -80,6 +110,8 @@ async function run(name,options={}){
       catch(e){const old=geo.legacyTides(fm,station,clock());if(!prior.value&&old)return old;throw e;}
     });
     report.tides=status(prediction);
+    const view=await geo.saveTideView(core,hub,loc,prediction);
+    if(view)report.tideDisplay=status(view);
   };
   const issTask=async()=>{
     if(!iss)return;
@@ -94,9 +126,9 @@ async function run(name,options={}){
     const shared=await publicTask,cache=options.lunarCache||lunar.createCache(fm),now=clock();
     const existing=cache.readDisplay(now);
     if(existing?.status==="fresh"){report.lunar="fresh / cache";return;}
-    const key="lunar.image.v2",token=store.claim?.(key,now,5*MIN,manual);
-    if(store.claim&&!token){report.lunar="cooldown";return;}
-    let success=false;
+    const key="lunar.image.v3."+Math.floor(now/H),token=store.claim?.(key,now,3*MIN,manual,true);
+    if(store.claim&&!token){const a=store.attemptInfo?.(key);report.lunar="cooldown"+(a?.reason?" / "+a.reason:"");return;}
+    let success=false,reason;
     try{
       if(token&&!store.owns(key,token,clock()))return;
       if(shared?.lunar){
@@ -106,20 +138,24 @@ async function run(name,options={}){
       // Recover the current hourly frame directly from NASA if missing or invalid.
       if(cache.readDisplay(clock())?.status!=="fresh"){
         try{
-          const ms=remaining(manual?8000:4000);
+          const ms=remaining(manual?10000:3000);
           report.lunar=await cache.refresh(clock(),url=>(options.fetchMoon||lunar.fetchImage)(url,ms));
           report.lunar+=" / NASA fallback";
-        }catch(_){report.lunar=cache.readDisplay(clock())?"stale / cached image":"unavailable / image retrieval failed";}
+        }catch(e){
+          const msg=String(e?.message||"");
+          reason=/^(?:HTTP [1-5][0-9]{2}|NASA timeout|NASA image dimensions invalid|Invalid NASA image dimensions|NASA redirect rejected|NASA resize failed|Image write failed|Image publish failed|refresh budget exhausted)$/.test(msg)?msg:"NASA network or decode failed";
+          report.lunar=(cache.readDisplay(clock())?"stale / cached image":"unavailable")+" / "+reason;
+        }
       }
       success=cache.readDisplay(clock())?.status==="fresh";
-    }finally{if(token)store.finish(key,token,clock(),success);}
+    }finally{if(token)store.finish(key,token,clock(),success,reason);}
   };
   const tasks=[["weather",weatherTask()],["tides",tideTask()],["iss",issTask()],["lunar",lunarTask()]];
   const results=await Promise.allSettled(tasks.map(x=>x[1]));
   results.forEach((x,i)=>{if(x.status==="rejected")report[tasks[i][0]]="failure / refresh exception";});
   const [loc,shared]=await Promise.all([locTask,publicTask]);
   if(loc)report.location=status(loc);
-  if(shared)report.repository=shared.status+" / "+shared.execution;
+  if(shared)report.repository=status(shared);
   return report;
 }
 module.exports={run};

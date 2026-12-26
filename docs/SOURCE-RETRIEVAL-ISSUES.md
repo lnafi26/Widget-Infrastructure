@@ -64,3 +64,6 @@ Full run [51884039955](https://github.com/lnafi26/Widget-Infrastructure/actions/
 
 ### Preview 10 recovery follow-up
 - Public snapshot at 04:40 UTC: NOAA station catalog absent; current-hour NASA image present. A manual phone refresh cannot create a missing upstream catalog. Added original validated local catalog migration, independently rate-limited in-app NOAA catalog recovery, and current-frame NASA fallback if the scheduled feed lags or fails decoding. No new MTA work.
+
+### Preview 11 handset evidence
+- Phone reports tide data fresh but Home Screen rendering differs from app preview; public repository missing/cooldown and lunar cooldown. Public feed JPEG independently decoded in full (730×730), so its image payload was not corrupt. Added compact local tide display record, hour-scoped lunar retry, original 256×256 cache sizing, alternate public read endpoint and persistent error classification. Specific device-side transport/decode failure still needs a new device status report.

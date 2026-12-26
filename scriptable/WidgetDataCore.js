@@ -42,11 +42,11 @@ function makeHub(store,clock=Date.now){
     if(prior.status==="fresh"&&clock()-prior.fetchedAt<policy.interval) return {...prior,execution:"cache"};
     if(clock()<(cooldowns.get(key)||0))return {...prior,execution:"cooldown"};
     const task=(async()=>{
-      let token=null,success=false;
+      let token=null,success=false,reason;
       try {
         if(store.claim){
-          token=store.claim(key,clock(),policy.retryInterval??policy.interval,policy.force===true);
-          if(!token)return snapshot(key,policy,"cooldown");
+          token=store.claim(key,clock(),policy.retryInterval??policy.interval,policy.force===true,policy.recover===true);
+          if(!token)return {...snapshot(key,policy,"cooldown"),reason:store.attemptInfo?.(key)?.reason};
           // Yield briefly so competing widget processes can observe the claim.
           if(typeof Timer!=="undefined")await new Promise(resolve=>Timer.schedule(50,false,resolve));
           if(!store.owns(key,token,clock()))return snapshot(key,policy,"cooldown");
@@ -68,10 +68,12 @@ function makeHub(store,clock=Date.now){
           throw Error("cache write failed");
         success=true;cooldowns.delete(key);
         return snapshot(key,policy,"success");
-      } catch(_) {
+      } catch(e) {
+        const message=String(e?.message||"");
+        reason=/^(?:HTTP [1-5][0-9]{2}|timeout|invalid dataset|regressing source time|cache write failed|invalid JSON|response too large|network unavailable|Invalid public snapshot|refresh budget exhausted)$/.test(message)?message:"refresh failed";
         cooldowns.set(key,clock()+Math.max(60000,policy.retryInterval??policy.interval));
-        return snapshot(key,policy,"failure");
-      }finally{if(token)try{store.finish(key,token,clock(),success);}catch(_){}}
+        return {...snapshot(key,policy,"failure"),reason};
+      }finally{if(token)try{store.finish(key,token,clock(),success,reason);}catch(_){}}
     })();
     pending.set(key,task);
     try{return await task;}finally{pending.delete(key);}

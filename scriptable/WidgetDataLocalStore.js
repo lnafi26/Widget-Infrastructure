@@ -16,18 +16,19 @@ function createStore(fm){
     fm.writeString(attempt(key),JSON.stringify(value));
   }
   return {
-    claim(key,now,interval,force=false){
+    claim(key,now,interval,force=false,recover=false){
       const prev=readAttempt(key);
-      if(prev&&(prev.until>now||(prev.retryAt>now&&!(force&&prev.success===true&&now-prev.at>=60000))))return null;
+      if(prev&&(prev.until>now||(prev.retryAt>now&&!(force&&now-prev.at>=60000&&(prev.success===true||(recover&&prev.success===false&&prev.reason!=="HTTP 429"))))))return null;
       const token=String(now)+"-"+Math.random().toString(36).slice(2);
       saveAttempt(key,{token,at:now,until:now+30000,retryAt:now+Math.max(60000,interval)});
       return readAttempt(key)?.token===token?token:null;
     },
     owns(key,token,now){const a=readAttempt(key);return a?.token===token&&a.until>=now;},
-    finish(key,token,now,success){
+    finish(key,token,now,success,reason){
       const a=readAttempt(key);
-      if(a?.token===token)saveAttempt(key,{...a,until:now,success,retryAt:success?Math.min(a.retryAt,now+60000):a.retryAt});
+      if(a?.token===token)saveAttempt(key,{...a,until:now,success,reason,retryAt:success?Math.min(a.retryAt,now+60000):a.retryAt});
     },
+    attemptInfo(key){return readAttempt(key);},
     read(key,slot){try{return JSON.parse(fm.readString(path(key,slot)));}catch(_){return null;}},
     write(key,slot,value){
       if(!fm.fileExists(dir))fm.createDirectory(dir,true);

@@ -1,6 +1,6 @@
 // Public source adapters; personal station selection and observer stay local.
 const H=3600000,D=24*H,finite=Number.isFinite;
-const keys={iss:"iss.tle.25544.v1",stations:"noaa.prediction-stations.v1",stationsRecovery:"noaa.prediction-stations.recovery.v1",issAttempt:"iss-attempt.v1"};
+const keys={iss:"iss.tle.25544.v1",stations:"noaa.prediction-stations.v1",stationsRecovery:"noaa.prediction-stations.recovery.v1",tideView:"noaa.selected-tide-view.v1",issAttempt:"iss-attempt.v1"};
 const urls={iss:"https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE",stations:"https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions"};
 function checksum(line){return line.length===69&&/^\d$/.test(line[68])&&Array.from(line.slice(0,68)).reduce((s,x)=>s+(/\d/.test(x)?Number(x):x==="-"?1:0),0)%10===Number(line[68]);}
 function tleEpoch(l1){
@@ -85,6 +85,7 @@ function normalizeTides(raw,station,now){
 const policies={
   iss:{interval:15*60000,maxSourceAge:48*H,maxCacheAge:48*H,validate:validISS},
   stations:{interval:7*D,maxSourceAge:30*D,maxCacheAge:30*D,validate:validStations},
+  tideView:{interval:0,maxSourceAge:7*D,maxCacheAge:7*D,validate:v=>!!v&&validTides(v.forecast)&&finite(v.observer?.lat)&&finite(v.observer?.lon)&&Math.abs(v.observer.lat)<=90&&Math.abs(v.observer.lon)<=180&&finite(v.observedAt)&&finite(v.forecastAt)},
   tides:{interval:D,maxSourceAge:7*D,maxCacheAge:7*D,validate:validTides}
 };
 function reserveISS(store,now){
@@ -122,7 +123,24 @@ function observer(core,hub){
   const r=hub.read("observer.v1",core.policies.location);
   return r.status==="fresh"?{...r.value,at:r.sourceAt}:null;
 }
+function readTideView(core,hub,start,end,now=Date.now()){
+  const r=hub.read(keys.tideView,policies.tideView);
+  if(r.status!=="fresh"||!r.value||now-r.value.forecastAt>7*D||r.value.forecastAt>now||!covers(r.value.forecast.tides,start,end))return null;
+  const loc=hub.read("observer.v1",core.policies.location),p=r.value.observer;
+  // Refuse a different newly known location; allow a brief explicitly labeled saved location.
+  if(loc.value&&core.locationKey(loc.value)!==core.locationKey(p))return null;
+  const observedAt=loc.value?Math.max(loc.sourceAt,r.value.observedAt):r.value.observedAt;
+  if(now-observedAt>6*H||observedAt>now)return null;
+  return {station:r.value.forecast.station,tides:r.value.forecast.tides,location:{gps:loc.status==="fresh"},sourceAt:r.value.forecastAt,observedAt};
+}
+async function saveTideView(core,hub,loc,prediction){
+  if(loc.status!=="fresh"||prediction.status!=="fresh"||!prediction.value)return null;
+  const value={observer:loc.value,observedAt:loc.sourceAt,forecastAt:prediction.sourceAt,forecast:prediction.value};
+  // Station changes must not be blocked by the source timestamp of a different station.
+  return hub.refresh(keys.tideView,policies.tideView,async()=>({sourceAt:Math.max(prediction.sourceAt,loc.sourceAt),value}));
+}
 function readTide(core,hub,start,end,fm=null,now=Date.now()){
+  const compact=readTideView(core,hub,start,end,now);if(compact)return compact;
   const p=observer(core,hub);
   if(!p)return {error:"Location unavailable"};
   const s=hub.read(keys.stations,policies.stations),recovery=hub.read(keys.stationsRecovery,policies.stations);
@@ -136,4 +154,4 @@ function readTide(core,hub,start,end,fm=null,now=Date.now()){
   }
   return {station,tides:r.value.tides,location:{gps:true}};
 }
-module.exports={keys,urls,policies,normalizeISS,normalizeStations,legacyStations,legacyTides,nearestStation,tideKey,tideURL,normalizeTides,covers,reserveISS,refreshGeo,observer,readTide};
+module.exports={keys,urls,policies,normalizeISS,normalizeStations,legacyStations,legacyTides,nearestStation,tideKey,tideURL,normalizeTides,covers,reserveISS,refreshGeo,observer,readTideView,saveTideView,readTide};

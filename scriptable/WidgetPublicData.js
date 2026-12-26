@@ -1,5 +1,5 @@
 // Public data-only feed. No executable code or private observer data.
-const URL="https://raw.githubusercontent.com/lnafi26/Widget-Infrastructure/data/live/public.json",H=3600000,LIMIT=2000000;
+const URL="https://raw.githubusercontent.com/lnafi26/Widget-Infrastructure/data/live/public.json",API="https://api.github.com/repos/lnafi26/Widget-Infrastructure/contents/live/public.json?ref=data",H=3600000,LIMIT=2000000;
 function stamp(v,now){return Number.isSafeInteger(v)&&v>0&&v<=now;}
 function parse(doc,now,geo){
   if(!doc||doc.schema!==1||!stamp(doc.publishedAt,now)||!doc.datasets||typeof doc.datasets!=="object")throw Error("Invalid public snapshot");
@@ -27,12 +27,12 @@ async function retrieve(){
   return JSON.parse(s);
 }
 async function sync(core,hub,geo,now=Date.now(),get=retrieve,force=false){
-  const policy={interval:force?0:15*60000,force,retryInterval:5*60000,maxCacheAge:2*H,maxSourceAge:2*H,
+  const policy={interval:force?0:15*60000,force,recover:force,retryInterval:5*60000,maxCacheAge:2*H,maxSourceAge:2*H,
     validate:d=>{try{parse(d,Date.now(),geo);return true;}catch(_){return false;}}};
   const snap=await hub.refresh("public.repository.v1",policy,async()=>{
     const d=await get();parse(d,Date.now(),geo);return {sourceAt:d.publishedAt,value:d};
   });
-  try{return {...parse(snap.value,Math.max(now,Date.now()),geo),status:snap.status,execution:snap.execution};}catch(_){return {status:snap.status,execution:snap.execution};}
+  try{return {...parse(snap.value,Math.max(now,Date.now()),geo),status:snap.status,execution:snap.execution,reason:snap.reason};}catch(_){return {status:snap.status,execution:snap.execution,reason:snap.reason};}
 }
 async function lunarSync(cache,record,now,decode=s=>Image.fromData(Data.fromBase64String(s))){
   if(!record)return "unavailable / cached if valid";
@@ -43,4 +43,4 @@ async function lunarSync(cache,record,now,decode=s=>Image.fromData(Data.fromBase
     return record.frameAt===Math.floor(now/H)*H?status:"stale / repository";
   }catch(e){console.log("Repository lunar image: "+String(e));return "unavailable / cached if valid";}
 }
-module.exports={parse,sync,lunarSync,URL};
+module.exports={parse,sync,lunarSync,URL,API};

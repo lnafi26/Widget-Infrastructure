@@ -46,11 +46,11 @@ function makeHub(store,clock=Date.now){
     if(prior.status==="fresh"&&clock()-prior.fetchedAt<policy.interval) return {...prior,execution:"cache"};
     if(clock()<(cooldowns.get(key)||0))return {...prior,execution:"cooldown"};
     const task=(async()=>{
-      let token=null,success=false;
+      let token=null,success=false,reason;
       try {
         if(store.claim){
-          token=store.claim(key,clock(),policy.retryInterval??policy.interval,policy.force===true);
-          if(!token)return snapshot(key,policy,"cooldown");
+          token=store.claim(key,clock(),policy.retryInterval??policy.interval,policy.force===true,policy.recover===true);
+          if(!token)return {...snapshot(key,policy,"cooldown"),reason:store.attemptInfo?.(key)?.reason};
           // Yield briefly so competing widget processes can observe the claim.
           if(typeof Timer!=="undefined")await new Promise(resolve=>Timer.schedule(50,false,resolve));
           if(!store.owns(key,token,clock()))return snapshot(key,policy,"cooldown");
@@ -72,10 +72,12 @@ function makeHub(store,clock=Date.now){
           throw Error("cache write failed");
         success=true;cooldowns.delete(key);
         return snapshot(key,policy,"success");
-      } catch(_) {
+      } catch(e) {
+        const message=String(e?.message||"");
+        reason=/^(?:HTTP [1-5][0-9]{2}|timeout|invalid dataset|regressing source time|cache write failed|invalid JSON|response too large|network unavailable|Invalid public snapshot|refresh budget exhausted)$/.test(message)?message:"refresh failed";
         cooldowns.set(key,clock()+Math.max(60000,policy.retryInterval??policy.interval));
-        return snapshot(key,policy,"failure");
-      }finally{if(token)try{store.finish(key,token,clock(),success);}catch(_){}}
+        return {...snapshot(key,policy,"failure"),reason};
+      }finally{if(token)try{store.finish(key,token,clock(),success,reason);}catch(_){}}
     })();
     pending.set(key,task);
     try{return await task;}finally{pending.delete(key);}
@@ -165,18 +167,19 @@ function createStore(fm){
     fm.writeString(attempt(key),JSON.stringify(value));
   }
   return {
-    claim(key,now,interval,force=false){
+    claim(key,now,interval,force=false,recover=false){
       const prev=readAttempt(key);
-      if(prev&&(prev.until>now||(prev.retryAt>now&&!(force&&prev.success===true&&now-prev.at>=60000))))return null;
+      if(prev&&(prev.until>now||(prev.retryAt>now&&!(force&&now-prev.at>=60000&&(prev.success===true||(recover&&prev.success===false&&prev.reason!=="HTTP 429"))))))return null;
       const token=String(now)+"-"+Math.random().toString(36).slice(2);
       saveAttempt(key,{token,at:now,until:now+30000,retryAt:now+Math.max(60000,interval)});
       return readAttempt(key)?.token===token?token:null;
     },
     owns(key,token,now){const a=readAttempt(key);return a?.token===token&&a.until>=now;},
-    finish(key,token,now,success){
+    finish(key,token,now,success,reason){
       const a=readAttempt(key);
-      if(a?.token===token)saveAttempt(key,{...a,until:now,success,retryAt:success?Math.min(a.retryAt,now+60000):a.retryAt});
+      if(a?.token===token)saveAttempt(key,{...a,until:now,success,reason,retryAt:success?Math.min(a.retryAt,now+60000):a.retryAt});
     },
+    attemptInfo(key){return readAttempt(key);},
     read(key,slot){try{return JSON.parse(fm.readString(path(key,slot)));}catch(_){return null;}},
     write(key,slot,value){
       if(!fm.fileExists(dir))fm.createDirectory(dir,true);
@@ -311,7 +314,7 @@ module.exports={present,clock,dateKey,rainInfo};
 factories["WidgetGeoData"] = function(module, exports, importModule) {
 // Public source adapters; personal station selection and observer stay local.
 const H=3600000,D=24*H,finite=Number.isFinite;
-const keys={iss:"iss.tle.25544.v1",stations:"noaa.prediction-stations.v1",stationsRecovery:"noaa.prediction-stations.recovery.v1",issAttempt:"iss-attempt.v1"};
+const keys={iss:"iss.tle.25544.v1",stations:"noaa.prediction-stations.v1",stationsRecovery:"noaa.prediction-stations.recovery.v1",tideView:"noaa.selected-tide-view.v1",issAttempt:"iss-attempt.v1"};
 const urls={iss:"https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE",stations:"https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions"};
 function checksum(line){return line.length===69&&/^\d$/.test(line[68])&&Array.from(line.slice(0,68)).reduce((s,x)=>s+(/\d/.test(x)?Number(x):x==="-"?1:0),0)%10===Number(line[68]);}
 function tleEpoch(l1){
@@ -396,6 +399,7 @@ function normalizeTides(raw,station,now){
 const policies={
   iss:{interval:15*60000,maxSourceAge:48*H,maxCacheAge:48*H,validate:validISS},
   stations:{interval:7*D,maxSourceAge:30*D,maxCacheAge:30*D,validate:validStations},
+  tideView:{interval:0,maxSourceAge:7*D,maxCacheAge:7*D,validate:v=>!!v&&validTides(v.forecast)&&finite(v.observer?.lat)&&finite(v.observer?.lon)&&Math.abs(v.observer.lat)<=90&&Math.abs(v.observer.lon)<=180&&finite(v.observedAt)&&finite(v.forecastAt)},
   tides:{interval:D,maxSourceAge:7*D,maxCacheAge:7*D,validate:validTides}
 };
 function reserveISS(store,now){
@@ -433,7 +437,24 @@ function observer(core,hub){
   const r=hub.read("observer.v1",core.policies.location);
   return r.status==="fresh"?{...r.value,at:r.sourceAt}:null;
 }
+function readTideView(core,hub,start,end,now=Date.now()){
+  const r=hub.read(keys.tideView,policies.tideView);
+  if(r.status!=="fresh"||!r.value||now-r.value.forecastAt>7*D||r.value.forecastAt>now||!covers(r.value.forecast.tides,start,end))return null;
+  const loc=hub.read("observer.v1",core.policies.location),p=r.value.observer;
+  // Refuse a different newly known location; allow a brief explicitly labeled saved location.
+  if(loc.value&&core.locationKey(loc.value)!==core.locationKey(p))return null;
+  const observedAt=loc.value?Math.max(loc.sourceAt,r.value.observedAt):r.value.observedAt;
+  if(now-observedAt>6*H||observedAt>now)return null;
+  return {station:r.value.forecast.station,tides:r.value.forecast.tides,location:{gps:loc.status==="fresh"},sourceAt:r.value.forecastAt,observedAt};
+}
+async function saveTideView(core,hub,loc,prediction){
+  if(loc.status!=="fresh"||prediction.status!=="fresh"||!prediction.value)return null;
+  const value={observer:loc.value,observedAt:loc.sourceAt,forecastAt:prediction.sourceAt,forecast:prediction.value};
+  // Station changes must not be blocked by the source timestamp of a different station.
+  return hub.refresh(keys.tideView,policies.tideView,async()=>({sourceAt:Math.max(prediction.sourceAt,loc.sourceAt),value}));
+}
 function readTide(core,hub,start,end,fm=null,now=Date.now()){
+  const compact=readTideView(core,hub,start,end,now);if(compact)return compact;
   const p=observer(core,hub);
   if(!p)return {error:"Location unavailable"};
   const s=hub.read(keys.stations,policies.stations),recovery=hub.read(keys.stationsRecovery,policies.stations);
@@ -447,7 +468,7 @@ function readTide(core,hub,start,end,fm=null,now=Date.now()){
   }
   return {station,tides:r.value.tides,location:{gps:true}};
 }
-module.exports={keys,urls,policies,normalizeISS,normalizeStations,legacyStations,legacyTides,nearestStation,tideKey,tideURL,normalizeTides,covers,reserveISS,refreshGeo,observer,readTide};
+module.exports={keys,urls,policies,normalizeISS,normalizeStations,legacyStations,legacyTides,nearestStation,tideKey,tideURL,normalizeTides,covers,reserveISS,refreshGeo,observer,readTideView,saveTideView,readTide};
 
 };
 factories["WidgetAstronomy"] = function(module, exports, importModule) {
@@ -522,6 +543,14 @@ function frame(when){
   return {at,year,n,url};
 }
 function validImage(image){return image&&image.size&&image.size.width===730&&image.size.height===730;}
+function validCached(image){return validImage(image)||image?.size?.width===256&&image.size.height===256;}
+function compactImage(image){
+  if(typeof DrawContext==="undefined"||typeof Size==="undefined"||typeof Rect==="undefined")return image;
+  const c=new DrawContext();c.size=new Size(256,256);c.respectScreenScale=false;c.opaque=true;
+  c.drawImageInRect(image,new Rect(0,0,256,256));
+  const out=c.getImage();if(!validCached(out))throw Error("NASA resize failed");
+  return out;
+}
 function createCache(fm){
   const root=fm.joinPath(fm.documentsDirectory(),"WidgetLunar-v1"),path=n=>fm.joinPath(root,n);
   function slot(i){
@@ -529,7 +558,7 @@ function createCache(fm){
       const m=JSON.parse(fm.readString(path("frame-"+i+".json")));
       if(!Number.isFinite(m.at)||frame(m.at).at!==m.at||frame(m.at).url!==m.url)return null;
       const image=fm.readImage(path("frame-"+i+".jpg"));
-      return validImage(image)?{...m,image,slot:i}:null;
+      return validCached(image)?{...m,image,slot:i}:null;
     }catch(_){return null;}
   }
   function records(){return [slot(0),slot(1)].filter(Boolean).sort((a,b)=>b.at-a.at);}
@@ -570,8 +599,8 @@ function createCache(fm){
     // Invalidate target metadata before replacing image, so interrupted writes
     // cannot attach an old timestamp to new image bytes.
     fm.writeString(path("frame-"+i+".json"),"{}");
-    fm.writeImage(path("frame-"+i+".jpg"),image);
-    if(!validImage(fm.readImage(path("frame-"+i+".jpg"))))throw Error("Image write failed");
+    fm.writeImage(path("frame-"+i+".jpg"),compactImage(image));
+    if(!validCached(fm.readImage(path("frame-"+i+".jpg"))))throw Error("Image write failed");
     fm.writeString(path("frame-"+i+".json"),JSON.stringify(f));
     if(slot(i)?.at!==f.at)throw Error("Image publish failed");
     return "fresh / network";
@@ -591,7 +620,8 @@ async function fetchImage(url,timeout=12000){
       timer=Timer.schedule(timeout,false,()=>reject(Error("NASA timeout")));
     })]);
   }finally{if(timer)timer.invalidate();}
-  if(r.response.statusCode!==200||!allowed(r.response.url))throw Error("NASA HTTP "+r.response.statusCode);
+  if(r.response?.statusCode!==200)throw Error("HTTP "+(r.response?.statusCode||0));
+  if(r.response.url&&!allowed(r.response.url))throw Error("NASA redirect rejected");
   if(!validImage(image))throw Error("NASA image dimensions invalid");
   return image;
 }
@@ -695,7 +725,7 @@ module.exports={get,read};
 };
 factories["WidgetPublicData"] = function(module, exports, importModule) {
 // Public data-only feed. No executable code or private observer data.
-const URL="https://raw.githubusercontent.com/lnafi26/Widget-Infrastructure/data/live/public.json",H=3600000,LIMIT=2000000;
+const URL="https://raw.githubusercontent.com/lnafi26/Widget-Infrastructure/data/live/public.json",API="https://api.github.com/repos/lnafi26/Widget-Infrastructure/contents/live/public.json?ref=data",H=3600000,LIMIT=2000000;
 function stamp(v,now){return Number.isSafeInteger(v)&&v>0&&v<=now;}
 function parse(doc,now,geo){
   if(!doc||doc.schema!==1||!stamp(doc.publishedAt,now)||!doc.datasets||typeof doc.datasets!=="object")throw Error("Invalid public snapshot");
@@ -723,12 +753,12 @@ async function retrieve(){
   return JSON.parse(s);
 }
 async function sync(core,hub,geo,now=Date.now(),get=retrieve,force=false){
-  const policy={interval:force?0:15*60000,force,retryInterval:5*60000,maxCacheAge:2*H,maxSourceAge:2*H,
+  const policy={interval:force?0:15*60000,force,recover:force,retryInterval:5*60000,maxCacheAge:2*H,maxSourceAge:2*H,
     validate:d=>{try{parse(d,Date.now(),geo);return true;}catch(_){return false;}}};
   const snap=await hub.refresh("public.repository.v1",policy,async()=>{
     const d=await get();parse(d,Date.now(),geo);return {sourceAt:d.publishedAt,value:d};
   });
-  try{return {...parse(snap.value,Math.max(now,Date.now()),geo),status:snap.status,execution:snap.execution};}catch(_){return {status:snap.status,execution:snap.execution};}
+  try{return {...parse(snap.value,Math.max(now,Date.now()),geo),status:snap.status,execution:snap.execution,reason:snap.reason};}catch(_){return {status:snap.status,execution:snap.execution,reason:snap.reason};}
 }
 async function lunarSync(cache,record,now,decode=s=>Image.fromData(Data.fromBase64String(s))){
   if(!record)return "unavailable / cached if valid";
@@ -739,7 +769,7 @@ async function lunarSync(cache,record,now,decode=s=>Image.fromData(Data.fromBase
     return record.frameAt===Math.floor(now/H)*H?status:"stale / repository";
   }catch(e){console.log("Repository lunar image: "+String(e));return "unavailable / cached if valid";}
 }
-module.exports={parse,sync,lunarSync,URL};
+module.exports={parse,sync,lunarSync,URL,API};
 
 };
 factories["WidgetAutoRefresh"] = function(module, exports, importModule) {
@@ -768,11 +798,14 @@ async function run(name,options={}){
     return ms;
   }
   async function get(url,headers={},text=false,limit=2000000){
-    const ms=remaining(manual?8000:4000),r=new Request(url);
+    const ms=remaining(manual?10000:3000),r=new Request(url);
     r.timeoutInterval=ms/1000;r.headers=headers;r.onRedirect=()=>null;
-    const s=await bounded(r.loadString(),ms);
-    if(r.response.statusCode!==200||typeof s!=="string"||s.length>limit)throw Error("provider unavailable");
-    return text?s:JSON.parse(s);
+    let s;
+    try{s=await bounded(r.loadString(),ms);}catch(e){if(String(e?.message)==="timeout")throw e;throw Error("network unavailable");}
+    if(r.response?.statusCode!==200)throw Error("HTTP "+(r.response?.statusCode||0));
+    if(typeof s!=="string"||s.length>limit)throw Error("response too large");
+    if(text)return s;
+    try{return JSON.parse(s);}catch(_){throw Error("invalid JSON");}
   }
   const getJSON=options.getJSON||get;
   const gps=options.gps||async function(){
@@ -781,9 +814,36 @@ async function run(name,options={}){
     const p=await bounded(Location.current(),ms);
     return core.normalizeLocation({lat:p.latitude,lon:p.longitude});
   };
-  const status=x=>x.status+" / "+x.execution;
-  const locTask=location?hub.refresh("observer.v1",core.policies.location,async()=>({value:await gps(),sourceAt:clock()})):Promise.resolve(null);
-  const publicTask=tide||iss||moon?source.sync(core,hub,geo,clock(),()=>getJSON(source.URL),manual):Promise.resolve(null);
+  const status=x=>x.status+" / "+x.execution+(x.reason?" / "+x.reason:"");
+  // A small validated tide view is sufficient to render and interpolate the
+  // current graph. Do not download or parse the national catalog on this fast path.
+  const now=clock();
+  if(moon&&!all&&!manual){const image=(options.lunarCache||lunar.createCache(fm)).readDisplay(now);if(image?.status==="fresh")return {lunar:"fresh / cache"};}
+  const compact=tide&&!manual&&!all?geo.readTideView(core,hub,now-D,now+2*D,now):null;
+  if(compact&&now-compact.sourceAt<D&&now-compact.observedAt<30*MIN){
+    return {tides:"fresh / compact cache",location:"fresh / cache"};
+  }
+  const locate=()=>hub.refresh("observer.v1",core.policies.location,async()=>({value:await gps(),sourceAt:clock()}));
+  if(compact){
+    const loc=await locate(),view=geo.readTideView(core,hub,now-D,now+2*D,clock());
+    if(view){
+      if(loc.status==="fresh"){
+        const p=await hub.refresh(geo.tideKey(view.station),{...geo.policies.tides,retryInterval:5*MIN},async()=>geo.normalizeTides(await getJSON(geo.tideURL(view.station,clock())),view.station,clock()));
+        await geo.saveTideView(core,hub,loc,p);
+        return {tides:status(p),location:status(loc)};
+      }
+      // Current prediction coverage remains valid for the explicitly saved location.
+      return {tides:"fresh / compact cache",location:"saved location"};
+    }
+  }
+  const locTask=location?locate():Promise.resolve(null);
+  const publicTask=tide||iss||moon?source.sync(core,hub,geo,clock(),async()=>{
+    try{return await getJSON(source.URL,{"Cache-Control":"no-cache"});}
+    catch(e){
+      if(!manual||String(e?.message)==="HTTP 429")throw e;
+      return getJSON(source.API,{"Accept":"application/vnd.github.raw+json","User-Agent":"WidgetInfrastructure/1.1","Cache-Control":"no-cache"});
+    }
+  },manual):Promise.resolve(null);
   const weatherTask=async()=>{
     if(!weather)return;
     const loc=await locTask;
@@ -825,6 +885,8 @@ async function run(name,options={}){
       catch(e){const old=geo.legacyTides(fm,station,clock());if(!prior.value&&old)return old;throw e;}
     });
     report.tides=status(prediction);
+    const view=await geo.saveTideView(core,hub,loc,prediction);
+    if(view)report.tideDisplay=status(view);
   };
   const issTask=async()=>{
     if(!iss)return;
@@ -839,9 +901,9 @@ async function run(name,options={}){
     const shared=await publicTask,cache=options.lunarCache||lunar.createCache(fm),now=clock();
     const existing=cache.readDisplay(now);
     if(existing?.status==="fresh"){report.lunar="fresh / cache";return;}
-    const key="lunar.image.v2",token=store.claim?.(key,now,5*MIN,manual);
-    if(store.claim&&!token){report.lunar="cooldown";return;}
-    let success=false;
+    const key="lunar.image.v3."+Math.floor(now/H),token=store.claim?.(key,now,3*MIN,manual,true);
+    if(store.claim&&!token){const a=store.attemptInfo?.(key);report.lunar="cooldown"+(a?.reason?" / "+a.reason:"");return;}
+    let success=false,reason;
     try{
       if(token&&!store.owns(key,token,clock()))return;
       if(shared?.lunar){
@@ -851,20 +913,24 @@ async function run(name,options={}){
       // Recover the current hourly frame directly from NASA if missing or invalid.
       if(cache.readDisplay(clock())?.status!=="fresh"){
         try{
-          const ms=remaining(manual?8000:4000);
+          const ms=remaining(manual?10000:3000);
           report.lunar=await cache.refresh(clock(),url=>(options.fetchMoon||lunar.fetchImage)(url,ms));
           report.lunar+=" / NASA fallback";
-        }catch(_){report.lunar=cache.readDisplay(clock())?"stale / cached image":"unavailable / image retrieval failed";}
+        }catch(e){
+          const msg=String(e?.message||"");
+          reason=/^(?:HTTP [1-5][0-9]{2}|NASA timeout|NASA image dimensions invalid|Invalid NASA image dimensions|NASA redirect rejected|NASA resize failed|Image write failed|Image publish failed|refresh budget exhausted)$/.test(msg)?msg:"NASA network or decode failed";
+          report.lunar=(cache.readDisplay(clock())?"stale / cached image":"unavailable")+" / "+reason;
+        }
       }
       success=cache.readDisplay(clock())?.status==="fresh";
-    }finally{if(token)store.finish(key,token,clock(),success);}
+    }finally{if(token)store.finish(key,token,clock(),success,reason);}
   };
   const tasks=[["weather",weatherTask()],["tides",tideTask()],["iss",issTask()],["lunar",lunarTask()]];
   const results=await Promise.allSettled(tasks.map(x=>x[1]));
   results.forEach((x,i)=>{if(x.status==="rejected")report[tasks[i][0]]="failure / refresh exception";});
   const [loc,shared]=await Promise.all([locTask,publicTask]);
   if(loc)report.location=status(loc);
-  if(shared)report.repository=shared.status+" / "+shared.execution;
+  if(shared)report.repository=status(shared);
   return report;
 }
 module.exports={run};
@@ -5350,7 +5416,7 @@ if(config.runsInWidget){
   const w=new ListWidget();w.addText("Run data refresh in Scriptable");Script.setWidget(w);Script.complete();
 }else{
   const service=importModule("WidgetAutoRefresh");
-  const summary=await service.run(args.shortcutParameter==="all"?"all":"dynamic-weather",{manual:true,budget:24000});
+  const summary=await service.run(args.shortcutParameter==="all"?"all":"dynamic-weather",{manual:true,budget:28000});
   Script.setShortcutOutput(JSON.stringify(summary));
   if(args.shortcutParameter==null||config.runsInApp){
     const a=new Alert();a.title="Shared data preview";a.message=JSON.stringify(summary,null,2);a.addAction("OK");await a.presentAlert();
@@ -5362,7 +5428,7 @@ if(config.runsInWidget){
 module.exports = { async run(name,runtimeArgs) {
   if (!Object.prototype.hasOwnProperty.call(entries,name)) throw Error("Unknown widget entry");
   if (name !== "refresh" && typeof FileManager !== "undefined" && typeof Request !== "undefined") {
-    try { await load("WidgetAutoRefresh").run(name,{manual:!config.runsInWidget,budget:config.runsInWidget?8000:24000}); }
+    try { await load("WidgetAutoRefresh").run(name,{manual:!config.runsInWidget,budget:config.runsInWidget?6000:28000}); }
     catch(e) { console.log("Shared refresh unavailable: " + String(e)); }
   }
   return entries[name](load,runtimeArgs);

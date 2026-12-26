@@ -83,3 +83,43 @@ test("manual refresh can recheck after successful attempt while failed cooldown 
  const b=store.claim(k,now+MIN,5*MIN,true);assert.ok(b);store.finish(k,b,now+MIN,false);
  assert.equal(store.claim(k,now+2*MIN,5*MIN,true),null);
 });
+test("app tide refresh publishes compact selected-station view; widget uses it without network or catalog",async()=>{
+ const service=bundle(),f=fm(),now=Date.now(),calls=[];
+ const opts={fm:f,clock:()=>now,manual:true,gps:async()=>({lat:10,lon:20}),getJSON:async url=>{
+  calls.push(url);
+  if(url===pub.URL)return {schema:1,publishedAt:now,datasets:{}};
+  if(url===geo.urls.stations)return {stations:[{id:"123",name:"Station",lat:10,lng:20}]};
+  return {predictions:Array.from({length:21},(_,i)=>({t:new Date(now-2*24*H+i*6*H).toISOString().slice(0,16).replace("T"," "),v:i%2?"1":"4",type:i%2?"L":"H"}))};
+ }};
+ const first=await service.run("tide",opts);assert.match(first.tideDisplay,/fresh/);
+ calls.length=0;
+ const original=f.readString;f.readString=p=>{if(p.includes("prediction-stations"))throw Error("catalog inaccessible in widget");return original(p);};
+ const r=await service.run("tide",{...opts,manual:false});
+ assert.equal(r.tides,"fresh / compact cache");assert.equal(calls.length,0);
+ assert.equal(geo.readTide(core,core.makeHub(createStore(f),()=>now),now,now+H,f,now).station.id,"123");
+});
+test("explicit repository refresh tries authenticated-free GitHub API raw media recovery and reports errors",async()=>{
+ const service=bundle(),f=fm(),now=Date.now(),urls=[];
+ const opts={fm:f,clock:()=>now,manual:true,gps:async()=>({lat:10,lon:20}),getJSON:async url=>{
+  urls.push(url);if(url===pub.URL)throw Error("HTTP 404");
+  if(url===pub.API)return {schema:1,publishedAt:now,datasets:{}};
+  throw Error("unexpected");
+ }};
+ const r=await service.run("iss-tracker",opts);assert.deepEqual(urls,[pub.URL,pub.API]);assert.match(r.repository,/fresh/);
+});
+test("lunar cooldown is scoped to the frame and retains the actual failure reason",async()=>{
+ const service=bundle(),f=fm();let now=Date.now(),attempts=0;
+ const hour=Math.floor(now/H)*H;now=hour+2*MIN;
+ const opts={fm:f,clock:()=>now,lunarCache:{readDisplay:()=>null,refresh:async(at,load)=>load("https://assets.science.nasa.gov/test")},fetchMoon:async()=>{attempts++;throw Error("HTTP 503");},getJSON:async()=>({schema:1,publishedAt:now,datasets:{}})};
+ let r=await service.run("lunar",opts);assert.match(r.lunar,/HTTP 503/);
+ r=await service.run("lunar",opts);assert.match(r.lunar,/cooldown.*HTTP 503/);
+ now=hour+H+MIN;r=await service.run("lunar",opts);assert.equal(attempts,2);
+});
+test("manual recovery respects HTTP 429 and preserves earlier diagnostic",()=>{
+ const f=fm(),s=createStore(f),now=Date.now();
+ const a=s.claim("repo",now,5*MIN);s.finish("repo",a,now,false,"HTTP 429");
+ assert.equal(s.claim("repo",now+MIN,5*MIN,true,true),null);
+ assert.equal(s.attemptInfo("repo").reason,"HTTP 429");
+ const b=s.claim("moon",now,5*MIN);s.finish("moon",b,now,false,"HTTP 503");
+ assert.ok(s.claim("moon",now+MIN,5*MIN,true,true));
+});

@@ -12,6 +12,14 @@ function frame(when){
   return {at,year,n,url};
 }
 function validImage(image){return image&&image.size&&image.size.width===730&&image.size.height===730;}
+function validCached(image){return validImage(image)||image?.size?.width===256&&image.size.height===256;}
+function compactImage(image){
+  if(typeof DrawContext==="undefined"||typeof Size==="undefined"||typeof Rect==="undefined")return image;
+  const c=new DrawContext();c.size=new Size(256,256);c.respectScreenScale=false;c.opaque=true;
+  c.drawImageInRect(image,new Rect(0,0,256,256));
+  const out=c.getImage();if(!validCached(out))throw Error("NASA resize failed");
+  return out;
+}
 function createCache(fm){
   const root=fm.joinPath(fm.documentsDirectory(),"WidgetLunar-v1"),path=n=>fm.joinPath(root,n);
   function slot(i){
@@ -19,7 +27,7 @@ function createCache(fm){
       const m=JSON.parse(fm.readString(path("frame-"+i+".json")));
       if(!Number.isFinite(m.at)||frame(m.at).at!==m.at||frame(m.at).url!==m.url)return null;
       const image=fm.readImage(path("frame-"+i+".jpg"));
-      return validImage(image)?{...m,image,slot:i}:null;
+      return validCached(image)?{...m,image,slot:i}:null;
     }catch(_){return null;}
   }
   function records(){return [slot(0),slot(1)].filter(Boolean).sort((a,b)=>b.at-a.at);}
@@ -60,8 +68,8 @@ function createCache(fm){
     // Invalidate target metadata before replacing image, so interrupted writes
     // cannot attach an old timestamp to new image bytes.
     fm.writeString(path("frame-"+i+".json"),"{}");
-    fm.writeImage(path("frame-"+i+".jpg"),image);
-    if(!validImage(fm.readImage(path("frame-"+i+".jpg"))))throw Error("Image write failed");
+    fm.writeImage(path("frame-"+i+".jpg"),compactImage(image));
+    if(!validCached(fm.readImage(path("frame-"+i+".jpg"))))throw Error("Image write failed");
     fm.writeString(path("frame-"+i+".json"),JSON.stringify(f));
     if(slot(i)?.at!==f.at)throw Error("Image publish failed");
     return "fresh / network";
@@ -81,7 +89,8 @@ async function fetchImage(url,timeout=12000){
       timer=Timer.schedule(timeout,false,()=>reject(Error("NASA timeout")));
     })]);
   }finally{if(timer)timer.invalidate();}
-  if(r.response.statusCode!==200||!allowed(r.response.url))throw Error("NASA HTTP "+r.response.statusCode);
+  if(r.response?.statusCode!==200)throw Error("HTTP "+(r.response?.statusCode||0));
+  if(r.response.url&&!allowed(r.response.url))throw Error("NASA redirect rejected");
   if(!validImage(image))throw Error("NASA image dimensions invalid");
   return image;
 }
