@@ -357,15 +357,16 @@ function reserveISS(store,now){
   store.write(keys.issAttempt,slot,{at:now,slot});
   return store.read(keys.issAttempt,slot)?.at===now;
 }
-async function refreshGeo(core,hub,store,loc,getJSON,getText,clock=Date.now){
+async function refreshGeo(core,hub,store,loc,getJSON,getText,clock=Date.now,publicData=null){
   const report={};
   const iss=await hub.refresh(keys.iss,policies.iss,async()=>{
+    if(publicData!==null){if(!publicData.iss)throw Error("Repository orbit unavailable");return publicData.iss;}
     if(!reserveISS(store,clock()))throw Error("GP request interval");
     return normalizeISS(await getText(urls.iss),clock());
   });
   report.iss=iss.status+" / "+iss.execution;
   if(loc.status!=="fresh")return report;
-  const stations=await hub.refresh(keys.stations,policies.stations,async()=>normalizeStations(await getJSON(urls.stations),clock()));
+  const stations=await hub.refresh(keys.stations,policies.stations,async()=>{if(publicData!==null){if(!publicData.stations)throw Error("Repository stations unavailable");return publicData.stations;}return normalizeStations(await getJSON(urls.stations),clock());});
   report.stations=stations.status+" / "+stations.execution;
   const station=stations.status==="fresh"?nearestStation(stations.value,loc.value):null;
   if(!station){report.tides="unavailable";return report;}
@@ -636,6 +637,55 @@ async function get(fm,allowRecovery){
   return null;
 }
 module.exports={get,read};
+
+};
+factories["WidgetPublicData"] = function(module, exports, importModule) {
+// Public data-only feed. No executable code or private observer data.
+const URL="https://raw.githubusercontent.com/lnafi26/Widget-Infrastructure/data/live/public.json",H=3600000,LIMIT=2000000;
+function stamp(v,now){return Number.isSafeInteger(v)&&v>0&&v<=now;}
+function parse(doc,now,geo){
+  if(!doc||doc.schema!==1||!stamp(doc.publishedAt,now)||!doc.datasets||typeof doc.datasets!=="object")throw Error("Invalid public snapshot");
+  const result={publishedAt:doc.publishedAt};
+  const record=k=>{const r=doc.datasets[k];return r&&stamp(r.fetchedAt,doc.publishedAt)&&r.value?r:null;};
+  const iss=record("iss");
+  if(iss)try{
+    const x=geo.normalizeISS(iss.value.l1+"\n"+iss.value.l2,now);
+    if(x.value.epoch===iss.value.epoch&&x.sourceAt<=iss.fetchedAt&&now-iss.fetchedAt<=6*H)result.iss=x;
+  }catch(_){}
+  const stations=record("stations");
+  if(stations&&now-stations.fetchedAt<=30*24*H)try{result.stations=geo.normalizeStations({stations:stations.value},stations.fetchedAt);}catch(_){}
+  const lunar=record("lunar");
+  if(lunar){
+    const v=lunar.value;
+    if(stamp(v.frameAt,lunar.fetchedAt)&&v.frameAt%H===0&&now-v.frameAt<=24*H&&typeof v.jpeg==="string"&&v.jpeg.length<=670000&&/^[A-Za-z0-9+/]+={0,2}$/.test(v.jpeg))
+      result.lunar={frameAt:v.frameAt,jpeg:v.jpeg};
+  }
+  return result;
+}
+async function retrieve(){
+  const r=new Request(URL);r.timeoutInterval=10;r.onRedirect=()=>null;
+  const s=await r.loadString();
+  if(r.response.statusCode!==200||r.response.url!==URL||typeof s!=="string"||s.length>LIMIT)throw Error("Public snapshot unavailable");
+  return JSON.parse(s);
+}
+async function sync(core,hub,geo,now=Date.now(),get=retrieve){
+  const policy={interval:15*60000,maxCacheAge:2*H,maxSourceAge:2*H,
+    validate:d=>{try{parse(d,Date.now(),geo);return true;}catch(_){return false;}}};
+  const snap=await hub.refresh("public.repository.v1",policy,async()=>{
+    const d=await get();parse(d,Date.now(),geo);return {sourceAt:d.publishedAt,value:d};
+  });
+  try{return {...parse(snap.value,Math.max(now,Date.now()),geo),status:snap.status};}catch(_){return {status:"missing"};}
+}
+async function lunarSync(cache,record,now,decode=s=>Image.fromData(Data.fromBase64String(s))){
+  if(!record)return "unavailable / cached if valid";
+  try{
+    const existing=cache.readDisplay(now);
+    if(existing&&existing.at>=record.frameAt)return existing.status+" / cache";
+    const status=await cache.refresh(record.frameAt,async()=>decode(record.jpeg));
+    return record.frameAt===Math.floor(now/H)*H?status:"stale / repository";
+  }catch(e){console.log("Repository lunar image: "+String(e));return "unavailable / cached if valid";}
+}
+module.exports={parse,sync,lunarSync,URL};
 
 };
 /*
@@ -5120,7 +5170,7 @@ const w=new ListWidget();
 
 };
 entries["refresh"] = async function(importModule,args) {
-// Development preview. Run manually only after review, no personal automation installed.
+// Shared refresh entry: approved launcher or on-device Shortcut.
 // Install reviewed companion modules alongside this script before running.
 // This preview is the sole intended writer; widgets remain read-only.
 if(config.runsInWidget){
@@ -5162,9 +5212,12 @@ if(config.runsInWidget){
     async function getText(url){const r=new Request(url);r.timeoutInterval=8;const s=await bounded(r.loadString(),10000);if(r.response.statusCode!==200)throw Error("provider unavailable");return s;}
     const lunar=importModule("WidgetLunarImages");
     const catalog=importModule("WidgetCelestialCatalog");
+    const publicSource=importModule("WidgetPublicData");
+    const shared=await publicSource.sync(core,hub,geo);
+    summary.repository=shared.status;
     const [geoReport,lunarStatus,stars]=await Promise.all([
-      geo.refreshGeo(core,hub,store,loc,get,getText),
-      lunar.createCache(FileManager.local()).refresh(Date.now(),lunar.fetchImage).catch(e=>{console.log("NASA lunar refresh: "+String(e));return "unavailable / cached if valid";}),
+      geo.refreshGeo(core,hub,store,loc,get,getText,Date.now,shared),
+      publicSource.lunarSync(lunar.createCache(FileManager.local()),shared.lunar,Date.now()),
       catalog.get(FileManager.local(),true)
     ]);
     Object.assign(summary,geoReport,{lunar:lunarStatus,stars:stars.stars.length?"available":"unavailable"});

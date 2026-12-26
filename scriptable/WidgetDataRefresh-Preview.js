@@ -1,4 +1,4 @@
-// Development preview. Run manually only after review, no personal automation installed.
+// Shared refresh entry: approved launcher or on-device Shortcut.
 // Install reviewed companion modules alongside this script before running.
 // This preview is the sole intended writer; widgets remain read-only.
 if(config.runsInWidget){
@@ -40,9 +40,12 @@ if(config.runsInWidget){
     async function getText(url){const r=new Request(url);r.timeoutInterval=8;const s=await bounded(r.loadString(),10000);if(r.response.statusCode!==200)throw Error("provider unavailable");return s;}
     const lunar=importModule("WidgetLunarImages");
     const catalog=importModule("WidgetCelestialCatalog");
+    const publicSource=importModule("WidgetPublicData");
+    const shared=await publicSource.sync(core,hub,geo);
+    summary.repository=shared.status;
     const [geoReport,lunarStatus,stars]=await Promise.all([
-      geo.refreshGeo(core,hub,store,loc,get,getText),
-      lunar.createCache(FileManager.local()).refresh(Date.now(),lunar.fetchImage).catch(e=>{console.log("NASA lunar refresh: "+String(e));return "unavailable / cached if valid";}),
+      geo.refreshGeo(core,hub,store,loc,get,getText,Date.now,shared),
+      publicSource.lunarSync(lunar.createCache(FileManager.local()),shared.lunar,Date.now()),
       catalog.get(FileManager.local(),true)
     ]);
     Object.assign(summary,geoReport,{lunar:lunarStatus,stars:stars.stars.length?"available":"unavailable"});

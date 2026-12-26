@@ -1,0 +1,38 @@
+name: Live widget data
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: live-widget-data
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout reviewed publisher
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Checkout generated data branch
+        uses: actions/checkout@v4
+        with:
+          ref: data
+          path: published
+      - name: Generate bounded public snapshot
+        run: python3 -m pipelines.live_public --output published/live
+      - name: Publish data branch only
+        working-directory: published
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- live/public.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Refresh public widget data'
+          git push origin HEAD:refs/heads/data

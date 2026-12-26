@@ -77,15 +77,16 @@ function reserveISS(store,now){
   store.write(keys.issAttempt,slot,{at:now,slot});
   return store.read(keys.issAttempt,slot)?.at===now;
 }
-async function refreshGeo(core,hub,store,loc,getJSON,getText,clock=Date.now){
+async function refreshGeo(core,hub,store,loc,getJSON,getText,clock=Date.now,publicData=null){
   const report={};
   const iss=await hub.refresh(keys.iss,policies.iss,async()=>{
+    if(publicData!==null){if(!publicData.iss)throw Error("Repository orbit unavailable");return publicData.iss;}
     if(!reserveISS(store,clock()))throw Error("GP request interval");
     return normalizeISS(await getText(urls.iss),clock());
   });
   report.iss=iss.status+" / "+iss.execution;
   if(loc.status!=="fresh")return report;
-  const stations=await hub.refresh(keys.stations,policies.stations,async()=>normalizeStations(await getJSON(urls.stations),clock()));
+  const stations=await hub.refresh(keys.stations,policies.stations,async()=>{if(publicData!==null){if(!publicData.stations)throw Error("Repository stations unavailable");return publicData.stations;}return normalizeStations(await getJSON(urls.stations),clock());});
   report.stations=stations.status+" / "+stations.execution;
   const station=stations.status==="fresh"?nearestStation(stations.value,loc.value):null;
   if(!station){report.tides="unavailable";return report;}
