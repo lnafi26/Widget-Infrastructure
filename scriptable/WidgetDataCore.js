@@ -107,7 +107,8 @@ function normalizeAlerts(raw,now){
   const value=candidates.map(a=>{
     const expiry=[a.ends,a.expires].map(x=>typeof x==="string"?Date.parse(x):NaN).filter(finite);
     if(typeof a.event!=="string"||!a.event||!expiry.length)throw Error("invalid active alert");
-    return {event:a.event,severity:typeof a.severity==="string"?a.severity:null,until:Math.min(...expiry)};
+    const until=Math.min(...expiry),end=typeof a.ends==="string"?Date.parse(a.ends):NaN;
+    return {event:a.event,severity:typeof a.severity==="string"?a.severity:null,until,untilKind:finite(end)&&end===until?"Until":"Expires"};
   }).filter(a=>a.until>now);
   return {sourceAt:now,value};
 }
