@@ -7,7 +7,7 @@ import re
 from vendor_satellite import satellite_module
 
 ROOT = Path(__file__).resolve().parents[1]
-MODULES = ("WidgetDataCore", "WidgetDataLocalStore", "WidgetDataReader", "WeatherHUDPresenter", "WidgetGeoData", "WidgetAstronomy", "WidgetLunarImages", "WidgetCelestialCatalog", "WidgetEarthTexture", "WidgetPublicData")
+MODULES = ("WidgetDataCore", "WidgetDataLocalStore", "WidgetDataReader", "WeatherHUDPresenter", "WidgetGeoData", "WidgetAstronomy", "WidgetLunarImages", "WidgetCelestialCatalog", "WidgetEarthTexture", "WidgetPublicData", "WidgetAutoRefresh")
 ENTRIES = {
     "dynamic-weather": ("Dynamic-Weather-HUD-Shared-Preview", "widget"),
     "lunar": ("Lunar-Shared-Data-Preview", "widget"),
@@ -16,7 +16,7 @@ ENTRIES = {
     "tide": ("Tide-Graph-Shared-Preview", "widget"),
     "refresh": ("WidgetDataRefresh-Preview", "refresh"),
 }
-VERSION = "preview-8"
+VERSION = "preview-9"
 VENDOR_NAMES = ("astronomy-engine-2.1.19-reviewed", "satellite-5.0.0-reviewed")
 OUTPUT = ROOT / "release" / "preview"
 def source(name):
@@ -60,6 +60,10 @@ const entries = Object.create(null);
         parts.append(f"entries[{json.dumps(key)}] = async function(importModule,args) {{\n{source(name)}\n}};\n")
     parts.append("""module.exports = { async run(name,runtimeArgs) {
   if (!Object.prototype.hasOwnProperty.call(entries,name)) throw Error("Unknown widget entry");
+  if (name !== "refresh" && typeof FileManager !== "undefined" && typeof Request !== "undefined") {
+    try { await load("WidgetAutoRefresh").run(name); }
+    catch(e) { console.log("Shared refresh unavailable: " + String(e)); }
+  }
   return entries[name](load,runtimeArgs);
 }};
 """)

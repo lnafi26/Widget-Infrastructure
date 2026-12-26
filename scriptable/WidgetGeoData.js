@@ -8,10 +8,10 @@ function tleEpoch(l1){
   const y=Number(l1.slice(18,20));const year=y>=57?1900+y:2000+y,day=Number(l1.slice(20,32));
   const start=Date.UTC(year,0,1),days=(Date.UTC(year+1,0,1)-start)/D;
   if(day<1||day>=days+1)throw Error("invalid TLE epoch");
-  return start+(day-1)*D;
+  return Math.round(start+(day-1)*D);
 }
 function validISS(v){
-  try{return !!v&&typeof v.l1==="string"&&typeof v.l2==="string"&&v.l1.startsWith("1 25544")&&v.l2.startsWith("2 25544")&&checksum(v.l1)&&checksum(v.l2)&&v.epoch===tleEpoch(v.l1);}
+  try{return !!v&&typeof v.l1==="string"&&typeof v.l2==="string"&&v.l1.startsWith("1 25544")&&v.l2.startsWith("2 25544")&&checksum(v.l1)&&checksum(v.l2)&&finite(v.epoch)&&Math.abs(v.epoch-tleEpoch(v.l1))<=1;}
   catch(_){return false;}
 }
 function normalizeISS(raw,now){
@@ -64,7 +64,7 @@ function normalizeTides(raw,station,now){
   return {sourceAt:now,value};
 }
 const policies={
-  iss:{interval:2*H,maxSourceAge:6*H,maxCacheAge:6*H,validate:validISS},
+  iss:{interval:15*60000,maxSourceAge:48*H,maxCacheAge:48*H,validate:validISS},
   stations:{interval:7*D,maxSourceAge:30*D,maxCacheAge:30*D,validate:validStations},
   tides:{interval:D,maxSourceAge:7*D,maxCacheAge:7*D,validate:validTides}
 };

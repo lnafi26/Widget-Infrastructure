@@ -8,7 +8,7 @@ function parse(doc,now,geo){
   const iss=record("iss");
   if(iss)try{
     const x=geo.normalizeISS(iss.value.l1+"\n"+iss.value.l2,now);
-    if(x.value.epoch===iss.value.epoch&&x.sourceAt<=iss.fetchedAt&&now-iss.fetchedAt<=6*H)result.iss=x;
+    if(Number.isFinite(iss.value.epoch)&&Math.abs(x.value.epoch-iss.value.epoch)<=1&&x.sourceAt<=iss.fetchedAt&&now-iss.fetchedAt<=48*H)result.iss=x;
   }catch(_){}
   const stations=record("stations");
   if(stations&&now-stations.fetchedAt<=30*24*H)try{result.stations=geo.normalizeStations({stations:stations.value},stations.fetchedAt);}catch(_){}
@@ -21,13 +21,13 @@ function parse(doc,now,geo){
   return result;
 }
 async function retrieve(){
-  const r=new Request(URL);r.timeoutInterval=10;r.onRedirect=()=>null;
+  const r=new Request(URL);r.timeoutInterval=4;r.onRedirect=()=>null;
   const s=await r.loadString();
   if(r.response.statusCode!==200||r.response.url!==URL||typeof s!=="string"||s.length>LIMIT)throw Error("Public snapshot unavailable");
   return JSON.parse(s);
 }
 async function sync(core,hub,geo,now=Date.now(),get=retrieve){
-  const policy={interval:15*60000,maxCacheAge:2*H,maxSourceAge:2*H,
+  const policy={interval:15*60000,retryInterval:5*60000,maxCacheAge:2*H,maxSourceAge:2*H,
     validate:d=>{try{parse(d,Date.now(),geo);return true;}catch(_){return false;}}};
   const snap=await hub.refresh("public.repository.v1",policy,async()=>{
     const d=await get();parse(d,Date.now(),geo);return {sourceAt:d.publishedAt,value:d};

@@ -42,13 +42,23 @@ function makeHub(store,clock=Date.now){
     if(prior.status==="fresh"&&clock()-prior.fetchedAt<policy.interval) return {...prior,execution:"cache"};
     if(clock()<(cooldowns.get(key)||0))return {...prior,execution:"cooldown"};
     const task=(async()=>{
+      let token=null,success=false;
       try {
+        if(store.claim){
+          token=store.claim(key,clock(),policy.retryInterval??policy.interval);
+          if(!token)return snapshot(key,policy,"cooldown");
+          // Yield briefly so competing widget processes can observe the claim.
+          if(typeof Timer!=="undefined")await new Promise(resolve=>Timer.schedule(50,false,resolve));
+          if(!store.owns(key,token,clock()))return snapshot(key,policy,"cooldown");
+        }
         const incoming=await load(), now=clock();
         if(!incoming||!finite(incoming.sourceAt)||incoming.sourceAt>now||!policy.validate(incoming.value))
           throw Error("invalid dataset");
         if(prior.sourceAt!==undefined&&incoming.sourceAt<prior.sourceAt)throw Error("regressing source time");
-        // The coordinator is the only writer; two slots protect against truncated writes.
+        // Fence advisory ownership and recheck source time against the latest generation.
         const previous=select(key,policy);
+        if(token&&!store.owns(key,token,now))return snapshot(key,policy,"cooldown");
+        if(previous&&incoming.sourceAt<previous.sourceAt)throw Error("regressing source time");
         const record={version:VERSION,key,generation:(previous?.generation||0)+1,
           fetchedAt:now,sourceAt:incoming.sourceAt,value:incoming.value};
         const slot=record.generation%2;
@@ -56,12 +66,12 @@ function makeHub(store,clock=Date.now){
         const accepted=store.read(key,slot);
         if(!validRecord(accepted,key,policy.validate,now)||accepted.generation!==record.generation)
           throw Error("cache write failed");
-        cooldowns.delete(key);
+        success=true;cooldowns.delete(key);
         return snapshot(key,policy,"success");
       } catch(_) {
-        cooldowns.set(key,clock()+policy.interval);
+        cooldowns.set(key,clock()+Math.max(60000,policy.retryInterval??policy.interval));
         return snapshot(key,policy,"failure");
-      }
+      }finally{if(token)try{store.finish(key,token,clock(),success);}catch(_){}}
     })();
     pending.set(key,task);
     try{return await task;}finally{pending.delete(key);}

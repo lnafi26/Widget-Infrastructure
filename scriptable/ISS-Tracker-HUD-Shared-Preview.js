@@ -242,9 +242,8 @@ async function main(){
     const [sat,loc,tex]=await Promise.all([library(),gps(),texture()]);
     const e=await elements(sat),p=orbital(sat,e.rec,now);
     if(!p)throw Error("Position unavailable");
-    // Preserve the shared provider's stricter freshness gate; never predict
-    // passes from expired elements merely to match the old visual layout.
-    const age=Math.max(0,(now-e.epoch)/HOUR),old=e.status!=="fresh"||age>6;
+    // Provider health can warn at 6h; original V4 permits estimates up to 48h.
+    const age=Math.max(0,(now-e.epoch)/HOUR),old=e.status!=="fresh"||age>48;
     const graphic=globe(sat,e.rec,p,tex);
     const pass=loc&&!old?nextPass(sat,e,loc):null;
     const status=old?"Orbit data stale":!loc?"GPS required":pass?pass.start<=now?countdown(pass.end-now)+" left":"Next pass · "+countdown(pass.start-now):"No pass in 72h";
@@ -276,7 +275,7 @@ async function main(){
     const footer=w.addStack();footer.centerAlignContent();
     text(footer,graphic.realistic?"NASA · "+(loc?(now-loc.at>2*HOUR?"Saved GPS":"GPS"):"No GPS"):"Run in app for Earth image",9,graphic.realistic?GRAY:WARN);
     footer.addSpacer();
-    text(footer,"Orbit "+Math.round(age)+"h old · "+new Date(now).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}),9,old?WARN:GRAY);
+    text(footer,"Orbit "+Math.round(age)+"h old · "+new Date(now).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}),9,old||age>6?WARN:GRAY);
     w.addSpacer();
   }catch(e){
     w.addSpacer();
