@@ -543,6 +543,42 @@ async function fetchImage(url){
 module.exports={frame,validImage,createCache,fetchImage};
 
 };
+factories["WidgetCelestialCatalog"] = function(module, exports, importModule) {
+// Shared compact star catalog; read-only in Home Screen widgets.
+function validCatalog(c){
+  const point=p=>Array.isArray(p)&&p.length>=2&&Number.isFinite(p[0])&&Number.isFinite(p[1])&&Math.abs(p[0])<=360&&Math.abs(p[1])<=90;
+  return !!c&&Array.isArray(c.stars)&&c.stars.length>50&&c.stars.length<=10000&&c.stars.every(p=>point(p)&&Number.isFinite(p[2]))&&
+    Array.isArray(c.lines)&&c.lines.length>50&&c.lines.length<=200&&c.lines.every(l=>typeof l.id==="string"&&l.id.length<=8&&Array.isArray(l.paths)&&l.paths.length<=100&&l.paths.every(path=>Array.isArray(path)&&path.length<=1000&&path.every(point)));
+}
+async function get(fm,allowRefresh){
+  const dir=fm.documentsDirectory();
+  const path=fm.joinPath(dir,"astro-celestial-catalog-v1.json");
+  try{const c=JSON.parse(fm.readString(path));if(validCatalog(c))return c;}catch(_){}
+  if(allowRefresh){
+    // Original V4 behavior: explicitly opening the preview can recover the
+    // same compact catalog. Only data, not executable code, is retrieved.
+    try{
+      const base="https://raw.githubusercontent.com/ofrohn/d3-celestial/master/data/";
+      async function json(name){
+        const r=new Request(base+name);r.timeoutInterval=20;r.onRedirect=()=>null;
+        const s=await r.loadString();
+        if(r.response.statusCode!==200||s.length>5000000)throw Error("Catalog source unavailable");
+        return JSON.parse(s);
+      }
+      const [s,l]=await Promise.all([json("stars.6.json"),json("constellations.lines.json")]);
+      const c={stars:s.features.filter(f=>Number.isFinite(f.properties?.mag)&&f.properties.mag<=3.8)
+        .map(f=>[...f.geometry.coordinates.slice(0,2),f.properties.mag]).filter(a=>a.length===3&&a.every(Number.isFinite)),
+        lines:l.features.filter(f=>f.geometry?.type==="MultiLineString").map(f=>({id:f.id,paths:f.geometry.coordinates}))};
+      if(!validCatalog(c))throw Error("Catalog incomplete");
+      try{fm.writeString(path,JSON.stringify(c));}catch(e){console.log(String(e));}
+      return c;
+    }catch(e){console.log("Star catalog: "+String(e));}
+  }
+  return {stars:[],lines:[]};
+}
+module.exports={get,validCatalog};
+
+};
 /*
 MIT License
 
@@ -4414,13 +4450,15 @@ Script.complete();
 entries["celestial-radar"] = async function(importModule,args) {
 // Variables used by Scriptable.
 // icon-color: deep-blue; icon-glyph: star;
-// Celestial Radar HUD — medium Home Screen widget.
+// Celestial Radar HUD V4 — Adaptive Clarity (original small and medium layouts).
 // Astronomy Engine 2.1.19 (MIT); d3-celestial catalog (Olaf Frohn).
 const MIN=60000,HOUR=60*MIN,RAD=Math.PI/180;
-const WHITE="FFFFFF",GRAY="B8BCC5",AMBER="E9C58C";
+const WHITE="FFFFFF",GRAY="B8BCC5",AMBER="E9C58C",WARN="E7836E",BLUE="9AC6E5",DARK="080F19";
 const now=Date.now(),date=new Date(now);
 const fm=FileManager.local(),dir=fm.documentsDirectory();
-const w=new ListWidget();w.backgroundStyle="transparent";w.setPadding(8,10,8,10);w.spacing=0;
+const SMALL=config.runsInWidget?config.widgetFamily==="small":args.widgetParameter!=="medium";
+const STYLE={nightMagnitude:2.5,twilightMagnitude:1.0,maxNightStars:65,maxTwilightStars:18,maxConstellationLabels:2,radarOpacity:0.94,smallRadarWidth:116,smallRadarHeight:100};
+const w=new ListWidget();w.backgroundStyle="transparent";w.setPadding(8,8,8,8);w.spacing=0;
 w.refreshAfterDate=new Date(now+15*MIN);
 // Reviewed module must be installed manually; never download or evaluate code.
 async function library(){
@@ -4432,24 +4470,16 @@ async function gps(){
   const core=importModule("WidgetDataCore"),geo=importModule("WidgetGeoData"),{createStore}=importModule("WidgetDataLocalStore");
   return geo.observer(core,core.makeHub(createStore(fm)));
 }
-async function catalog(){
-  // Read existing local compact catalog; no provider request or automatic import.
-  try{
-    const c=JSON.parse(fm.readString(fm.joinPath(dir,"astro-celestial-catalog-v1.json")));
-    const point=p=>Array.isArray(p)&&p.length>=2&&Number.isFinite(p[0])&&Number.isFinite(p[1])&&Math.abs(p[0])<=360&&Math.abs(p[1])<=90;
-    if(Array.isArray(c.stars)&&c.stars.length>50&&c.stars.length<=10000&&c.stars.every(p=>point(p)&&Number.isFinite(p[2]))&&
-      Array.isArray(c.lines)&&c.lines.length>50&&c.lines.length<=200&&c.lines.every(l=>Array.isArray(l.paths)&&l.paths.every(path=>Array.isArray(path)&&path.every(point))))return c;
-  }catch(_){}
-  return {stars:[],lines:[]};
-}
+async function catalog(){return importModule("WidgetCelestialCatalog").get(fm,!config.runsInWidget);}
 function text(stack,s,size,color=WHITE,bold=false){
   const t=stack.addText(String(s));t.font=bold?Font.semiboldSystemFont(size):Font.systemFont(size);
-  t.textColor=new Color(color);t.lineLimit=1;t.minimumScaleFactor=0.65;return t;
+  t.textColor=new Color(color);t.lineLimit=1;t.minimumScaleFactor=0.75;return t;
 }
+function centered(s,size,color=WHITE,bold=false){const t=text(w,s,size,color,bold);t.centerAlignText();return t;}
 const compass=a=>["N","NE","E","SE","S","SW","W","NW"][Math.round(a/45)%8];
 const BODIES=[
   ["Sun","SUN","FFD176"],["Moon","MOON","F2F2F2"],
-  ["Mercury","MER","B5BABB"],["Venus","VEN","F6E7B5"],
+  ["Mercury","MER","C5CACC"],["Venus","VEN","F6E7B5"],
   ["Mars","MAR","E7836E"],["Jupiter","JUP","E9C58C"],
   ["Saturn","SAT","D7C099"],["Uranus","URA","9ED3D7"],
   ["Neptune","NEP","89ACDF"]
@@ -4475,14 +4505,17 @@ function positions(A,loc,catalog){
   const lines=catalog.lines.map(l=>({id:l.id,paths:l.paths.map(p=>p.map(([ra,dec])=>star(ra,dec)))}));
   return {objects,stars,lines,sunAlt:objects[0].alt};
 }
+function isBrightPlanet(b){return !["Sun","Moon","Uranus","Neptune"].includes(b.name);}
+function daylight(a){return a>=0?"Daylight":a>=-6?"Civil twilight":a>=-12?"Nautical twilight":a>=-18?"Astro twilight":"Dark sky";}
+function displayMode(a){return a>=0?"day":a>=-12?"twilight":"night";}
+// V4 adaptive clarity radar, as supplied by the user.
 function radar(data){
-  const c=new DrawContext();c.size=new Size(140,126);c.opaque=false;c.respectScreenScale=true;
-  const cx=70,cy=63,R=52,day=data.sunAlt>-6;
-  const color=(hex,a=1)=>new Color(hex,a);
+  const c=new DrawContext(),W=174,H=150,cx=87,cy=75,R=61;
+  c.size=new Size(W,H);c.opaque=false;c.respectScreenScale=true;
+  const mode=displayMode(data.sunAlt),color=(hex,a=1)=>new Color(hex,a);
   function project(p){
     if(!Number.isFinite(p.alt)||!Number.isFinite(p.az)||p.alt<0)return null;
     const r=R*(90-Math.min(90,p.alt))/90,a=p.az*RAD;
-    // Looking UP at the sky: north top, east left.
     return {x:cx-r*Math.sin(a),y:cy-r*Math.cos(a)};
   }
   function line(a,b,col,width){
@@ -4491,91 +4524,128 @@ function radar(data){
     c.addPath(p);c.setStrokeColor(col);c.setLineWidth(width);c.strokePath();
   }
   function circle(x,y,r,col){c.setFillColor(col);c.fillEllipse(new Rect(x-r,y-r,2*r,2*r));}
-  function drawLabel(s,x,y,col,size){
-    c.setTextColor(col);c.setFont(Font.mediumSystemFont(size));c.setTextAlignedCenter();
-    c.drawTextInRect(s,new Rect(x-15,y-5,30,12));
+  function drawLabel(s,x,y,col,size,bold=true){
+    c.setTextColor(col);c.setFont(bold?Font.semiboldSystemFont(size):Font.systemFont(size));
+    c.setTextAlignedCenter();c.drawTextInRect(s,new Rect(x-25,y-7,50,15));
   }
-  c.setFillColor(color("121D2A",0.35));c.fillEllipse(new Rect(cx-R,cy-R,2*R,2*R));
-  for(const r of [R,R*2/3,R/3]){
-    c.setStrokeColor(color("B3C6D5",r===R?0.65:0.24));c.setLineWidth(r===R?1:0.6);
+  circle(cx,cy,R+1,color(DARK,STYLE.radarOpacity));
+  for(const r of [R,R/2]){
+    c.setStrokeColor(color(GRAY,r===R?0.85:0.30));c.setLineWidth(r===R?1.4:0.8);
     c.strokeEllipse(new Rect(cx-r,cy-r,2*r,2*r));
   }
-  line({x:cx-R,y:cy},{x:cx+R,y:cy},color("A3B4C2",0.22),0.6);
-  line({x:cx,y:cy-R},{x:cx,y:cy+R},color("A3B4C2",0.22),0.6);
-  for(const [s,x,y] of [["N",cx,4],["S",cx,122],["E",9,cy],["W",131,cy]])drawLabel(s,x,y,color(GRAY),8);
-  for(const l of data.lines)for(const path of l.paths)for(let i=1;i<path.length;i++){
-    line(project(path[i-1]),project(path[i]),color("8AA9BE",day?0.27:0.55),0.65);
-  }
-  for(const s of data.stars){
-    const p=project(s);if(!p)continue;
-    const r=Math.max(0.65,1.9-s.mag*0.3);
-    circle(p.x,p.y,r,color(WHITE,day?0.35:0.87));
-  }
-  // The right-hand list identifies the objects by color and bearing.
-  const occupied=[];
-  for(const b of data.objects){
-    const p=project(b);if(!p)continue;
-    circle(p.x,p.y,b.name==="Sun"||b.name==="Moon"?3.6:2.6,color(b.color));
-    if(["Uranus","Neptune"].includes(b.name))continue;
-    const offsets=[[0,-8],[0,9],[15,0],[-15,0]];
-    for(const [dx,dy] of offsets){
-      const x=p.x+dx,y=p.y+dy;
-      if(x<19||x>121||y<13||y>112||occupied.some(o=>Math.abs(o.x-x)<24&&Math.abs(o.y-y)<10))continue;
-      drawLabel(b.short,x,y,color(b.color),6.5);occupied.push({x,y});break;
+  line({x:cx-R,y:cy},{x:cx+R,y:cy},color(GRAY,0.19),0.7);
+  line({x:cx,y:cy-R},{x:cx,y:cy+R},color(GRAY,0.19),0.7);
+  circle(cx,cy,1.5,color(GRAY,0.65));
+  for(const [s,x,y] of [["N",cx,7],["S",cx,H-7],["E",12,cy],["W",W-12,cy]])drawLabel(s,x,y,color(WHITE),12,true);
+  const preferred=["UMa","UMi","Ori","Cas","Cyg","Tau","Gem","Leo","Sco","Cru","Peg","Lyr","Aql","And","Boo","CMa","Aur","Per","Sgr"];
+  const prominent=data.lines.filter(l=>preferred.includes(l.id)).map(l=>{
+    const points=l.paths.flat().filter(p=>p.alt>8);
+    const average=points.length?points.reduce((s,p)=>s+p.alt,0)/points.length:0;
+    return {...l,score:points.length+average/15};
+  }).filter(l=>l.score>0).sort((a,b)=>b.score-a.score).slice(0,mode==="night"?6:3);
+  if(mode!=="day"){
+    for(const l of prominent)for(const path of l.paths)for(let i=1;i<path.length;i++)
+      line(project(path[i-1]),project(path[i]),color(BLUE,mode==="night"?0.75:0.30),mode==="night"?1.25:0.85);
+    const magnitude=mode==="night"?STYLE.nightMagnitude:STYLE.twilightMagnitude;
+    const limit=mode==="night"?STYLE.maxNightStars:STYLE.maxTwilightStars;
+    const stars=data.stars.filter(s=>s.alt>=0&&s.mag<=magnitude).sort((a,b)=>a.mag-b.mag).slice(0,limit);
+    for(const s of stars){
+      const p=project(s);if(!p)continue;
+      const r=Math.min(2.6,Math.max(0.95,2.2-s.mag*0.42));
+      if(s.mag<0.5)circle(p.x,p.y,r+1.4,color(WHITE,0.12));
+      circle(p.x,p.y,r,color(WHITE,mode==="night"?0.95:0.60));
     }
   }
-  // Label a few high, recognizable constellations without crowding the map.
-  const names={UMa:"UMa",UMi:"UMi",Ori:"Ori",Cas:"Cas",Cyg:"Cyg",Tau:"Tau",Gem:"Gem",Leo:"Leo",Sco:"Sco",Cru:"Cru",Peg:"Peg",Lyr:"Lyr",Aql:"Aql",And:"And"};
-  let count=0;
-  for(const l of data.lines){
-    if(!names[l.id]||count>=4)continue;
-    const pts=l.paths.flat().filter(p=>p.alt>18).map(project).filter(Boolean);
-    if(pts.length<3)continue;
-    const x=pts.reduce((a,p)=>a+p.x,0)/pts.length,y=pts.reduce((a,p)=>a+p.y,0)/pts.length;
-    if(occupied.some(o=>Math.abs(o.x-x)<24&&Math.abs(o.y-y)<10))continue;
-    drawLabel(names[l.id],x,y,color("9FB8CA",0.75),6);
-    occupied.push({x,y});count++;
+  const occupied=[];
+  function overlaps(a,b){return Math.abs(a.x-b.x)<(a.w+b.w)/2+2&&Math.abs(a.y-b.y)<(a.h+b.h)/2+2;}
+  function placeLabel(s,p,col,size,offsets,markerRadius=0){
+    const width=Math.max(20,s.length*size*0.65+6),height=size+5;
+    for(const [dx,dy] of offsets){
+      const x=p.x+dx,y=p.y+dy,box={x,y,w:width,h:height};
+      if(x-width/2<20||x+width/2>W-20||y-height/2<15||y+height/2>H-15)continue;
+      if(occupied.some(o=>overlaps(box,o)))continue;
+      if(Math.hypot(dx,dy)<markerRadius+3)continue;
+      c.setFillColor(color(DARK,0.96));c.fillRect(new Rect(x-width/2,y-height/2,width,height));
+      drawLabel(s,x,y,col,size,true);occupied.push(box);return true;
+    }
+    return false;
+  }
+  const visible=data.objects.filter(b=>b.alt>=0).filter(b=>!["Uranus","Neptune"].includes(b.name));
+  const markers=visible.map(b=>({...b,point:project(b),radius:b.name==="Sun"||b.name==="Moon"?4.5:3.4})).filter(b=>b.point);
+  for(const b of markers)occupied.push({x:b.point.x,y:b.point.y,w:b.radius*2,h:b.radius*2});
+  for(const b of markers){
+    const p=b.point;
+    circle(p.x,p.y,b.radius+2.5,color(b.color,0.17));circle(p.x,p.y,b.radius,color(b.color));
+  }
+  for(const b of markers)placeLabel(b.short,b.point,color(b.color),10.5,
+    [[0,-14],[0,14],[25,0],[-25,0],[19,-14],[-19,-14],[19,14],[-19,14]],b.radius);
+  if(mode==="night"){
+    let count=0;
+    for(const l of prominent){
+      if(count>=STYLE.maxConstellationLabels)break;
+      const pts=l.paths.flat().filter(p=>p.alt>18).map(project).filter(Boolean);
+      if(pts.length<3)continue;
+      const p={x:pts.reduce((s,p)=>s+p.x,0)/pts.length,y:pts.reduce((s,p)=>s+p.y,0)/pts.length};
+      if(placeLabel(l.id,p,color(BLUE,0.95),9.5,[[0,-10],[0,10],[18,0],[-18,0]]))count++;
+    }
   }
   return c.getImage();
 }
-function daylight(a){
-  return a>=0?"Daylight":a>=-6?"Civil twilight":a>=-12?"Nautical twilight":a>=-18?"Astro twilight":"Dark sky";
+function planetSummary(planets){
+  if(!planets.length)return "No bright planets";
+  if(planets.length<=2)return planets.map(p=>p.name).join(" · ");
+  return planets[0].name+" · "+planets[1].name+" +"+(planets.length-2);
 }
 async function main(){
-  text(w,"CELESTIAL RADAR",12,WHITE,true);w.addSpacer(2);
+  w.addSpacer();
+  centered("CELESTIAL RADAR",11,GRAY,true);
+  w.addSpacer(2);
   try{
     const [A,loc,cat]=await Promise.all([library(),gps(),catalog()]);
     if(!loc)throw Error("GPS not available");
     const data=positions(A,loc,cat);
-    const row=w.addStack();row.centerAlignContent();
-    const im=row.addImage(radar(data));im.imageSize=new Size(140,126);
-    row.addSpacer(4);
-    const col=row.addStack();col.layoutVertically();col.spacing=0;
-    text(col,"ABOVE HORIZON",9,GRAY,true);col.addSpacer(3);
     const objects=data.objects.filter(b=>b.alt>=0).sort((a,b)=>b.alt-a.alt);
+    const planets=objects.filter(isBrightPlanet);
     const shown=objects.filter(b=>!["Uranus","Neptune"].includes(b.name));
+    const mode=displayMode(data.sunAlt);
+    if(SMALL){
+      const row=w.addStack();row.addSpacer();
+      const im=row.addImage(radar(data));im.imageSize=new Size(STYLE.smallRadarWidth,STYLE.smallRadarHeight);row.addSpacer();
+      w.addSpacer(2);
+      centered(planetSummary(planets),13,WHITE,true);
+      centered(planets.length+" planet"+(planets.length===1?"":"s")+" above horizon",10,GRAY);
+      centered(daylight(data.sunAlt),11,AMBER,true);
+      if(!cat.stars.length&&mode!=="day")centered("Run in app to load stars",8,WARN);
+      w.addSpacer();return;
+    }
+    const row=w.addStack();row.centerAlignContent();
+    const im=row.addImage(radar(data));im.imageSize=new Size(132,114);
+    row.addSpacer(6);
+    const col=row.addStack();col.layoutVertically();col.spacing=0;
+    text(col,"ABOVE HORIZON",10,GRAY,true);col.addSpacer(2);
     for(const b of shown.slice(0,5)){
       const r=col.addStack();r.centerAlignContent();
-      text(r,"●",9,b.color);r.addSpacer(4);text(r,b.name,11,WHITE,true);
-      r.addSpacer();text(r,Math.round(b.alt)+"° "+compass(b.az),10,GRAY);
-      col.addSpacer(3);
+      text(r,"●",10,b.color);r.addSpacer(4);text(r,b.name,12,WHITE,true);r.addSpacer();
+      text(r,Math.round(b.alt)+"° "+compass(b.az),11,GRAY);col.addSpacer(1);
     }
-    if(!shown.length)text(col,"No Sun, Moon or bright planets",11,GRAY);
+    if(!shown.length)text(col,"No bright objects above horizon",10,GRAY);
     if(shown.length>5)text(col,"+"+(shown.length-5)+" more",9,GRAY);
     col.addSpacer(2);
-    text(col,daylight(data.sunAlt),12,AMBER,true);
+    text(col,daylight(data.sunAlt),11,AMBER,true);
     text(col,"Sun "+Math.round(data.sunAlt)+"° altitude",10,GRAY);
     const f=w.addStack();
-    text(f,cat.stars.length?"Sky projection · Shared GPS":"Local star catalog needed",9,cat.stars.length?GRAY:AMBER);
+    text(f,!cat.stars.length&&mode!=="day"?"Run in app to load stars":"Sky projection · "+(now-loc.at>2*HOUR?"Saved GPS":"GPS"),9,!cat.stars.length&&mode!=="day"?WARN:GRAY);
     f.addSpacer();text(f,date.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}),9,GRAY);
+    w.addSpacer();
   }catch(e){
-    w.addSpacer();text(w,"Sky map unavailable",17,AMBER,true);
-    text(w,String(e.message||e),11,GRAY);text(w,"Run shared data refresh.",11);w.addSpacer();
+    w.addSpacer();centered("Sky map unavailable",13,WARN,true);
+    centered(String(e.message||e),10,GRAY);
+    centered("Run in Scriptable",11,AMBER,true);w.addSpacer();
   }
 }
 await main();
 Script.setWidget(w);
-if(!config.runsInWidget)await w.presentMedium();
+if(!config.runsInWidget){if(SMALL)await w.presentSmall();else await w.presentMedium();}
 Script.complete();
 
 };
@@ -5017,11 +5087,13 @@ if(config.runsInWidget){
     const geo=importModule("WidgetGeoData");
     async function getText(url){const r=new Request(url);r.timeoutInterval=8;const s=await bounded(r.loadString(),10000);if(r.response.statusCode!==200)throw Error("provider unavailable");return s;}
     const lunar=importModule("WidgetLunarImages");
-    const [geoReport,lunarStatus]=await Promise.all([
+    const catalog=importModule("WidgetCelestialCatalog");
+    const [geoReport,lunarStatus,stars]=await Promise.all([
       geo.refreshGeo(core,hub,store,loc,get,getText),
-      lunar.createCache(FileManager.local()).refresh(Date.now(),lunar.fetchImage).catch(e=>{console.log("NASA lunar refresh: "+String(e));return "unavailable / cached if valid";})
+      lunar.createCache(FileManager.local()).refresh(Date.now(),lunar.fetchImage).catch(e=>{console.log("NASA lunar refresh: "+String(e));return "unavailable / cached if valid";}),
+      catalog.get(FileManager.local(),true)
     ]);
-    Object.assign(summary,geoReport,{lunar:lunarStatus});
+    Object.assign(summary,geoReport,{lunar:lunarStatus,stars:stars.stars.length?"available":"unavailable"});
   }
   // No coordinates or alert content in output.
   Script.setShortcutOutput(JSON.stringify(summary));

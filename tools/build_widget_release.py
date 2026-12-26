@@ -7,7 +7,7 @@ import re
 from vendor_satellite import satellite_module
 
 ROOT = Path(__file__).resolve().parents[1]
-MODULES = ("WidgetDataCore", "WidgetDataLocalStore", "WidgetDataReader", "WeatherHUDPresenter", "WidgetGeoData", "WidgetAstronomy", "WidgetLunarImages")
+MODULES = ("WidgetDataCore", "WidgetDataLocalStore", "WidgetDataReader", "WeatherHUDPresenter", "WidgetGeoData", "WidgetAstronomy", "WidgetLunarImages", "WidgetCelestialCatalog")
 ENTRIES = {
     "dynamic-weather": ("Dynamic-Weather-HUD-Shared-Preview", "widget"),
     "lunar": ("Lunar-Shared-Data-Preview", "widget"),
@@ -16,7 +16,7 @@ ENTRIES = {
     "tide": ("Tide-Graph-Shared-Preview", "widget"),
     "refresh": ("WidgetDataRefresh-Preview", "refresh"),
 }
-VERSION = "preview-5"
+VERSION = "preview-6"
 VENDOR_NAMES = ("astronomy-engine-2.1.19-reviewed", "satellite-5.0.0-reviewed")
 OUTPUT = ROOT / "release" / "preview"
 def source(name):

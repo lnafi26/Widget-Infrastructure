@@ -39,11 +39,13 @@ if(config.runsInWidget){
     const geo=importModule("WidgetGeoData");
     async function getText(url){const r=new Request(url);r.timeoutInterval=8;const s=await bounded(r.loadString(),10000);if(r.response.statusCode!==200)throw Error("provider unavailable");return s;}
     const lunar=importModule("WidgetLunarImages");
-    const [geoReport,lunarStatus]=await Promise.all([
+    const catalog=importModule("WidgetCelestialCatalog");
+    const [geoReport,lunarStatus,stars]=await Promise.all([
       geo.refreshGeo(core,hub,store,loc,get,getText),
-      lunar.createCache(FileManager.local()).refresh(Date.now(),lunar.fetchImage).catch(e=>{console.log("NASA lunar refresh: "+String(e));return "unavailable / cached if valid";})
+      lunar.createCache(FileManager.local()).refresh(Date.now(),lunar.fetchImage).catch(e=>{console.log("NASA lunar refresh: "+String(e));return "unavailable / cached if valid";}),
+      catalog.get(FileManager.local(),true)
     ]);
-    Object.assign(summary,geoReport,{lunar:lunarStatus});
+    Object.assign(summary,geoReport,{lunar:lunarStatus,stars:stars.stars.length?"available":"unavailable"});
   }
   // No coordinates or alert content in output.
   Script.setShortcutOutput(JSON.stringify(summary));
