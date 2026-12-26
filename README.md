@@ -27,3 +27,6 @@ Never publish credentials, personal locations, device details or private prefere
 8. Resilience testing
 
 See [architecture](docs/ARCHITECTURE.md), [source retrieval issues and mitigation register](docs/SOURCE-RETRIEVAL-ISSUES.md), and [validation status](docs/VALIDATION.md). Existing widgets remain unchanged.
+
+## Repository-driven widget preview
+The first opt-in release bundle supports Dynamic Weather, Tactical Weather, Tide Graph and the shared refresh coordinator. See [the one-time launcher setup and update/rollback guide](docs/REPO-WIDGET-PILOT.md). MTA is not in scope. Existing installed widgets, production and data are not changed.
