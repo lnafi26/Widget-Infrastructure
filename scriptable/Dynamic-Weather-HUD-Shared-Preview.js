@@ -47,8 +47,8 @@ function render(){
     line("⚠ "+model.alert.event,12,true);
     line(model.alert.label||"See weather alerts",10);
     line(hl+" · "+sun,10);
-    // Generic provider landing page; do not expose private coordinates in widget URL.
-    w.url="https://www.weather.gov/";
+    // Match original: open local NWS forecast only on tap; never send coordinates to GitHub.
+    w.url=model.alert.url||"https://www.weather.gov/";
   }else{
     line(hl,12);
     if(model.rain){
