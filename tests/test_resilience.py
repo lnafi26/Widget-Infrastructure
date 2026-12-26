@@ -98,8 +98,14 @@ class AstronomyTests(unittest.TestCase):
     def test_lunar_rollover_and_leap(self):
         last=datetime(2026,12,31,23,tzinfo=timezone.utc)
         self.assertTrue(frame_url(last).endswith("moon.8760.jpg"))
-        self.assertTrue(frame_url(last+timedelta(hours=1)).endswith("a005691/frames/730x730_1x1_30p/moon.0001.jpg"))
+        self.assertTrue(frame_url(last+timedelta(hours=1)).endswith("a005691/frames/730x730_1x1_30p.jpg/_jcr_content/items/moon.0001.jpg"))
         self.assertEqual(frame_number(datetime(2028,12,31,23,tzinfo=timezone.utc)),8784)
+        prefix="https://assets.science.nasa.gov/content/dam/science/cds/svs/a000000/a005600/a005691/frames/730x730_1x1_30p.jpg/_jcr_content/items/"
+        first=datetime(2027,1,1,tzinfo=timezone.utc)
+        self.assertEqual(frame_url(first),prefix+"moon.0001.jpg")
+        self.assertEqual(frame_url(datetime(2027,12,31,23,tzinfo=timezone.utc)),prefix+"moon.8760.jpg")
+        self.assertEqual(frame_url(first.astimezone(timezone(timedelta(hours=-5)))),prefix+"moon.0001.jpg")
+        self.assertEqual(frame_url(first+timedelta(hours=1,minutes=59)),prefix+"moon.0002.jpg")
         with self.assertRaises(ValueError): frame_url(datetime(2028,1,1,tzinfo=timezone.utc))
         with self.assertRaises(ValueError): frame_url(datetime(2027,1,1))
 
