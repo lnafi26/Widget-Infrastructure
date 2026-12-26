@@ -87,6 +87,9 @@ def semantic(source, body):
         assert isinstance(raw,str) and len(raw)>200, "missing revision text"
         fields={}
         if "vsbattles" in source["name"]:
+            # Inspect bounded markup around the first tier label, not entire pages.
+            hit=re.search(r"(?i)\bTier\b",raw)
+            if hit: fields["tier_markup_sample"]=raw[max(0,hit.start()-25):hit.start()+100]
             # Wiki links and bold markup can wrap the label itself.
             for line in raw.splitlines():
                 plain=re.sub(r"\[\[([^\]|]+)\|([^\]]+)\]\]",r"\2",line)
