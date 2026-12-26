@@ -86,9 +86,18 @@ def semantic(source, body):
         raw=rev.get("slots",{}).get("main",{}).get("*") or rev.get("*")
         assert isinstance(raw,str) and len(raw)>200, "missing revision text"
         fields={}
+        if "vsbattles" in source["name"]:
+            # Wiki links and bold markup can wrap the label itself.
+            for line in raw.splitlines():
+                plain=re.sub(r"\[\[([^\]|]+)\|([^\]]+)\]\]",r"\2",line)
+                plain=plain.replace("[[","").replace("]]","").replace("\x27\x27","")
+                match=re.match(r"(?i)^\s*[*| ]*Tier\s*[:=]\s*(.+)",plain)
+                if match:
+                    fields["tier_candidate"]=match.group(1)[:300]
+                    break
         for label in ("Tier","Real Name","Reality","Status","Powers and Abilities","Attack Potency","Speed","Durability"):
             m=re.search(r"(?im)^\s*(?:[|*]+\s*)?"+r"\x27*"+re.escape(label)+r"(?:\x27*\s*[:=]|\s*[:=]\x27*)\s*(.+)",raw)
-            fields[label]=bool(m)
+            fields[label]=bool(m) or (label=="Tier" and "tier_candidate" in fields)
             if label=="Tier" and m:
                 fields["tier_candidate"]=m.group(1)[:180]
         return {"title":page["title"],"revision":rev.get("revid"),"revision_bytes":len(raw.encode()),"fields":fields,"portrait_metadata":bool(page.get("thumbnail"))}
