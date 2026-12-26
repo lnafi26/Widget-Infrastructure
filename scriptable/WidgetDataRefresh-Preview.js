@@ -6,7 +6,7 @@ if(config.runsInWidget){
 }else{
   const core=importModule("WidgetDataCore");
   const {createStore}=importModule("WidgetDataLocalStore");
-  const hub=core.makeHub(createStore(FileManager.local()));
+  const store=createStore(FileManager.local()),hub=core.makeHub(store);
   async function bounded(p,ms){
     let timer;
     try{return await Promise.race([p,new Promise((_,reject)=>{timer=Timer.schedule(ms,false,()=>reject(Error("timeout")));})]);}
@@ -33,6 +33,12 @@ if(config.runsInWidget){
     ]);
     summary.weather=weather.status+" / "+weather.execution;
     summary.alerts=alerts.status+" / "+alerts.execution;
+  }
+  // Astronomy/tide retrieval is an explicit opt-in to this preview, not a schedule.
+  if(args.shortcutParameter==="geo"||args.shortcutParameter==="all"){ 
+    const geo=importModule("WidgetGeoData");
+    async function getText(url){const r=new Request(url);r.timeoutInterval=8;const s=await bounded(r.loadString(),10000);if(r.response.statusCode!==200)throw Error("provider unavailable");return s;}
+    Object.assign(summary,await geo.refreshGeo(core,hub,store,loc,get,getText));
   }
   // No coordinates or alert content in output.
   Script.setShortcutOutput(JSON.stringify(summary));
