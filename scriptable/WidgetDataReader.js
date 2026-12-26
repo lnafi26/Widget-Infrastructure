@@ -4,7 +4,7 @@ function readViews(core,hub,now=Date.now()){
   if(loc.status!=="fresh")return {location:loc.status,weather:null,solar:null,alerts:null};
   const weather=hub.read(core.weatherKey(loc.value),core.policies.weather);
   const alerts=hub.read(core.alertsKey(loc.value),core.policies.alerts);
-  return {location:loc.status,weather,
+  return {location:loc.status,observer:loc.value,weather,
     solar:weather.status==="fresh"?core.nextSolar(weather.value,now):null,
     alerts:{...alerts,value:alerts.status==="fresh"?core.activeAlerts(alerts.value,now):null}};
 }
