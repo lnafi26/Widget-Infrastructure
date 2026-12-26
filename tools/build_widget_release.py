@@ -16,7 +16,7 @@ ENTRIES = {
     "tide": ("Tide-Graph-Shared-Preview", "widget"),
     "refresh": ("WidgetDataRefresh-Preview", "refresh"),
 }
-VERSION = "preview-4"
+VERSION = "preview-5"
 VENDOR_NAMES = ("astronomy-engine-2.1.19-reviewed", "satellite-5.0.0-reviewed")
 OUTPUT = ROOT / "release" / "preview"
 def source(name):

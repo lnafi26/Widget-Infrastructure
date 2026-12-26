@@ -453,7 +453,7 @@ module.exports={horizontal,moon,phaseName,nextPhaseLabel};
 
 };
 factories["WidgetLunarImages"] = function(module, exports, importModule) {
-// Device-local NASA lunar image cache. Only shared refresh writes; widgets read.
+// Shared device-local NASA lunar image cache. Home Screen widgets read only.
 const H=3600000;
 function frame(when){
   if(!Number.isFinite(when))throw Error("Invalid lunar time");
@@ -483,13 +483,35 @@ function createCache(fm){
     const x=records().find(r=>r.at<=wanted&&wanted-r.at<=6*H);
     return x?{...x,status:x.at===wanted?"fresh":"stale"}:null;
   }
+  // Reuse the original Lunar V5 image without rewriting its files.
+  function legacy(){
+    try{
+      const key=fm.readString(fm.joinPath(fm.documentsDirectory(),"lunar-v3-frame.txt"));
+      const match=/^(\d{4})-(\d{4})$/.exec(key.trim());
+      if(!match)return null;
+      const year=Number(match[1]),n=Number(match[2]);
+      const at=Date.UTC(year,0,1)+(n-1)*H;
+      const f=frame(at);
+      if(f.year!==year||f.n!==n)return null;
+      const image=fm.readImage(fm.joinPath(fm.documentsDirectory(),"lunar-v3-small.png"));
+      if(!image||image.size?.width!==256||image.size?.height!==256)return null;
+      return {...f,image,legacy:true};
+    }catch(_){return null;}
+  }
+  function readDisplay(now){
+    const wanted=Math.floor(now/H)*H;
+    const x=[...records(),legacy()].filter(r=>r&&r.at<=wanted&&wanted-r.at<=24*H)
+      .sort((a,b)=>b.at-a.at)[0];
+    return x?{...x,status:x.at===wanted?"fresh":"stale"}:null;
+  }
   async function refresh(now,getImage){
     const f=frame(now),old=read(now);
     if(old?.status==="fresh")return "fresh / cache";
     const image=await getImage(f.url);
     if(!validImage(image))throw Error("Invalid NASA image dimensions");
     if(!fm.fileExists(root))fm.createDirectory(root,true);
-    const i=old?1-old.slot:0;
+    const latest=records().find(r=>r.at<=f.at);
+    const i=latest?1-latest.slot:0;
     // Invalidate target metadata before replacing image, so interrupted writes
     // cannot attach an old timestamp to new image bytes.
     fm.writeString(path("frame-"+i+".json"),"{}");
@@ -499,9 +521,26 @@ function createCache(fm){
     if(slot(i)?.at!==f.at)throw Error("Image publish failed");
     return "fresh / network";
   }
-  return {read,refresh};
+  return {read,readDisplay,refresh};
 }
-module.exports={frame,validImage,createCache};
+// Shared image fetch used by Refresh all and the explicit in-app lunar preview.
+async function fetchImage(url){
+  const allowed=u=>typeof u==="string"&&/^https:\/\/(svs\.gsfc\.nasa\.gov|assets\.science\.nasa\.gov)\//.test(u);
+  if(!allowed(url))throw Error("Unapproved NASA URL");
+  const r=new Request(url);r.timeoutInterval=12;
+  r.onRedirect=next=>allowed(next.url)?next:null;
+  let timer,image;
+  try{
+    const load=r.loadImage();
+    image=typeof Timer==="undefined"?await load:await Promise.race([load,new Promise((_,reject)=>{
+      timer=Timer.schedule(15000,false,()=>reject(Error("NASA timeout")));
+    })]);
+  }finally{if(timer)timer.invalidate();}
+  if(r.response.statusCode!==200||!allowed(r.response.url))throw Error("NASA HTTP "+r.response.statusCode);
+  if(!validImage(image))throw Error("NASA image dimensions invalid");
+  return image;
+}
+module.exports={frame,validImage,createCache,fetchImage};
 
 };
 /*
@@ -4332,7 +4371,16 @@ try{
   next=astro.nextPhaseLabel(A,now);
 }catch(e){console.log(String(e));}
 try{
-  image=importModule("WidgetLunarImages").createCache(FileManager.local()).read(now.getTime());
+  const lunar=importModule("WidgetLunarImages"),cache=lunar.createCache(FileManager.local());
+  image=cache.readDisplay(now.getTime());
+  // Opening the preview explicitly may populate the common cache.
+  // Home Screen extension never does network I/O.
+  if(!config.runsInWidget&&image?.status!=="fresh"){
+    try{
+      await cache.refresh(now.getTime(),lunar.fetchImage);
+      image=cache.readDisplay(now.getTime())||image;
+    }catch(e){console.log("NASA lunar refresh: "+String(e));}
+  }
 }catch(e){console.log(String(e));}
 widget.addSpacer();
 label("LUNAR PHASE",11,GRAY,true);
@@ -4355,6 +4403,7 @@ label(phase?.phase||"Lunar data unavailable",13,WHITE,true);
 label(phase?(phase.illumination*100).toFixed(1)+"% illuminated":"Illumination unavailable",10,GRAY);
 label(next?next.name+" · ~"+remaining(next.at):"Next phase unavailable",11,next?AMBER:WARN,true);
 if(image?.status==="stale")label("Cached image",8,WARN);
+if(!image)label("NASA image unavailable",8,WARN);
 widget.addSpacer();
 widget.refreshAfterDate=new Date(now.getTime()+30*MINUTE);
 Script.setWidget(widget);
@@ -4968,17 +5017,9 @@ if(config.runsInWidget){
     const geo=importModule("WidgetGeoData");
     async function getText(url){const r=new Request(url);r.timeoutInterval=8;const s=await bounded(r.loadString(),10000);if(r.response.statusCode!==200)throw Error("provider unavailable");return s;}
     const lunar=importModule("WidgetLunarImages");
-    async function image(url){
-      const r=new Request(url);r.timeoutInterval=12;
-      const allowed=u=>typeof u==="string"&&/^https:\/\/(svs\.gsfc\.nasa\.gov|assets\.science\.nasa\.gov)\//.test(u);
-      r.onRedirect=next=>allowed(next.url)?next:null;
-      const img=await bounded(r.loadImage(),15000);
-      if(r.response.statusCode!==200||!allowed(r.response.url))throw Error("NASA unavailable");
-      return img;
-    }
     const [geoReport,lunarStatus]=await Promise.all([
       geo.refreshGeo(core,hub,store,loc,get,getText),
-      lunar.createCache(FileManager.local()).refresh(Date.now(),image).catch(()=>"unavailable / cached if valid")
+      lunar.createCache(FileManager.local()).refresh(Date.now(),lunar.fetchImage).catch(e=>{console.log("NASA lunar refresh: "+String(e));return "unavailable / cached if valid";})
     ]);
     Object.assign(summary,geoReport,{lunar:lunarStatus});
   }

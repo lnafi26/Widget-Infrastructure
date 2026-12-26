@@ -62,7 +62,7 @@ test("V5 phase label boundaries and countdown share the same classification",()=
   assert.notEqual(astro.phaseName(A.MoonPhase(new Date(n.at-60000))),n.name);
 });
 test("lunar widget restores V5 small layout, typography, countdown and symbol fallback",async()=>{
-  const labels=[],images=[],spacers=[];let w,previewed=false,completed=false;
+  const labels=[],images=[],spacers=[];let w,previewed=false,completed=false,legacyKey=null;
   class ListWidget{
     constructor(){w=this;}
     setPadding(...p){this.padding=p;}
@@ -73,7 +73,8 @@ test("lunar widget restores V5 small layout, typography, countdown and symbol fa
   }
   class Color{constructor(hex){this.hex=hex;}static white(){return new Color("FFFFFF");}}
   class Size{constructor(width,height){Object.assign(this,{width,height});}}
-  const fm={documentsDirectory:()=>"/doc",joinPath:(a,b)=>a+"/"+b,readString(){throw Error("empty cache");}};
+  const realistic={size:{width:256,height:256}};
+  const fm={documentsDirectory:()=>"/doc",joinPath:(a,b)=>a+"/"+b,readString(p){if(legacyKey&&p.endsWith("lunar-v3-frame.txt"))return legacyKey;throw Error("empty cache");},readImage:p=>p.endsWith("lunar-v3-small.png")?realistic:null};
   const b=loadBundle({ListWidget,Color,Size,Font:{semiboldSystemFont:size=>({size,bold:true}),systemFont:size=>({size,bold:false})},SFSymbol:{named:name=>({image:name})},FileManager:{local:()=>fm},config:{runsInWidget:false},Script:{setWidget:x=>assert.equal(x,w),complete:()=>completed=true},console});
   await b.run("lunar",{});
   assert.equal(w.spacing,0);assert.deepEqual(w.padding,[8,8,8,8]);
@@ -84,5 +85,43 @@ test("lunar widget restores V5 small layout, typography, countdown and symbol fa
   assert.ok(labels.every(x=>x.centered&&x.minimumScaleFactor===0.65));
   assert.equal(images[0].imageSize.width,78);assert.equal(images[0].imageSize.height,78);assert.ok(images[0].centered);
   assert.deepEqual(spacers,[undefined,2,2,undefined]);
+  assert.equal(labels[4].value,"NASA image unavailable");
   assert.ok(previewed&&completed);
+  const date=new Date("2026-12-25T18:00:00Z"),frame=b.testLoad("WidgetLunarImages").frame(date.getTime());
+  legacyKey=frame.year+"-"+String(frame.n).padStart(4,"0");
+  class FixedDate extends Date{constructor(...args){super(...(args.length?args:[date.getTime()]));}}
+  const realBundle=loadBundle({Date:FixedDate,ListWidget,Color,Size,Font:{semiboldSystemFont:size=>({size,bold:true}),systemFont:size=>({size,bold:false})},SFSymbol:{named:name=>({image:name})},FileManager:{local:()=>fm},config:{runsInWidget:true},Script:{setWidget:x=>assert.equal(x,w),complete:()=>completed=true},console});
+  labels.length=images.length=spacers.length=0;
+  await realBundle.run("lunar",{});
+  assert.equal(images[0].value,realistic);
+  assert.equal(images[0].cornerRadius,39);
+  assert.equal(labels.length,4);
+});
+test("lunar display recovers original V5 realistic image, with bounded stale fallback",()=>{
+  const l=loadBundle().testLoad("WidgetLunarImages"),t=Date.UTC(2026,11,25,18),f=l.frame(t),H=3600000;
+  const original={size:{width:256,height:256}},data=new Map([
+    ["/doc/lunar-v3-frame.txt",f.year+"-"+String(f.n).padStart(4,"0")],
+    ["/doc/lunar-v3-small.png",original]
+  ]);
+  const fm={documentsDirectory:()=>"/doc",joinPath:(a,b)=>a+"/"+b,readString:p=>{if(!data.has(p))throw Error("missing");return data.get(p);},readImage:p=>data.get(p)};
+  const cache=l.createCache(fm);
+  assert.equal(cache.readDisplay(t).image,original);
+  assert.equal(cache.readDisplay(t).status,"fresh");
+  assert.equal(cache.readDisplay(t+7*H).status,"stale");
+  assert.equal(cache.readDisplay(t+25*H),null);
+  assert.equal(cache.readDisplay(t-H),null);
+  data.set("/doc/lunar-v3-frame.txt","2026-9999");
+  assert.equal(cache.readDisplay(t),null);
+});
+test("shared NASA image fetch checks dimensions, response and redirect hosts",async()=>{
+  let req;
+  class Request{
+    constructor(url){this.url=url;req=this;this.response={statusCode:200,url};}
+    async loadImage(){return {size:{width:730,height:730}};}
+  }
+  const l=loadBundle({Request}).testLoad("WidgetLunarImages"),url=l.frame(Date.UTC(2026,11,25)).url;
+  assert.equal((await l.fetchImage(url)).size.width,730);
+  assert.equal(req.onRedirect({url:"https://evil.example/a"}),null);
+  assert.equal(req.onRedirect({url:"https://assets.science.nasa.gov/a"}).url,"https://assets.science.nasa.gov/a");
+  await assert.rejects(l.fetchImage("https://evil.example/a"));
 });

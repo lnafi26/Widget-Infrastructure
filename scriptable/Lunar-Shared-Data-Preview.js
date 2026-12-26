@@ -32,7 +32,16 @@ try{
   next=astro.nextPhaseLabel(A,now);
 }catch(e){console.log(String(e));}
 try{
-  image=importModule("WidgetLunarImages").createCache(FileManager.local()).read(now.getTime());
+  const lunar=importModule("WidgetLunarImages"),cache=lunar.createCache(FileManager.local());
+  image=cache.readDisplay(now.getTime());
+  // Opening the preview explicitly may populate the common cache.
+  // Home Screen extension never does network I/O.
+  if(!config.runsInWidget&&image?.status!=="fresh"){
+    try{
+      await cache.refresh(now.getTime(),lunar.fetchImage);
+      image=cache.readDisplay(now.getTime())||image;
+    }catch(e){console.log("NASA lunar refresh: "+String(e));}
+  }
 }catch(e){console.log(String(e));}
 widget.addSpacer();
 label("LUNAR PHASE",11,GRAY,true);
@@ -55,6 +64,7 @@ label(phase?.phase||"Lunar data unavailable",13,WHITE,true);
 label(phase?(phase.illumination*100).toFixed(1)+"% illuminated":"Illumination unavailable",10,GRAY);
 label(next?next.name+" · ~"+remaining(next.at):"Next phase unavailable",11,next?AMBER:WARN,true);
 if(image?.status==="stale")label("Cached image",8,WARN);
+if(!image)label("NASA image unavailable",8,WARN);
 widget.addSpacer();
 widget.refreshAfterDate=new Date(now.getTime()+30*MINUTE);
 Script.setWidget(widget);
