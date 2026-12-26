@@ -11,7 +11,7 @@ const w=new ListWidget();
 w.backgroundStyle="transparent";
 w.setPadding(8,8,8,8);
 w.spacing=0;
-w.refreshAfterDate=new Date(now+5*MIN);
+w.refreshAfterDate=new Date((typeof args!=="undefined"&&args.refreshAt)||now+5*MIN);
 async function library(){
   const a=importModule("satellite-5.0.0-reviewed");
   if(typeof a.propagate!=="function"||typeof a.twoline2satrec!=="function")throw Error("Reviewed orbital library required");

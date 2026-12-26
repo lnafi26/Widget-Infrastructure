@@ -59,7 +59,7 @@ label(next?next.name+" · ~"+remaining(next.at):"Next phase unavailable",11,next
 if(image?.status==="stale")label("Cached image",8,WARN);
 if(!image)label("NASA image unavailable",8,WARN);
 widget.addSpacer();
-widget.refreshAfterDate=new Date(now.getTime()+30*MINUTE);
+widget.refreshAfterDate=new Date((typeof args!=="undefined"&&args.refreshAt)||now.getTime()+5*MINUTE);
 Script.setWidget(widget);
 if(!config.runsInWidget)await widget.presentSmall();
 Script.complete();

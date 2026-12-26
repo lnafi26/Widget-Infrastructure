@@ -11,7 +11,7 @@ catch(_){d={summary:{label:"NO HEALTH DATA",tone:"gray"},workflows:[],publicRows
 args.mark?.("operations layout");
 const w=new ListWidget();
 w.backgroundColor=new Color("0D1117");w.setPadding(10,11,10,11);w.spacing=0;
-w.url=ops.WEB;w.refreshAfterDate=new Date(Date.now()+5*60000);
+w.url=ops.WEB;w.refreshAfterDate=new Date((typeof args!=="undefined"&&args.refreshAt)||Date.now()+5*60000);
 function text(stack,value,size,color="white",bold=false){
   const t=stack.addText(String(value));t.font=bold?Font.semiboldSystemFont(size):Font.systemFont(size);
   t.textColor=new Color(palette[color]||palette.white);t.lineLimit=1;t.minimumScaleFactor=.65;return t;

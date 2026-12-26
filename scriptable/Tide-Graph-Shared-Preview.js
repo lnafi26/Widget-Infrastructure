@@ -13,7 +13,7 @@ const w=new ListWidget();
   w.backgroundStyle="transparent";
   w.setPadding(7,7,7,7);
   w.spacing=1;
-  w.refreshAfterDate=new Date(Date.now()+5*60000);
+  w.refreshAfterDate=new Date((typeof args!=="undefined"&&args.refreshAt)||Date.now()+5*60000);
 
   function label(value,size,color="FFFFFF",bold=false) {
     const row=w.addStack();

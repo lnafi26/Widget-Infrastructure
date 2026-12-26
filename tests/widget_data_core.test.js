@@ -75,3 +75,13 @@ test("weather scope includes normalized location and superset fields",()=>{
  assert.notEqual(core.weatherKey({lat:10,lon:20}),core.alertsKey({lat:10,lon:20}));
  assert.match(core.weatherURL({lat:10,lon:20}),/minutely_15=precipitation/);
 });
+test("all widgets use a shared five-minute wall-clock cadence and avoid immediate redraw loops",()=>{
+ const core=require("../scriptable/WidgetDataCore"),base=Date.UTC(2026,11,26,12);
+ assert.equal(core.REFRESH_INTERVAL,300000);
+ assert.equal(core.nextRefreshAt(base),base+300000);
+ assert.equal(core.nextRefreshAt(base+120000),base+300000);
+ assert.equal(core.nextRefreshAt(base+285000),base+600000);
+ assert.equal(core.policies.location.interval,core.REFRESH_INTERVAL);
+ assert.equal(core.policies.weather.interval,core.REFRESH_INTERVAL);
+ assert.equal(core.policies.alerts.interval,core.REFRESH_INTERVAL);
+});

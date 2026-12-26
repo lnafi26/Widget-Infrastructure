@@ -43,7 +43,7 @@ test("operations shares repository cache, uses one five-minute API check, and re
  assert.equal(calls.length,0);
  now+=6*MIN;throttle=true;
  const b=await ops.collect(core,core.makeHub(store,clock),geo,source,lunar,f,{clock,getJSON:get});
- assert.deepEqual(calls,[ops.RUNS]);assert.ok(b.workflows.every(w=>w.status==="CACHED"&&w.reason==="HTTP 429"));
+ assert.deepEqual(calls,[ops.RUNS,source.URL]);assert.ok(b.workflows.every(w=>w.status==="CACHED"&&w.reason==="HTTP 429"));
  calls=[];now+=6*MIN;
  await ops.collect(core,core.makeHub(store,clock),geo,source,lunar,f,{clock,getJSON:get,manual:true});
  assert.ok(!calls.includes(ops.RUNS));
@@ -80,7 +80,7 @@ test("actual bundle renders medium operations HUD without user location or provi
   Color:class{},Size:class{},Font:{systemFont:()=>({}),semiboldSystemFont:()=>({})},Script:{setWidget:()=>rendered=true,complete(){}}};
  vm.runInNewContext(fs.readFileSync(require("node:path").join(__dirname,"../release/preview/widget-bundle.js"),"utf8"),ctx);
  await ctx.module.exports.run("github-operations",{});
- assert.ok(rendered);assert.ok(labels.includes("GITHUB OPERATIONS"));assert.ok(labels.includes("preview-19"));assert.ok(labels.includes("MISSING"));assert.deepEqual(paths,[ops.RUNS]);assert.deepEqual(dates,[]);assert.ok(labels.some(x=>x.startsWith("Drawn ")));
+ assert.ok(rendered);assert.ok(labels.includes("GITHUB OPERATIONS"));assert.ok(labels.includes("preview-20"));assert.ok(labels.includes("MISSING"));assert.deepEqual(paths,[ops.RUNS]);assert.deepEqual(dates,[]);assert.ok(labels.some(x=>x.startsWith("Drawn ")));
 });
 test("public feed recovery works automatically through API when raw host fails",async()=>{
  const f=memory(),now=Date.now(),calls=[];

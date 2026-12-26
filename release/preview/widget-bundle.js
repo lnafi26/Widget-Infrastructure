@@ -4,6 +4,8 @@ const factories = Object.create(null);
 factories["WidgetDataCore"] = function(module, exports, importModule) {
 // Shared private-device data module. No network, iCloud or global location access here.
 const VERSION=1, MIN=60000;
+const REFRESH_INTERVAL=5*MIN;
+function nextRefreshAt(now=Date.now()){return Math.ceil((now+30000)/REFRESH_INTERVAL)*REFRESH_INTERVAL;}
 const finite=Number.isFinite;
 function locationKey(p) {
   if(!p||!finite(p.lat)||!finite(p.lon)||Math.abs(p.lat)>90||Math.abs(p.lon)>180) throw Error("invalid location");
@@ -136,9 +138,9 @@ function nextSolar(value,now){
   return events.sort((a,b)=>a.time-b.time).find(e=>e.time*1000>now)||null;
 }
 const policies={
-  location:{interval:10*MIN,retryInterval:2*MIN,maxSourceAge:30*MIN,maxCacheAge:30*MIN,validate:locationValid},
-  weather:{interval:5*MIN,maxSourceAge:45*MIN,maxCacheAge:30*MIN,validate:validWeather},
-  alerts:{interval:5*MIN,maxSourceAge:15*MIN,maxCacheAge:15*MIN,validate:validAlerts}
+  location:{interval:REFRESH_INTERVAL,retryInterval:2*MIN,maxSourceAge:30*MIN,maxCacheAge:30*MIN,validate:locationValid},
+  weather:{interval:REFRESH_INTERVAL,maxSourceAge:45*MIN,maxCacheAge:30*MIN,validate:validWeather},
+  alerts:{interval:REFRESH_INTERVAL,maxSourceAge:15*MIN,maxCacheAge:15*MIN,validate:validAlerts}
 };
 function weatherURL(p){
   const {lat,lon}=normalizeLocation(p);
@@ -147,7 +149,7 @@ function weatherURL(p){
     "&minutely_15=precipitation&forecast_days=2&temperature_unit=fahrenheit&precipitation_unit=mm&timezone=auto&timeformat=unixtime";
 }
 function alertsURL(p){const {lat,lon}=normalizeLocation(p);return "https://api.weather.gov/alerts/active?point="+lat+","+lon;}
-module.exports={makeHub,usableObserver,policies,normalizeLocation,locationKey,weatherKey,alertsKey,normalizeWeather,normalizeAlerts,activeAlerts,nextSolar,weatherURL,alertsURL};
+module.exports={REFRESH_INTERVAL,nextRefreshAt,makeHub,usableObserver,policies,normalizeLocation,locationKey,weatherKey,alertsKey,normalizeWeather,normalizeAlerts,activeAlerts,nextSolar,weatherURL,alertsURL};
 
 };
 factories["WidgetDataLocalStore"] = function(module, exports, importModule) {
@@ -274,8 +276,8 @@ function bestAlert(views,now){
       Number(/warning/i.test(b.event))-Number(/warning/i.test(a.event))||
       Number(/watch/i.test(b.event))-Number(/watch/i.test(a.event)))[0]||null;
 }
-function present(views,now=Date.now(),tactical=false){
-  const result={location:views?.location||"missing",weather:"missing",alertStatus:"unavailable",alert:null,rain:null,solar:null,hl:null,main:null,refreshAt:now+5*MIN};
+function present(views,now=Date.now(),tactical=false,scheduled=now+5*MIN){
+  const result={location:views?.location||"missing",weather:"missing",alertStatus:"unavailable",alert:null,rain:null,solar:null,hl:null,main:null,refreshAt:scheduled};
   if(!["fresh","saved"].includes(result.location))return result;
   result.alertStatus=views.alerts?.status==="fresh"&&Array.isArray(views.alerts.value)?"available":"unavailable";
   const alert=bestAlert(views,now);
@@ -822,6 +824,35 @@ const compactKey="public.repository.health.v1";
 const compactPolicy={interval:0,maxCacheAge:2*H,maxSourceAge:2*H,validate:v=>!!v&&Number.isSafeInteger(v.publishedAt)&&
   (!v.iss||typeof v.iss.value?.l1==="string"&&typeof v.iss.value?.l2==="string"&&Number.isFinite(v.iss.sourceAt))&&
   (!v.lunar||Number.isSafeInteger(v.lunar.frameAt))&&(!v.stations||Number.isSafeInteger(v.stations.sourceAt))};
+const HEALTH_URL="https://raw.githubusercontent.com/lnafi26/Widget-Infrastructure/data/live/health.json";
+function parseCompact(doc,now,geo){
+  if(!doc||doc.schema!==1||!stamp(doc.publishedAt,now)||!doc.datasets||typeof doc.datasets!=="object")throw Error("Invalid public snapshot");
+  const result={publishedAt:doc.publishedAt,health:{},iss:null,issCheckedAt:null,lunar:null,stations:null};
+  const record=k=>{const r=doc.datasets[k];return r&&stamp(r.fetchedAt,doc.publishedAt)&&r.value?r:null;};
+  for(const key of ["iss","stations","lunar"]){
+    const h=doc.health?.[key];
+    if(h&&typeof h==="object")result.health[key]={sourceAt:stamp(h.sourceAt,doc.publishedAt)?h.sourceAt:null,
+      execution:typeof h.execution==="string"&&/^[a-zA-Z0-9_-]{1,40}$/.test(h.execution)?h.execution:"unknown"};
+  }
+  const i=record("iss");
+  if(i)try{
+    const x=geo.normalizeISS(i.value.l1+"\n"+i.value.l2,now);
+    if(Math.abs(x.sourceAt-i.value.epoch)<=1&&x.sourceAt<=i.fetchedAt&&now-i.fetchedAt<=48*H){result.iss=x;result.issCheckedAt=i.fetchedAt;}
+  }catch(_){}
+  const l=record("lunar"),st=record("stations");
+  if(l&&stamp(l.value.frameAt,l.fetchedAt)&&l.value.frameAt%H===0)result.lunar={frameAt:l.value.frameAt};
+  if(st)result.stations={sourceAt:st.fetchedAt};
+  return result;
+}
+async function syncCompact(core,hub,geo,clock,get){
+  const r=await hub.refresh(compactKey,{...compactPolicy,interval:core.REFRESH_INTERVAL,retryInterval:core.REFRESH_INTERVAL},async()=>{
+    const raw=await get(HEALTH_URL,{"Cache-Control":"no-cache"});
+    if(JSON.stringify(raw).length>8192)throw Error("response too large");
+    const value=parseCompact(raw,clock(),geo);
+    return {value,sourceAt:value.publishedAt};
+  });
+  return {...r.value,status:r.status,execution:r.execution,reason:r.reason};
+}
 function readCompact(hub){
   const r=hub.read(compactKey,compactPolicy);
   return {...r.value,status:r.status,execution:r.execution};
@@ -837,7 +868,7 @@ async function publishCompact(hub,parsed,geo,now){
   await hub.refresh(compactKey,compactPolicy,async()=>({value,sourceAt:value.publishedAt}));
 }
 async function sync(core,hub,geo,now=Date.now(),get=retrieve,force=false){
-  const policy={interval:force?0:15*60000,force,recover:force,retryInterval:5*60000,maxCacheAge:2*H,maxSourceAge:2*H,
+  const policy={interval:force?0:core.REFRESH_INTERVAL,force,recover:force,retryInterval:5*60000,maxCacheAge:2*H,maxSourceAge:2*H,
     validate:d=>{try{parse(d,Date.now(),geo);return true;}catch(_){return false;}}};
   const snap=await hub.refresh("public.repository.v1",policy,async()=>{
     const d=await get();parse(d,Date.now(),geo);return {sourceAt:d.publishedAt,value:d};
@@ -858,7 +889,7 @@ async function lunarSync(cache,record,now,decode=s=>Image.fromData(Data.fromBase
     return record.frameAt===Math.floor(now/H)*H?status:"stale / repository";
   }catch(e){console.log("Repository lunar image: "+String(e));return "unavailable / cached if valid";}
 }
-module.exports={readCompact,publishCompact,parse,sync,lunarSync,retrieveWithFallback,URL,API};
+module.exports={HEALTH_URL,parseCompact,syncCompact,readCompact,publishCompact,parse,sync,lunarSync,retrieveWithFallback,URL,API};
 
 };
 factories["WidgetAutoRefresh"] = function(module, exports, importModule) {
@@ -906,18 +937,19 @@ async function run(name,options={}){
   if(options.lightISS&&name==="iss-tracker"){
     // Never read the large repository document before an ISS redraw.
     // Shared snapshot producers publish the compact orbit projection.
-    const now=clock(),prior=hub.read(geo.keys.iss,geo.policies.iss),shared=source.readCompact(hub);
+    const now=clock(),prior=hub.read(geo.keys.iss,geo.policies.iss);
     options.mark?.("iss location/orbit");
     const locationWork=hub.refresh("observer.v1",core.policies.location,async()=>({value:await gps(),sourceAt:clock()}));
     const orbitWork=(async()=>{
-      if(prior.status==="fresh"&&now-prior.fetchedAt<geo.policies.iss.interval)return prior;
+      const shared=await source.syncCompact(core,hub,geo,clock,(url,headers)=>getJSON(url,headers,false,8192));
+      if(prior.status==="fresh"&&now-prior.fetchedAt<geo.policies.iss.interval&&(!shared.iss||shared.iss.sourceAt<=prior.sourceAt))return prior;
       const candidate=shared.iss;
       // Re-validate the compact TLE and preserve a newer local orbit.
       if(candidate&&shared.status==="fresh"&&now-(shared.issCheckedAt||0)<3*H){
         try{
           const normalized=geo.normalizeISS(candidate.value.l1+"\n"+candidate.value.l2,now);
           if(!prior.value||normalized.sourceAt>=prior.sourceAt)
-            return hub.refresh(geo.keys.iss,geo.policies.iss,async()=>normalized);
+            return hub.refresh(geo.keys.iss,{...geo.policies.iss,interval:0},async()=>normalized);
         }catch(_){}
       }
       if(prior.status==="fresh"&&now-prior.fetchedAt<2*H)return prior;
@@ -935,7 +967,7 @@ async function run(name,options={}){
   const now=clock();
   if(moon&&!all&&!manual){const image=(options.lunarCache||lunar.createCache(fm)).readDisplay(now);if(image?.status==="fresh")return {lunar:"fresh / cache"};}
   const compact=tide&&!manual&&!all?geo.readTideView(core,hub,now-D,now+2*D,now):null;
-  if(compact&&now-compact.sourceAt<D&&now-compact.observedAt<30*MIN){
+  if(compact&&now-compact.sourceAt<D&&now-compact.observedAt<core.REFRESH_INTERVAL){
     return {tides:"fresh / compact cache",location:"fresh / cache"};
   }
   const manualPolicy=p=>manual?{...p,force:true,recover:true}:p;
@@ -1268,7 +1300,7 @@ async function collect(core,hub,geo,source,lunar,fm,options={}){
   // actually trigger the alternate endpoint instead of poisoning the shared cache.
   const retrieve=()=>source.retrieveWithFallback(geo,now,(url,headers)=>get(url,headers,url===source.URL?(options.manual&&!options.interactive?7:2):(options.manual&&!options.interactive?10:3)),options.decodeText);
   const publicJob=(async()=>{
-    if(options.background)return source.readCompact(hub);
+    if(options.background)return source.syncCompact(core,hub,geo,now,(url,headers)=>get(url,headers,2));
     const initial=await source.sync(core,hub,geo,now(),retrieve,options.interactive===true);
     // An existing failed shared-cache attempt may have been made by a different
     // widget. Explicit in-app recovery may retry after the existing 60s minimum,
@@ -5029,7 +5061,7 @@ function satRequire(name){
 }
 module.exports=satRequire("src/index.js");
 };
-const RELEASE_VERSION = "preview-19";
+const RELEASE_VERSION = "preview-20";
 
 const cache = Object.create(null);
 function load(name) {
@@ -5052,7 +5084,7 @@ try{
   const {readViews}=importModule("WidgetDataReader");
   const {present}=importModule("WeatherHUDPresenter");
   const hub=core.makeHub(createStore(FileManager.local()));
-  model=present(readViews(core,hub));
+  model=present(readViews(core,hub),Date.now(),false,typeof args!=="undefined"?args.refreshAt:undefined);
 }catch(_){model={location:"missing",weather:"missing",alertStatus:"unavailable",refreshAt:Date.now()+300000};}
 function graph(values) {
   const ctx = new DrawContext();
@@ -5073,7 +5105,7 @@ function render(){
   w.setPadding(0,0,0,0);
   w.spacing=1;
   w.addAccessoryWidgetBackground=false;
-  w.refreshAfterDate=new Date(model.refreshAt);
+  w.refreshAfterDate=new Date(Math.min((typeof args!=="undefined"&&args.refreshAt)||model.refreshAt,model.refreshAt));
   function line(s,size=12,bold=false,stack=w){
     const t=stack.addText(s);t.font=bold?Font.semiboldSystemFont(size):Font.systemFont(size);
     t.lineLimit=1;t.minimumScaleFactor=0.65;return t;
@@ -5108,7 +5140,7 @@ function render(){
 }
 let widget;
 try{widget=render();}
-catch(_){widget=new ListWidget();widget.addText("Weather HUD · refresh");widget.refreshAfterDate=new Date(Date.now()+300000);}
+catch(_){widget=new ListWidget();widget.addText("Weather HUD · refresh");widget.refreshAfterDate=new Date((typeof args!=="undefined"&&args.refreshAt)||Date.now()+300000);}
 Script.setWidget(widget);
 if(!inWidget)await widget.presentAccessoryRectangular();
 Script.complete();
@@ -5176,7 +5208,7 @@ label(next?next.name+" · ~"+remaining(next.at):"Next phase unavailable",11,next
 if(image?.status==="stale")label("Cached image",8,WARN);
 if(!image)label("NASA image unavailable",8,WARN);
 widget.addSpacer();
-widget.refreshAfterDate=new Date(now.getTime()+30*MINUTE);
+widget.refreshAfterDate=new Date((typeof args!=="undefined"&&args.refreshAt)||now.getTime()+5*MINUTE);
 Script.setWidget(widget);
 if(!config.runsInWidget)await widget.presentSmall();
 Script.complete();
@@ -5194,7 +5226,7 @@ const fm=FileManager.local(),dir=fm.documentsDirectory();
 const SMALL=config.runsInWidget?config.widgetFamily==="small":args.widgetParameter!=="medium";
 const STYLE={nightMagnitude:2.5,twilightMagnitude:1.0,maxNightStars:65,maxTwilightStars:18,maxConstellationLabels:2,radarOpacity:0.94,smallRadarWidth:116,smallRadarHeight:100};
 const w=new ListWidget();w.backgroundStyle="transparent";w.setPadding(8,8,8,8);w.spacing=0;
-w.refreshAfterDate=new Date(now+15*MIN);
+w.refreshAfterDate=new Date((typeof args!=="undefined"&&args.refreshAt)||now+5*MIN);
 // Reviewed module must be installed manually; never download or evaluate code.
 async function library(){
   const a=importModule("astronomy-engine-2.1.19-reviewed");
@@ -5398,7 +5430,7 @@ const w=new ListWidget();
 w.backgroundStyle="transparent";
 w.setPadding(8,8,8,8);
 w.spacing=0;
-w.refreshAfterDate=new Date(now+5*MIN);
+w.refreshAfterDate=new Date((typeof args!=="undefined"&&args.refreshAt)||now+5*MIN);
 async function library(){
   const a=importModule("satellite-5.0.0-reviewed");
   if(typeof a.propagate!=="function"||typeof a.twoline2satrec!=="function")throw Error("Reviewed orbital library required");
@@ -5754,7 +5786,7 @@ const w=new ListWidget();
   w.backgroundStyle="transparent";
   w.setPadding(7,7,7,7);
   w.spacing=1;
-  w.refreshAfterDate=new Date(Date.now()+5*60000);
+  w.refreshAfterDate=new Date((typeof args!=="undefined"&&args.refreshAt)||Date.now()+5*60000);
 
   function label(value,size,color="FFFFFF",bold=false) {
     const row=w.addStack();
@@ -5870,7 +5902,7 @@ catch(_){d={summary:{label:"NO HEALTH DATA",tone:"gray"},workflows:[],publicRows
 args.mark?.("operations layout");
 const w=new ListWidget();
 w.backgroundColor=new Color("0D1117");w.setPadding(10,11,10,11);w.spacing=0;
-w.url=ops.WEB;w.refreshAfterDate=new Date(Date.now()+5*60000);
+w.url=ops.WEB;w.refreshAfterDate=new Date((typeof args!=="undefined"&&args.refreshAt)||Date.now()+5*60000);
 function text(stack,value,size,color="white",bold=false){
   const t=stack.addText(String(value));t.font=bold?Font.semiboldSystemFont(size):Font.systemFont(size);
   t.textColor=new Color(palette[color]||palette.white);t.lineLimit=1;t.minimumScaleFactor=.65;return t;
@@ -6013,6 +6045,6 @@ module.exports = { async run(name,runtimeArgs) {
     catch(e) { console.log("Shared refresh unavailable: " + String(e)); }
   }
   mark("rendering");
-  try{return await entries[name](load,{...runtimeArgs,face,releaseVersion:RELEASE_VERSION,mark});}
+  try{return await entries[name](load,{...runtimeArgs,face,releaseVersion:RELEASE_VERSION,mark,refreshAt:load("WidgetDataCore").nextRefreshAt(Date.now())});}
   catch(e){mark("render exception");throw e;}
 }};

@@ -65,8 +65,8 @@ function bestAlert(views,now){
       Number(/warning/i.test(b.event))-Number(/warning/i.test(a.event))||
       Number(/watch/i.test(b.event))-Number(/watch/i.test(a.event)))[0]||null;
 }
-function present(views,now=Date.now(),tactical=false){
-  const result={location:views?.location||"missing",weather:"missing",alertStatus:"unavailable",alert:null,rain:null,solar:null,hl:null,main:null,refreshAt:now+5*MIN};
+function present(views,now=Date.now(),tactical=false,scheduled=now+5*MIN){
+  const result={location:views?.location||"missing",weather:"missing",alertStatus:"unavailable",alert:null,rain:null,solar:null,hl:null,main:null,refreshAt:scheduled};
   if(!["fresh","saved"].includes(result.location))return result;
   result.alertStatus=views.alerts?.status==="fresh"&&Array.isArray(views.alerts.value)?"available":"unavailable";
   const alert=bestAlert(views,now);

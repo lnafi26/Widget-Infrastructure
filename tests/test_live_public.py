@@ -33,3 +33,24 @@ class PublicTests(unittest.TestCase):
             publish(d,Client(),NOW);p=Path(d)/"public.json";a=json.loads(p.read_text())
             publish(d,Client(epoch="26359.40000000"),NOW+2*H);b=json.loads(p.read_text())
             self.assertEqual(b["datasets"]["iss"],a["datasets"]["iss"])
+    def test_five_minute_ticks_publish_small_projection_without_provider_refetch(self):
+        with tempfile.TemporaryDirectory() as d:
+            publish(d,Client(),NOW)
+            c=Client();publish(d,c,NOW+5*60000)
+            self.assertEqual(c.calls,[])
+            compact=json.loads((Path(d)/"health.json").read_text())
+            full=json.loads((Path(d)/"public.json").read_text())
+            self.assertEqual(compact["publishedAt"],full["publishedAt"])
+            self.assertEqual(compact["health"],full["health"])
+            self.assertEqual(compact["datasets"]["iss"],full["datasets"]["iss"])
+            self.assertNotIn("jpeg",compact["datasets"]["lunar"]["value"])
+            self.assertEqual(compact["datasets"]["stations"]["value"],{})
+            self.assertLess((Path(d)/"health.json").stat().st_size,8192)
+
+    def test_failed_hourly_moon_retries_after_ten_minutes(self):
+        with tempfile.TemporaryDirectory() as d:
+            publish(d,Client(),NOW)
+            publish(d,Client(True),NOW+H)
+            early=Client();publish(d,early,NOW+H+5*60000);self.assertEqual(early.calls,[])
+            later=Client();publish(d,later,NOW+H+10*60000);self.assertEqual(len(later.calls),1)
+            self.assertEqual(json.loads((Path(d)/"public.json").read_text())["datasets"]["lunar"]["value"]["frameAt"],NOW+H)

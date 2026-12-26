@@ -29,3 +29,13 @@ test("shared compact projection excludes station list and lunar JPEG",async()=>{
  assert.equal(x.stations.sourceAt,now);assert.equal(x.stations.value,undefined);
  assert.ok(JSON.stringify(x).length<3000);
 });
+test("compact network feed caches once per five minutes and preserves last good on regression",async()=>{
+ const map=new Map(),store={read:(k,i)=>map.get(k+":"+i),write:(k,i,v)=>map.set(k+":"+i,v)};
+ let at=now,requests=0,publication=now;
+ const clock=()=>at,hub=core.makeHub(store,clock);
+ const get=async url=>{assert.equal(url,source.HEALTH_URL);requests++;return {schema:1,publishedAt:publication,datasets:{iss:{fetchedAt:publication,value},lunar:{fetchedAt:publication,value:{frameAt:now}},stations:{fetchedAt:publication,value:{}}},health:{}};};
+ const a=await source.syncCompact(core,hub,geo,clock,get);assert.equal(a.status,"fresh");assert.equal(a.iss.value.l1,l1);assert.equal(a.stations.sourceAt,now);
+ at+=240000;await source.syncCompact(core,hub,geo,clock,get);assert.equal(requests,1);
+ at+=60000;publication=at;const b=await source.syncCompact(core,hub,geo,clock,get);assert.equal(requests,2);assert.equal(b.publishedAt,publication);
+ at+=300000;publication=now;const c=await source.syncCompact(core,hub,geo,clock,get);assert.equal(c.execution,"failure");assert.equal(c.publishedAt,b.publishedAt);
+});

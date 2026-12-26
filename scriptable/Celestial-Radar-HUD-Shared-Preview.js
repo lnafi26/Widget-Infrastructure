@@ -9,7 +9,7 @@ const fm=FileManager.local(),dir=fm.documentsDirectory();
 const SMALL=config.runsInWidget?config.widgetFamily==="small":args.widgetParameter!=="medium";
 const STYLE={nightMagnitude:2.5,twilightMagnitude:1.0,maxNightStars:65,maxTwilightStars:18,maxConstellationLabels:2,radarOpacity:0.94,smallRadarWidth:116,smallRadarHeight:100};
 const w=new ListWidget();w.backgroundStyle="transparent";w.setPadding(8,8,8,8);w.spacing=0;
-w.refreshAfterDate=new Date(now+15*MIN);
+w.refreshAfterDate=new Date((typeof args!=="undefined"&&args.refreshAt)||now+5*MIN);
 // Reviewed module must be installed manually; never download or evaluate code.
 async function library(){
   const a=importModule("astronomy-engine-2.1.19-reviewed");

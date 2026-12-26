@@ -1,5 +1,7 @@
 // Shared private-device data module. No network, iCloud or global location access here.
 const VERSION=1, MIN=60000;
+const REFRESH_INTERVAL=5*MIN;
+function nextRefreshAt(now=Date.now()){return Math.ceil((now+30000)/REFRESH_INTERVAL)*REFRESH_INTERVAL;}
 const finite=Number.isFinite;
 function locationKey(p) {
   if(!p||!finite(p.lat)||!finite(p.lon)||Math.abs(p.lat)>90||Math.abs(p.lon)>180) throw Error("invalid location");
@@ -132,9 +134,9 @@ function nextSolar(value,now){
   return events.sort((a,b)=>a.time-b.time).find(e=>e.time*1000>now)||null;
 }
 const policies={
-  location:{interval:10*MIN,retryInterval:2*MIN,maxSourceAge:30*MIN,maxCacheAge:30*MIN,validate:locationValid},
-  weather:{interval:5*MIN,maxSourceAge:45*MIN,maxCacheAge:30*MIN,validate:validWeather},
-  alerts:{interval:5*MIN,maxSourceAge:15*MIN,maxCacheAge:15*MIN,validate:validAlerts}
+  location:{interval:REFRESH_INTERVAL,retryInterval:2*MIN,maxSourceAge:30*MIN,maxCacheAge:30*MIN,validate:locationValid},
+  weather:{interval:REFRESH_INTERVAL,maxSourceAge:45*MIN,maxCacheAge:30*MIN,validate:validWeather},
+  alerts:{interval:REFRESH_INTERVAL,maxSourceAge:15*MIN,maxCacheAge:15*MIN,validate:validAlerts}
 };
 function weatherURL(p){
   const {lat,lon}=normalizeLocation(p);
@@ -143,4 +145,4 @@ function weatherURL(p){
     "&minutely_15=precipitation&forecast_days=2&temperature_unit=fahrenheit&precipitation_unit=mm&timezone=auto&timeformat=unixtime";
 }
 function alertsURL(p){const {lat,lon}=normalizeLocation(p);return "https://api.weather.gov/alerts/active?point="+lat+","+lon;}
-module.exports={makeHub,usableObserver,policies,normalizeLocation,locationKey,weatherKey,alertsKey,normalizeWeather,normalizeAlerts,activeAlerts,nextSolar,weatherURL,alertsURL};
+module.exports={REFRESH_INTERVAL,nextRefreshAt,makeHub,usableObserver,policies,normalizeLocation,locationKey,weatherKey,alertsKey,normalizeWeather,normalizeAlerts,activeAlerts,nextSolar,weatherURL,alertsURL};

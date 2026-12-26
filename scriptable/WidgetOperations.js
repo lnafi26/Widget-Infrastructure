@@ -186,7 +186,7 @@ async function collect(core,hub,geo,source,lunar,fm,options={}){
   // actually trigger the alternate endpoint instead of poisoning the shared cache.
   const retrieve=()=>source.retrieveWithFallback(geo,now,(url,headers)=>get(url,headers,url===source.URL?(options.manual&&!options.interactive?7:2):(options.manual&&!options.interactive?10:3)),options.decodeText);
   const publicJob=(async()=>{
-    if(options.background)return source.readCompact(hub);
+    if(options.background)return source.syncCompact(core,hub,geo,now,(url,headers)=>get(url,headers,2));
     const initial=await source.sync(core,hub,geo,now(),retrieve,options.interactive===true);
     // An existing failed shared-cache attempt may have been made by a different
     // widget. Explicit in-app recovery may retry after the existing 60s minimum,

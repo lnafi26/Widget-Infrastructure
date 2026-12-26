@@ -8,7 +8,7 @@ try{
   const {readViews}=importModule("WidgetDataReader");
   const {present}=importModule("WeatherHUDPresenter");
   const hub=core.makeHub(createStore(FileManager.local()));
-  model=present(readViews(core,hub));
+  model=present(readViews(core,hub),Date.now(),false,typeof args!=="undefined"?args.refreshAt:undefined);
 }catch(_){model={location:"missing",weather:"missing",alertStatus:"unavailable",refreshAt:Date.now()+300000};}
 function graph(values) {
   const ctx = new DrawContext();
@@ -29,7 +29,7 @@ function render(){
   w.setPadding(0,0,0,0);
   w.spacing=1;
   w.addAccessoryWidgetBackground=false;
-  w.refreshAfterDate=new Date(model.refreshAt);
+  w.refreshAfterDate=new Date(Math.min((typeof args!=="undefined"&&args.refreshAt)||model.refreshAt,model.refreshAt));
   function line(s,size=12,bold=false,stack=w){
     const t=stack.addText(s);t.font=bold?Font.semiboldSystemFont(size):Font.systemFont(size);
     t.lineLimit=1;t.minimumScaleFactor=0.65;return t;
@@ -64,7 +64,7 @@ function render(){
 }
 let widget;
 try{widget=render();}
-catch(_){widget=new ListWidget();widget.addText("Weather HUD · refresh");widget.refreshAfterDate=new Date(Date.now()+300000);}
+catch(_){widget=new ListWidget();widget.addText("Weather HUD · refresh");widget.refreshAfterDate=new Date((typeof args!=="undefined"&&args.refreshAt)||Date.now()+300000);}
 Script.setWidget(widget);
 if(!inWidget)await widget.presentAccessoryRectangular();
 Script.complete();

@@ -17,7 +17,7 @@ ENTRIES = {
     "github-operations": ("GitHub-Operations-HUD", "widget"),
     "refresh": ("WidgetDataRefresh-Preview", "refresh"),
 }
-VERSION = "preview-19"
+VERSION = "preview-20"
 VENDOR_NAMES = ("astronomy-engine-2.1.19-reviewed", "satellite-5.0.0-reviewed")
 OUTPUT = ROOT / "release" / "preview"
 def source(name):
@@ -91,7 +91,7 @@ const entries = Object.create(null);
     catch(e) { console.log("Shared refresh unavailable: " + String(e)); }
   }
   mark("rendering");
-  try{return await entries[name](load,{...runtimeArgs,face,releaseVersion:RELEASE_VERSION,mark});}
+  try{return await entries[name](load,{...runtimeArgs,face,releaseVersion:RELEASE_VERSION,mark,refreshAt:load("WidgetDataCore").nextRefreshAt(Date.now())});}
   catch(e){mark("render exception");throw e;}
 }};
 """)

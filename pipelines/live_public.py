@@ -70,7 +70,7 @@ def publish(root,client=None,now=None):
         if previous: datasets[key]=previous
         # Retry station failures hourly, successful catalogs weekly.
         if key=="stations" and not previous: interval=H
-        skip=stamp(last,now) and (last//H==frame//H if key=="lunar" else now-last<interval)
+        skip=stamp(last,now) and ((last//H==frame//H and (bool(previous and previous["value"]["frameAt"]==frame) or now-last<10*60000)) if key=="lunar" else now-last<interval)
         status="cooldown" if skip else "success"
         if not skip:
             next_attempt[key]=now
@@ -90,6 +90,14 @@ def publish(root,client=None,now=None):
     body=json.dumps(doc,ensure_ascii=False,separators=(",",":"),sort_keys=True).encode()+b"\n"
     if len(body)>LIMIT: raise ValueError("snapshot size")
     tmp=root/".public.tmp";tmp.write_bytes(body);os.replace(tmp,path)
+    # Lightweight public projection for Operations/ISS; never duplicate JPEG or catalog.
+    compact={"schema":1,"publishedAt":now,"health":health,"datasets":{}}
+    for key,r in datasets.items():
+        v=r["value"]
+        compact["datasets"][key]={"fetchedAt":r["fetchedAt"],"value":v if key=="iss" else ({"frameAt":v["frameAt"]} if key=="lunar" else {})}
+    compact_body=json.dumps(compact,separators=(",",":"),sort_keys=True).encode()+b"\n"
+    if len(compact_body)>8192: raise ValueError("compact snapshot size")
+    tmp=root/".health.tmp";tmp.write_bytes(compact_body);os.replace(tmp,root/"health.json")
     return health
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--output",required=True,type=Path)

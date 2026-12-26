@@ -42,18 +42,19 @@ async function run(name,options={}){
   if(options.lightISS&&name==="iss-tracker"){
     // Never read the large repository document before an ISS redraw.
     // Shared snapshot producers publish the compact orbit projection.
-    const now=clock(),prior=hub.read(geo.keys.iss,geo.policies.iss),shared=source.readCompact(hub);
+    const now=clock(),prior=hub.read(geo.keys.iss,geo.policies.iss);
     options.mark?.("iss location/orbit");
     const locationWork=hub.refresh("observer.v1",core.policies.location,async()=>({value:await gps(),sourceAt:clock()}));
     const orbitWork=(async()=>{
-      if(prior.status==="fresh"&&now-prior.fetchedAt<geo.policies.iss.interval)return prior;
+      const shared=await source.syncCompact(core,hub,geo,clock,(url,headers)=>getJSON(url,headers,false,8192));
+      if(prior.status==="fresh"&&now-prior.fetchedAt<geo.policies.iss.interval&&(!shared.iss||shared.iss.sourceAt<=prior.sourceAt))return prior;
       const candidate=shared.iss;
       // Re-validate the compact TLE and preserve a newer local orbit.
       if(candidate&&shared.status==="fresh"&&now-(shared.issCheckedAt||0)<3*H){
         try{
           const normalized=geo.normalizeISS(candidate.value.l1+"\n"+candidate.value.l2,now);
           if(!prior.value||normalized.sourceAt>=prior.sourceAt)
-            return hub.refresh(geo.keys.iss,geo.policies.iss,async()=>normalized);
+            return hub.refresh(geo.keys.iss,{...geo.policies.iss,interval:0},async()=>normalized);
         }catch(_){}
       }
       if(prior.status==="fresh"&&now-prior.fetchedAt<2*H)return prior;
@@ -71,7 +72,7 @@ async function run(name,options={}){
   const now=clock();
   if(moon&&!all&&!manual){const image=(options.lunarCache||lunar.createCache(fm)).readDisplay(now);if(image?.status==="fresh")return {lunar:"fresh / cache"};}
   const compact=tide&&!manual&&!all?geo.readTideView(core,hub,now-D,now+2*D,now):null;
-  if(compact&&now-compact.sourceAt<D&&now-compact.observedAt<30*MIN){
+  if(compact&&now-compact.sourceAt<D&&now-compact.observedAt<core.REFRESH_INTERVAL){
     return {tides:"fresh / compact cache",location:"fresh / cache"};
   }
   const manualPolicy=p=>manual?{...p,force:true,recover:true}:p;

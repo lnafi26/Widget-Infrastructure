@@ -52,6 +52,35 @@ const compactKey="public.repository.health.v1";
 const compactPolicy={interval:0,maxCacheAge:2*H,maxSourceAge:2*H,validate:v=>!!v&&Number.isSafeInteger(v.publishedAt)&&
   (!v.iss||typeof v.iss.value?.l1==="string"&&typeof v.iss.value?.l2==="string"&&Number.isFinite(v.iss.sourceAt))&&
   (!v.lunar||Number.isSafeInteger(v.lunar.frameAt))&&(!v.stations||Number.isSafeInteger(v.stations.sourceAt))};
+const HEALTH_URL="https://raw.githubusercontent.com/lnafi26/Widget-Infrastructure/data/live/health.json";
+function parseCompact(doc,now,geo){
+  if(!doc||doc.schema!==1||!stamp(doc.publishedAt,now)||!doc.datasets||typeof doc.datasets!=="object")throw Error("Invalid public snapshot");
+  const result={publishedAt:doc.publishedAt,health:{},iss:null,issCheckedAt:null,lunar:null,stations:null};
+  const record=k=>{const r=doc.datasets[k];return r&&stamp(r.fetchedAt,doc.publishedAt)&&r.value?r:null;};
+  for(const key of ["iss","stations","lunar"]){
+    const h=doc.health?.[key];
+    if(h&&typeof h==="object")result.health[key]={sourceAt:stamp(h.sourceAt,doc.publishedAt)?h.sourceAt:null,
+      execution:typeof h.execution==="string"&&/^[a-zA-Z0-9_-]{1,40}$/.test(h.execution)?h.execution:"unknown"};
+  }
+  const i=record("iss");
+  if(i)try{
+    const x=geo.normalizeISS(i.value.l1+"\n"+i.value.l2,now);
+    if(Math.abs(x.sourceAt-i.value.epoch)<=1&&x.sourceAt<=i.fetchedAt&&now-i.fetchedAt<=48*H){result.iss=x;result.issCheckedAt=i.fetchedAt;}
+  }catch(_){}
+  const l=record("lunar"),st=record("stations");
+  if(l&&stamp(l.value.frameAt,l.fetchedAt)&&l.value.frameAt%H===0)result.lunar={frameAt:l.value.frameAt};
+  if(st)result.stations={sourceAt:st.fetchedAt};
+  return result;
+}
+async function syncCompact(core,hub,geo,clock,get){
+  const r=await hub.refresh(compactKey,{...compactPolicy,interval:core.REFRESH_INTERVAL,retryInterval:core.REFRESH_INTERVAL},async()=>{
+    const raw=await get(HEALTH_URL,{"Cache-Control":"no-cache"});
+    if(JSON.stringify(raw).length>8192)throw Error("response too large");
+    const value=parseCompact(raw,clock(),geo);
+    return {value,sourceAt:value.publishedAt};
+  });
+  return {...r.value,status:r.status,execution:r.execution,reason:r.reason};
+}
 function readCompact(hub){
   const r=hub.read(compactKey,compactPolicy);
   return {...r.value,status:r.status,execution:r.execution};
@@ -67,7 +96,7 @@ async function publishCompact(hub,parsed,geo,now){
   await hub.refresh(compactKey,compactPolicy,async()=>({value,sourceAt:value.publishedAt}));
 }
 async function sync(core,hub,geo,now=Date.now(),get=retrieve,force=false){
-  const policy={interval:force?0:15*60000,force,recover:force,retryInterval:5*60000,maxCacheAge:2*H,maxSourceAge:2*H,
+  const policy={interval:force?0:core.REFRESH_INTERVAL,force,recover:force,retryInterval:5*60000,maxCacheAge:2*H,maxSourceAge:2*H,
     validate:d=>{try{parse(d,Date.now(),geo);return true;}catch(_){return false;}}};
   const snap=await hub.refresh("public.repository.v1",policy,async()=>{
     const d=await get();parse(d,Date.now(),geo);return {sourceAt:d.publishedAt,value:d};
@@ -88,4 +117,4 @@ async function lunarSync(cache,record,now,decode=s=>Image.fromData(Data.fromBase
     return record.frameAt===Math.floor(now/H)*H?status:"stale / repository";
   }catch(e){console.log("Repository lunar image: "+String(e));return "unavailable / cached if valid";}
 }
-module.exports={readCompact,publishCompact,parse,sync,lunarSync,retrieveWithFallback,URL,API};
+module.exports={HEALTH_URL,parseCompact,syncCompact,readCompact,publishCompact,parse,sync,lunarSync,retrieveWithFallback,URL,API};
