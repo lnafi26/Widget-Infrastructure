@@ -6,7 +6,7 @@ Centralized data infrastructure, automated pipelines, and Scriptable widgets for
 Lunar Cycle, ISS Tracker, Celestial Radar, Tide Graph, S.H.I.E.L.D. Personnel and GitHub Operations HUDs.
 
 ## Architecture
-GitHub Actions retrieves and validates public datasets; the data branch publishes last-known-good snapshots. Widgets retain local computation, GPS, caches and direct-source fallbacks. No scheduled workflows are enabled during initialization.
+Preview 21 is local-first: Scriptable retrieves source data directly and shares validated on-device caches. GitHub hosts reviewed, pinned widget code, tests and optional diagnostics. The old public-data publisher is manual-only and is not a widget dependency.
 
 ## Branches
 - main: development and integration
@@ -29,4 +29,4 @@ Never publish credentials, personal locations, device details or private prefere
 See [architecture](docs/ARCHITECTURE.md), [source retrieval issues and mitigation register](docs/SOURCE-RETRIEVAL-ISSUES.md), and [validation status](docs/VALIDATION.md). Existing widgets remain unchanged.
 
 ## Repository-driven widget preview
-The first opt-in release bundle supports Dynamic Weather, Tactical Weather, Tide Graph and the shared refresh coordinator. See [the one-time launcher setup and update/rollback guide](docs/REPO-WIDGET-PILOT.md). MTA is not in scope. Existing installed widgets, production and data are not changed.
+The opt-in release bundle supports weather, tide, lunar, celestial, ISS and operations HUDs with the shared on-device refresh coordinator. See [the one-time launcher setup and update/rollback guide](docs/REPO-WIDGET-PILOT.md). MTA is not in scope. Updating a pinned preview remains explicit; historical data is retained.

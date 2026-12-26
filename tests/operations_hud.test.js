@@ -6,7 +6,7 @@ function memory(){
 }
 function run(w,now,state="success"){return {id:123,updated_at:new Date(now-MIN).toISOString(),head_branch:w.branch||"main",path:".github/workflows/"+w.id,status:state==="running"?"in_progress":"completed",conclusion:state==="running"?null:state};}
 test("workflow states distinguish branch, queued, failure, stale cached success and overdue schedule",()=>{
- const now=Date.now(),w=ops.WORKFLOWS[0],mk=(state,at=now)=>({value:ops.normalizeRuns({workflow_runs:[run(w,at,state)]},w,now),fetchedAt:now,execution:"success"});
+ const now=Date.now(),w={...ops.WORKFLOWS[0],branch:"production",maxAge:2*H},mk=(state,at=now)=>({value:ops.normalizeRuns({workflow_runs:[run(w,at,state)]},w,now),fetchedAt:now,execution:"success"});
  assert.equal(ops.workflowView(w,mk("success"),now).status,"PASS");
  assert.equal(ops.workflowView(w,mk("running"),now).status,"RUNNING");
  assert.equal(ops.workflowView(w,mk("timed_out"),now).status,"FAIL");
@@ -25,7 +25,7 @@ test("public data health recomputes age and treats scheduled cooldown as normal"
  assert.equal(ops.publicViews({...doc,execution:"failure"},now)[0].status,"CACHED");
  assert.ok(ops.publicViews(null,now).every(x=>x.tone==="gray"));
 });
-test("operations shares repository cache, uses one five-minute API check, and respects rate limits",async()=>{
+test("operations shares workflow cache, never reads repository data feed, uses one five-minute API check, and respects rate limits",async()=>{
  const f=memory(),store=createStore(f);let now=Date.now(),calls=[],throttle=false;
  const clock=()=>now,hub=core.makeHub(store,clock);
  const lunar={createCache:()=>({readDisplay:()=>null})};
@@ -37,13 +37,13 @@ test("operations shares repository cache, uses one five-minute API check, and re
    return {workflow_runs:ops.WORKFLOWS.map(w=>run(w,now))};
  };
  const a=await ops.collect(core,hub,geo,source,lunar,f,{clock,getJSON:get});
- assert.equal(calls.length,2);assert.ok(a.workflows.every(w=>w.status==="PASS"));assert.equal(a.publicRows[2].status,"MISSING");
+ assert.equal(calls.length,1);assert.ok(a.workflows.every(w=>w.status==="PASS"));assert.equal(a.localSources[2].status,"NO DATA");
  calls=[];
  await ops.collect(core,core.makeHub(store,clock),geo,source,lunar,f,{clock,getJSON:get});
  assert.equal(calls.length,0);
  now+=6*MIN;throttle=true;
  const b=await ops.collect(core,core.makeHub(store,clock),geo,source,lunar,f,{clock,getJSON:get});
- assert.deepEqual(calls,[ops.RUNS,source.URL]);assert.ok(b.workflows.every(w=>w.status==="CACHED"&&w.reason==="HTTP 429"));
+ assert.deepEqual(calls,[ops.RUNS]);assert.ok(b.workflows.every(w=>w.status==="CACHED"&&w.reason==="HTTP 429"));
  calls=[];now+=6*MIN;
  await ops.collect(core,core.makeHub(store,clock),geo,source,lunar,f,{clock,getJSON:get,manual:true});
  assert.ok(!calls.includes(ops.RUNS));
@@ -55,7 +55,7 @@ test("older per-workflow throttling is not bypassed during upgrade",async()=>{
  const result=await ops.collect(core,core.makeHub(store,()=>now),geo,source,{createCache:()=>({readDisplay:()=>null})},f,{
   clock:()=>now,getJSON:async url=>{calls.push(url);assert.equal(url,source.URL);return {schema:1,publishedAt:now,datasets:{}};}
  });
- assert.deepEqual(calls,[source.URL]);assert.ok(result.workflows.every(w=>w.reason==="HTTP 403"));
+ assert.deepEqual(calls,[]);assert.ok(result.workflows.every(w=>w.reason==="HTTP 403"));
 });
 test("actual bundle renders medium operations HUD without user location or provider requests",async()=>{
  const paths=[],labels=[],stacks=[],dates=[],fm=memory(),now=Date.now();
@@ -80,24 +80,24 @@ test("actual bundle renders medium operations HUD without user location or provi
   Color:class{},Size:class{},Font:{systemFont:()=>({}),semiboldSystemFont:()=>({})},Script:{setWidget:()=>rendered=true,complete(){}}};
  vm.runInNewContext(fs.readFileSync(require("node:path").join(__dirname,"../release/preview/widget-bundle.js"),"utf8"),ctx);
  await ctx.module.exports.run("github-operations",{});
- assert.ok(rendered);assert.ok(labels.includes("GITHUB OPERATIONS"));assert.ok(labels.includes("preview-20"));assert.ok(labels.includes("MISSING"));assert.deepEqual(paths,[ops.RUNS]);assert.deepEqual(dates,[]);assert.ok(labels.some(x=>x.startsWith("Drawn ")));
+ assert.ok(rendered);assert.ok(labels.includes("GITHUB OPERATIONS"));assert.ok(labels.includes("preview-21"));assert.ok(labels.includes("NO DATA"));assert.deepEqual(paths,[ops.RUNS]);assert.deepEqual(dates,[]);assert.ok(labels.some(x=>x.startsWith("Drawn ")));
 });
-test("public feed recovery works automatically through API when raw host fails",async()=>{
- const f=memory(),now=Date.now(),calls=[];
- const clock=()=>now,hub=core.makeHub(createStore(f),clock);
- const doc={schema:1,publishedAt:now,datasets:{},health:{stations:{sourceAt:null,execution:"cooldown"}}};
- const lunar={createCache:()=>({readDisplay:()=>null})};
- const get=async url=>{
-   calls.push(url);
-   if(url===source.URL)throw Error("HTTP 404");
-   if(url===source.API)return {encoding:"base64",content:Buffer.from(JSON.stringify(doc)).toString("base64")};
-   assert.equal(url,ops.RUNS);
-   return {workflow_runs:ops.WORKFLOWS.map(w=>run(w,now))};
- };
- const result=await ops.collect(core,hub,geo,source,lunar,f,{clock,getJSON:get,decodeText:s=>Buffer.from(s,"base64").toString("utf8")});
- assert.ok(calls.includes(source.API));assert.equal(result.repositoryState,"fresh");
- assert.equal(result.publicRows[2].status,"MISSING");
- assert.ok(!result.publicRows.some(x=>x.status==="FEED OFFLINE"));
+test("local source health uses current lunar frame and orbital epoch independent of GitHub",async()=>{
+ const f=memory(),now=Date.now(),clock=()=>now,hub=core.makeHub(createStore(f),clock);
+ const date=new Date(now-8*H),day=(date-Date.UTC(date.getUTCFullYear(),0,1))/86400000+1;
+ const check=s=>{s=s.padEnd(68," ").slice(0,68);return s+[...s].reduce((a,x)=>a+(/\d/.test(x)?Number(x):x==="-"?1:0),0)%10;};
+ const l1=check("1 25544U 98067A   "+String(date.getUTCFullYear()%100).padStart(2,"0")+day.toFixed(8).padStart(12,"0")+"  .00000000  00000-0  00000-0 0  999");
+ const l2=check("2 25544  51.0000  10.0000 0001000  10.0000  10.0000 15.0000000000000");
+ await hub.refresh(geo.keys.iss,geo.policies.iss,async()=>geo.normalizeISS(l1+"\n"+l2,now));
+ await hub.refresh(geo.keys.stationsRecovery,geo.policies.stations,async()=>geo.normalizeStations({stations:[{id:"123",name:"Station",lat:10,lng:20}]},now));
+ const lunar={createCache:()=>({displayMetadata:()=>({status:"fresh",at:Math.floor(now/H)*H})})};
+ const calls=[];
+ const result=await ops.collect(core,hub,geo,null,lunar,f,{clock,getJSON:async url=>{calls.push(url);throw Error("HTTP 503");}});
+ assert.deepEqual(calls,[ops.RUNS]);
+ assert.deepEqual(result.localSources.map(x=>x.status),["FRESH","USABLE","FRESH"]);
+ assert.equal(result.localSources[1].checkedAt,now);
+ assert.ok(now-result.localSources[1].sourceAt>7*H);
+ assert.deepEqual(ops.WORKFLOWS.map(x=>x.id),["ci.yml","diagnostics.yml"]);
 });
 test("unreadable repository is distinguished from genuine missing source records",()=>{
  assert.ok(ops.publicViews({status:"missing",execution:"failure",reason:"HTTP 404"},Date.now()).every(x=>x.status==="FEED OFFLINE"));

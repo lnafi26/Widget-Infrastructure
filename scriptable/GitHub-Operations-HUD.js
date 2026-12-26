@@ -1,13 +1,13 @@
 // Original GitHub Operations HUD — compact first-party status view.
 const core=importModule("WidgetDataCore"),geo=importModule("WidgetGeoData");
-const source=importModule("WidgetPublicData"),lunar=importModule("WidgetLunarImages");
+const lunar=importModule("WidgetLunarImages");
 const ops=importModule("WidgetOperations"),{createStore}=importModule("WidgetDataLocalStore");
 const fm=FileManager.local(),hub=core.makeHub(createStore(fm)),now=Date.now();
 const palette={green:"3FB950",amber:"D29922",red:"F85149",gray:"8B949E",white:"E6EDF3",muted:"8B949E"};
 let d;
 args.mark?.("operations collecting");
-try{d=await ops.collect(core,hub,geo,source,lunar,fm,{manual:!config.runsInWidget,background:config.runsInWidget});}
-catch(_){d={summary:{label:"NO HEALTH DATA",tone:"gray"},workflows:[],publicRows:[],local:[],repositoryState:"missing"};}
+try{d=await ops.collect(core,hub,geo,null,lunar,fm,{manual:!config.runsInWidget,background:config.runsInWidget});}
+catch(_){d={summary:{label:"NO HEALTH DATA",tone:"gray"},workflows:[],localSources:[],local:[],checkedAt:null};}
 args.mark?.("operations layout");
 const w=new ListWidget();
 w.backgroundColor=new Color("0D1117");w.setPadding(10,11,10,11);w.spacing=0;
@@ -42,11 +42,10 @@ if(face==="details"){
     grid.addSpacer(8);
     const right=grid.addStack();right.layoutVertically();
     text(right,"SOURCE AGE",9,"muted",true);
-    for(const x of d.publicRows){
+    for(const x of d.localSources){
       info(right,x.label,ops.age(x.sourceAt,now),x.tone);
     }
-    const reason=d.repositoryReason||d.repositoryState;
-    text(right,"Feed · "+reason,9,d.repositoryState==="fresh"?"muted":"amber");
+    text(right,"On-device data",9,"muted");
   }
   w.addSpacer(3);
   const device=w.addStack();
@@ -58,8 +57,8 @@ w.addSpacer(3);text(w,d.summary.label,small?12:15,d.summary.tone,true);
 w.addSpacer(5);
 if(small){
   for(const x of d.workflows)row(w,x,true);
-  const n=d.publicRows.filter(x=>x.tone==="green").length;
-  text(w,"Public "+n+"/"+d.publicRows.length+" fresh",10,n===3?"green":"amber",true);
+  const n=d.localSources.filter(x=>x.tone==="green").length;
+  text(w,"Sources "+n+"/"+d.localSources.length+" fresh",10,n===3?"green":"amber",true);
 }else{
   const grid=w.addStack();grid.layoutHorizontally();
   const a=grid.addStack();a.layoutVertically();a.size=new Size(137,0);
@@ -67,8 +66,8 @@ if(small){
   for(const x of d.workflows)row(a,x,true);
   grid.addSpacer(9);
   const b=grid.addStack();b.layoutVertically();
-  text(b,"PUBLIC DATA",9,"muted",true);b.addSpacer(3);
-  for(const x of d.publicRows)row(b,x);
+  text(b,"LOCAL SOURCES",9,"muted",true);b.addSpacer(3);
+  for(const x of d.localSources)row(b,x);
 }
 w.addSpacer(3);
 const local=w.addStack();local.centerAlignContent();
@@ -82,7 +81,7 @@ if(small){
 }
 w.addSpacer();
 const footer=w.addStack();text(footer,args.releaseVersion||"Preview",9,"muted");footer.addSpacer();
-text(footer,d.publishedAt?"Feed "+ops.age(d.publishedAt,Date.now()):"Feed "+(d.repositoryReason||d.repositoryExecution||"unavailable"),9,d.repositoryState==="fresh"?"muted":"amber");
+text(footer,d.checkedAt?"Checked "+ops.age(d.checkedAt,Date.now()):"Check unavailable",9,d.checkedAt?"muted":"amber");
 if(small)text(w,"Drawn "+new Date(now).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}),8,"muted");
 
 Script.setWidget(w);
@@ -91,9 +90,9 @@ if(!config.runsInWidget){
   await w.presentMedium();
   // In-app report contains ages and branches but no location or tokens.
   const detail=new Alert();detail.title="Operations details";
-  const lines=["Widget drawn: "+new Date(now).toLocaleTimeString("en-US"),"Feed published: "+(d.publishedAt?new Date(d.publishedAt).toLocaleString("en-US"):"unavailable"),"",...d.workflows.map(x=>x.label+": "+x.status+" · "+x.branch+" · "+ops.age(x.runAt,Date.now())+" ago"+(x.reason?" · "+x.reason:""))];
-  lines.push("",...d.publicRows.map(x=>x.label+": "+x.status+" · "+ops.age(x.sourceAt,Date.now())+" · "+x.execution));
-  lines.push("",...d.local.map(x=>x.label+": "+x.status),"","Repository: "+d.repositoryState+" / "+(d.repositoryExecution||"unknown")+(d.repositoryReason?" / "+d.repositoryReason:""));
+  const lines=["Widget drawn: "+new Date(now).toLocaleTimeString("en-US"),"GitHub checked: "+(d.checkedAt?new Date(d.checkedAt).toLocaleString("en-US"):"unavailable"),"",...d.workflows.map(x=>x.label+": "+x.status+" · "+x.branch+" · "+ops.age(x.runAt,Date.now())+" ago"+(x.reason?" · "+x.reason:""))];
+  lines.push("",...d.localSources.map(x=>x.label+": "+x.status+" · "+ops.age(x.sourceAt,Date.now())+" · "+x.execution));
+  lines.push("",...d.local.map(x=>x.label+": "+x.status));
   detail.message=lines.join("\n");detail.addAction("OK");await detail.presentAlert();
 }
 Script.complete();

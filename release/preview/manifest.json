@@ -1,8 +1,8 @@
 {
   "bundle": {
-    "bytes": 339706,
+    "bytes": 335157,
     "path": "release/preview/widget-bundle.js",
-    "sha256": "211b4009ff11e7eb10423d6119e0f11da6cad9d46f16ee79195635583fa5243e"
+    "sha256": "de53870b486054d0f8caaaadcee90ec33cfa080a63acfaa86c96516fab8471d4"
   },
   "channel": "preview",
   "entries": {
@@ -15,5 +15,5 @@
     "tide": "widget"
   },
   "schema": 1,
-  "version": "preview-20"
+  "version": "preview-21"
 }

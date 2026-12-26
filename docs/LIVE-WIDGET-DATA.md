@@ -1,4 +1,15 @@
 # Live public data and device refresh
+
+## Preview 21 — local-first rollback (current)
+
+- The public JSON/health feed is no longer used during normal renders or Refresh all. GitHub distributes pinned, reviewed code; CI and diagnostics remain available. The public publisher is manual-only; historical data and source pipelines are retained for rollback.
+- All widget entries request the next aligned five-minute redraw. iOS owns scheduling; no GitHub workflow or Shortcut is needed, and the actual redraw interval is not guaranteed.
+- Shared device GPS, Open-Meteo forecast and NWS alerts have five-minute check targets. A saved location has an explicit freshness limit. Tide forecasts refresh daily or when coverage fails; the compact selected-station cache avoids large downloads. NOAA station catalog recovery/weekly maintenance is app-only.
+- NASA hourly frame is fetched directly only when the current frame is missing; preserve the previous valid image and frame timestamp during failures. ISS polls CelesTrak directly at most every two hours, retaining the last valid non-regressing TLE, and calculates current orbital position on each redraw. The Operations HUD shows FRESH or USABLE for valid local elements up to the 48-hour limit, not an obsolete publisher timestamp. Actual epoch age remains distinct from request age.
+- Operations checks GitHub workflow runs every five minutes when eligible and reads local source health without downloading NASA images or orbital data. CI and diagnostics are the active workflow rows; the optional publisher no longer counts as an overdue service.
+- Existing layouts and widget parameters retained. Device redraw and provider response still require handset validation.
+
+## Historical cloud-publication design (superseded by Preview 21)
 The hourly workflow is scheduled at minute 17 UTC on default branch production. It writes only data:live/public.json using the existing data branch. No location, weather alerts, personal station selections or secrets enter the public feed. The code release remains pinned and manually approved.
 - NASA lunar image: hourly (JPEG 730x730, base64 in snapshot; actually decoded on device). Last valid frame retained on failure.
 - CelesTrak ISS: no more than once every two hours in successful serialized publisher runs; persistent attempt time includes provider failure. Stale/invalid/receding TLEs are never shown as fresh.

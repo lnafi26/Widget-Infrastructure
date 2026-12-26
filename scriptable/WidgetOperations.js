@@ -2,10 +2,9 @@
 const MIN=60000,H=60*MIN,D=24*H;
 const REPO="lnafi26/Widget-Infrastructure";
 const API="https://api.github.com/repos/"+REPO+"/actions/workflows/",RUNS="https://api.github.com/repos/"+REPO+"/actions/runs?per_page=30";
-const batchKey="operations.workflow-list.v1";
+const batchKey="operations.workflow-list.v2";
 const WEB="https://github.com/"+REPO+"/actions";
 const WORKFLOWS=[
-  {id:"live-widgets.yml",label:"Live data",branch:"production",maxAge:2*H},
   {id:"ci.yml",label:"CI checks",branch:null,maxAge:null},
   {id:"diagnostics.yml",label:"Diagnostics",branch:null,maxAge:null}
 ];
@@ -102,6 +101,21 @@ function localViews(core,hub,geo,lunar,fm,now){
   views.push(["ISS",hub.read(geo.keys.iss,geo.policies.iss).status]);
   return views.map(([label,status])=>({label,status,tone:status==="fresh"?"green":["stale","saved"].includes(status)?"amber":"gray"}));
 }
+// Report the exact data that each local widget consumes, not the age of a
+// historical GitHub publication. An orbit's epoch is distinct from fetch time.
+function localSources(core,hub,geo,lunar,fm,now){
+  const cache=lunar.createCache(fm),image=cache.displayMetadata?cache.displayMetadata(now):cache.readDisplay(now);
+  const orbit=hub.read(geo.keys.iss,geo.policies.iss),a=hub.read(geo.keys.stations,geo.policies.stations),b=hub.read(geo.keys.stationsRecovery,geo.policies.stations);
+  const station=[a,b].filter(r=>r.value).sort((a,b)=>b.sourceAt-a.sourceAt)[0];
+  function view(label,r,key){
+    const attempt=hub.attemptInfo?.(key),at=r?.sourceAt||null;
+    let status=r?.status==="fresh"?"FRESH":r?.status==="stale"?"STALE":"NO DATA";
+    if(label==="ISS orbit"&&status==="FRESH"&&now-at>6*H)status="USABLE";
+    return {label,status,tone:["FRESH","USABLE"].includes(status)?"green":status==="NO DATA"?"gray":"amber",sourceAt:at,checkedAt:r?.fetchedAt||null,execution:attempt?.reason||"local cache"};
+  }
+  return [view("NASA Moon",image?{status:image.status,sourceAt:image.at}:null,"lunar.image.v3."+Math.floor(now/H)),
+    view("ISS orbit",orbit,geo.keys.iss),view("NOAA stations",station,station===b?geo.keys.stationsRecovery:geo.keys.stations)];
+}
 function summary(workflows,publicRows,local){
   const rows=[...workflows,...publicRows,...local];
   if(!rows.some(r=>r.tone!=="gray"))return {label:"NO HEALTH DATA",tone:"gray"};
@@ -149,7 +163,7 @@ async function collect(core,hub,geo,source,lunar,fm,options={}){
   // One five-minute repository-level request instead of three. Preserve
   // existing provider throttling across release upgrades.
   const batchPolicy={...runPolicy,validate:validBatch};
-  const oldThrottle=WORKFLOWS.map(w=>hub.attemptInfo?.("operations.workflow.v1."+w.id))
+  const oldThrottle=[hub.attemptInfo?.("operations.workflow-list.v1"),...WORKFLOWS.map(w=>hub.attemptInfo?.("operations.workflow.v1."+w.id))]
     .find(a=>a&&["HTTP 403","HTTP 429"].includes(a.reason)&&a.retryAt>now());
   const jobs=(async()=>{
     const batch=oldThrottle?{...hub.read(batchKey,batchPolicy),execution:"cooldown",reason:oldThrottle.reason}:
@@ -181,27 +195,11 @@ async function collect(core,hub,geo,source,lunar,fm,options={}){
     }));
     return rows;
   })();
-  // Recover the shared public snapshot through two documented public endpoints.
-  // Check schema inside the fetch attempt so an HTML/object/error response can
-  // actually trigger the alternate endpoint instead of poisoning the shared cache.
-  const retrieve=()=>source.retrieveWithFallback(geo,now,(url,headers)=>get(url,headers,url===source.URL?(options.manual&&!options.interactive?7:2):(options.manual&&!options.interactive?10:3)),options.decodeText);
-  const publicJob=(async()=>{
-    if(options.background)return source.syncCompact(core,hub,geo,now,(url,headers)=>get(url,headers,2));
-    const initial=await source.sync(core,hub,geo,now(),retrieve,options.interactive===true);
-    // An existing failed shared-cache attempt may have been made by a different
-    // widget. Explicit in-app recovery may retry after the existing 60s minimum,
-    // except during a known GitHub rate-limit or access restriction.
-    if(options.manual&&initial.status==="missing"&&initial.execution==="cooldown"&&
-       !["HTTP 429","HTTP 403"].includes(initial.reason)){
-      return source.sync(core,hub,geo,now(),retrieve,true);
-    }
-    return initial;
-  })();
-  const results=await Promise.allSettled([jobs,publicJob]);
-  const wf=results[0].status==="fulfilled"?results[0].value:WORKFLOWS.map(w=>workflowView(w,{},now()));
-  const doc=results[1].status==="fulfilled"?results[1].value:null;
-  const pub=publicViews(doc,now()),local=localViews(core,hub,geo,lunar,fm,now());
-  return {workflows:wf,publicRows:pub,local,summary:summary(wf,pub,local),publishedAt:doc?.publishedAt||null,
-    repositoryState:doc?.status||"missing",repositoryExecution:doc?.execution||"unknown",repositoryReason:doc?.reason||null};
+  let wf;
+  try{wf=await jobs;}catch(_){wf=WORKFLOWS.map(w=>workflowView(w,{},now()));}
+  const local=localViews(core,hub,geo,lunar,fm,now()),sources=localSources(core,hub,geo,lunar,fm,now());
+  const checkedAt=Math.max(0,...wf.map(w=>w.checkedAt||0))||null;
+  return {workflows:wf,localSources:sources,local,summary:summary(wf,sources,local),checkedAt};
+
 }
-module.exports={WORKFLOWS,REPO,WEB,RUNS,normalizeRuns,workflowView,publicViews,localViews,summary,age,collect};
+module.exports={WORKFLOWS,REPO,WEB,RUNS,normalizeRuns,workflowView,publicViews,localViews,localSources,summary,age,collect};

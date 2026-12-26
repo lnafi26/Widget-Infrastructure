@@ -23,7 +23,7 @@ test("different hub instances suppress concurrent fetches and persist retry afte
   assert.equal((await core.makeHub(a,clock).refresh("observer.v1",policy,async()=>{calls++;})).execution,"cooldown");
   assert.equal(calls,2);
 });
-test("auto refresh uses targeted requests, shared location and one repository snapshot",async()=>{
+test("auto refresh uses targeted requests, shared location and no repository snapshot",async()=>{
   const service=bundle(),f=fm(),now=Date.now(),calls=[];
   const opts={fm:f,clock:()=>now,gps:async()=>{calls.push("GPS");return {lat:40,lon:-74};},
     getJSON:async url=>{calls.push(url);if(url===pub.URL)return {schema:1,publishedAt:now,datasets:{}};throw Error("offline");},
@@ -33,11 +33,11 @@ test("auto refresh uses targeted requests, shared location and one repository sn
   await service.run("iss-tracker",opts);
   await service.run("lunar",opts);
   assert.equal(calls.filter(x=>x==="GPS").length,1);
-  assert.equal(calls.filter(x=>x===pub.URL).length,1);
+  assert.equal(calls.filter(x=>x===pub.URL).length,0);
   assert.equal(calls.filter(x=>x.startsWith("https://api.open-meteo.com")).length,1);
   assert.equal(calls.filter(x=>x.startsWith("https://api.weather.gov")).length,1);
   assert.equal(calls.filter(x=>x===geo.urls.iss).length,1);
-  assert.equal(calls.length,5);
+  assert.equal(calls.length,4);
 });
 test("public ISS accepts rounded real-world epoch and usable older elements",()=>{
   function check(s){s=s.padEnd(68," ").slice(0,68);return s+([...s].reduce((a,x)=>a+(/\d/.test(x)?Number(x):x==="-"?1:0),0)%10);}
@@ -47,7 +47,7 @@ test("public ISS accepts rounded real-world epoch and usable older elements",()=
   assert.equal(pub.parse(data,now,geo).iss.value.epoch,epoch);
   assert.equal(pub.parse(data,now+49*H,geo).iss,undefined);
 });
-test("missing repo station catalog recovers original local catalog and usable tides",async()=>{
+test("missing shared station catalog recovers original local catalog and usable tides",async()=>{
  const service=bundle(),f=fm(),now=Date.now(),calls=[];
  f.modificationDate=()=>new Date(now-MIN);
  const station={id:"123",name:"Test Station",lat:10,lng:20};
@@ -56,7 +56,7 @@ test("missing repo station catalog recovers original local catalog and usable ti
  const opts={fm:f,clock:()=>now,gps:async()=>({lat:10,lon:20}),getJSON:async url=>{calls.push(url);if(url===pub.URL)return {schema:1,publishedAt:now,datasets:{}};if(url.includes("product=predictions"))return raw;throw Error("unexpected");}};
  const result=await service.run("tide",opts);
  assert.match(result.stations,/fresh.*recovery/);assert.match(result.tides,/fresh/);
- assert.equal(calls.length,2);
+ assert.equal(calls.length,1);
  assert.equal(geo.readTide(core,core.makeHub(createStore(f),()=>now),now,now+H,f,now).station.id,"123");
 });
 test("manual tide recovery bypasses earlier missing-public cooldown using separate catalog key",async()=>{
@@ -68,13 +68,13 @@ test("manual tide recovery bypasses earlier missing-public cooldown using separa
   if(url===geo.urls.stations)return {stations:[{id:"123",name:"Station",lat:10,lng:20}]};
   return {predictions:Array.from({length:21},(_,i)=>({t:new Date(now-2*24*H+i*6*H).toISOString().slice(0,16).replace("T"," "),v:i%2?"1":"4",type:i%2?"L":"H"}))};
  }};
- const r=await service.run("tide",opts);assert.match(r.stations,/fresh.*recovery/);assert.match(r.tides,/fresh/);assert.equal(calls.length,3);
+ const r=await service.run("tide",opts);assert.match(r.stations,/fresh.*recovery/);assert.match(r.tides,/fresh/);assert.equal(calls.length,2);
 });
-test("stale repository lunar frame is replaced by current direct NASA frame, then reused",async()=>{
+test("direct NASA frame is fetched and then reused",async()=>{
  const service=bundle(),f=fm(),now=Date.now(),hour=Math.floor(now/H)*H;let current=null,fetches=0;
  const cache={readDisplay:()=>current&&{...current,status:current.at===hour?"fresh":"stale"},refresh:async(at,load)=>{await load("https://assets.science.nasa.gov/test");current={at:Math.floor(at/H)*H};return "fresh / network";}};
  const opts={fm:f,clock:()=>now,lunarCache:cache,decode:()=>({}),fetchMoon:async()=>{fetches++;return {};},getJSON:async()=>({schema:1,publishedAt:now,datasets:{lunar:{fetchedAt:now,value:{frameAt:hour-H,jpeg:"YWJj"}}}})};
- const result=await service.run("lunar",opts);assert.match(result.lunar,/NASA fallback/);assert.equal(current.at,hour);
+ const result=await service.run("lunar",opts);assert.match(result.lunar,/NASA/);assert.equal(current.at,hour);
  await service.run("lunar",opts);assert.equal(fetches,1);
 });
 test("manual refresh can recheck after successful attempt while failed cooldown remains enforced",async()=>{
@@ -99,14 +99,14 @@ test("app tide refresh publishes compact selected-station view; widget uses it w
  assert.equal(r.tides,"fresh / compact cache");assert.equal(calls.length,0);
  assert.equal(geo.readTide(core,core.makeHub(createStore(f),()=>now),now,now+H,f,now).station.id,"123");
 });
-test("explicit repository refresh tries authenticated-free GitHub API raw media recovery and reports errors",async()=>{
+test("explicit ISS refresh contacts only the orbital provider",async()=>{
  const service=bundle(),f=fm(),now=Date.now(),urls=[];
  const opts={fm:f,clock:()=>now,manual:true,gps:async()=>({lat:10,lon:20}),getJSON:async url=>{
   urls.push(url);if(url===pub.URL)throw Error("HTTP 404");
   if(url===pub.API)return {schema:1,publishedAt:now,datasets:{}};
   throw Error("unexpected");
  }};
- const r=await service.run("iss-tracker",opts);assert.deepEqual(urls,[pub.URL,pub.API,geo.urls.iss]);assert.match(r.repository,/fresh/);
+ const r=await service.run("iss-tracker",opts);assert.deepEqual(urls,[geo.urls.iss]);assert.match(r.iss,/failure/);assert.equal(r.repository,undefined);
 });
 test("lunar cooldown is scoped to the frame and retains the actual failure reason",async()=>{
  const service=bundle(),f=fm();let now=Date.now(),attempts=0;
@@ -153,10 +153,10 @@ test("ISS recovers from an unavailable publication with bounded direct provider 
  now+=20*MIN;await service.run("iss-tracker",opts);assert.equal(direct,1);
  assert.equal(core.makeHub(store,()=>now).read(geo.keys.iss,geo.policies.iss).status,"fresh");
 });
-test("normal widget refresh uses alternate public endpoint and manual retry does not bypass throttling",async()=>{
+test("normal widget refresh uses direct ISS and manual retry does not bypass throttling",async()=>{
  const service=bundle(),f=fm(),now=Date.now(),urls=[];
  const opts={fm:f,clock:()=>now,gps:async()=>({lat:10,lon:20}),getJSON:async url=>{urls.push(url);if(url===pub.URL)throw Error("HTTP 503");if(url===pub.API)return {schema:1,publishedAt:now,datasets:{}};throw Error("HTTP 429");}};
- const r=await service.run("iss-tracker",opts);assert.match(r.repository,/fresh/);assert.deepEqual(urls,[pub.URL,pub.API,geo.urls.iss]);
+ const r=await service.run("iss-tracker",opts);assert.match(r.iss,/failure/);await service.run("iss-tracker",{...opts,manual:true});assert.deepEqual(urls,[geo.urls.iss]);
 });
 
 test("newer local ISS elements do not regress or cause repeated false failures",async()=>{
@@ -170,8 +170,12 @@ test("newer local ISS elements do not regress or cause repeated false failures",
  const hub=core.makeHub(store,()=>now);await hub.refresh(geo.keys.iss,geo.policies.iss,async()=>newest);
  const r=await service.run("iss-tracker",{fm:f,clock:()=>now,manual:true,gps:async()=>({lat:10,lon:20}),
    getJSON:async url=>{calls.push(url);if(url===pub.URL)return {schema:1,publishedAt:now,datasets:{iss:{fetchedAt:now,value:older.value}}};throw Error("unexpected request");}});
- assert.equal(r.iss,"fresh / cache / newer local orbit");assert.deepEqual(calls,[pub.URL]);
+ assert.equal(r.iss,"fresh / cache");assert.deepEqual(calls,[]);
  assert.equal(hub.read(geo.keys.iss,geo.policies.iss).sourceAt,newest.sourceAt);
+ const later=now+3*H;
+ const rejected=await service.run("iss-tracker",{fm:f,clock:()=>later,gps:async()=>({lat:10,lon:20}),getJSON:async url=>{calls.push(url);return older.value.l1+"\n"+older.value.l2;}});
+ assert.match(rejected.iss,/fresh.*failure.*regressing source time/);
+ assert.deepEqual(calls,[geo.urls.iss]);assert.equal(core.makeHub(store,()=>later).read(geo.keys.iss,geo.policies.iss).sourceAt,newest.sourceAt);
 });
 
 test("manual recovery reclaims expired interrupted attempt without bypassing an active lease",()=>{
@@ -180,14 +184,14 @@ test("manual recovery reclaims expired interrupted attempt without bypassing an 
  assert.equal(store.claim("gps",now+1000,10*MIN,true,true),null);
  assert.ok(store.claim("gps",now+MIN,10*MIN,true,true));
 });
-test("light ISS widget uses compact repository orbit and never opens full snapshot or moon image",async()=>{
+test("light ISS widget uses local orbit and never opens full snapshot or moon image",async()=>{
  const service=bundle(),f=fm(),store=createStore(f),now=Date.now(),calls=[];
  const date=new Date(now-H),day=(date-Date.UTC(date.getUTCFullYear(),0,1))/86400000+1;
  const check=s=>{s=s.padEnd(68," ").slice(0,68);return s+[...s].reduce((a,x)=>a+(/\d/.test(x)?Number(x):x==="-"?1:0),0)%10;};
  const l1=check("1 25544U 98067A   "+String(date.getUTCFullYear()%100).padStart(2,"0")+day.toFixed(8).padStart(12,"0")+"  .00000000  00000-0  00000-0 0  999");
  const l2=check("2 25544  51.0000  10.0000 0001000  10.0000  10.0000 15.0000000000000");
  const hub=core.makeHub(store,()=>now);
- await pub.publishCompact(hub,{publishedAt:now,iss:geo.normalizeISS(l1+"\n"+l2,now),issCheckedAt:now},geo,now);
+ await hub.refresh(geo.keys.iss,geo.policies.iss,async()=>geo.normalizeISS(l1+"\n"+l2,now));
  const savedRead=f.readString;
  f.readString=p=>{assert.ok(!p.includes("public.repository.v1."),"must not load full public cache");return savedRead(p);};
  await service.run("iss-tracker",{fm:f,clock:()=>now,lightISS:true,gps:async()=>({lat:10,lon:20}),getJSON:async url=>{calls.push(url);throw Error("unexpected");}});

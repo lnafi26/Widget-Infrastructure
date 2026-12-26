@@ -17,7 +17,7 @@ ENTRIES = {
     "github-operations": ("GitHub-Operations-HUD", "widget"),
     "refresh": ("WidgetDataRefresh-Preview", "refresh"),
 }
-VERSION = "preview-20"
+VERSION = "preview-21"
 VENDOR_NAMES = ("astronomy-engine-2.1.19-reviewed", "satellite-5.0.0-reviewed")
 OUTPUT = ROOT / "release" / "preview"
 def source(name):
@@ -82,8 +82,8 @@ const entries = Object.create(null);
         // Hard outer deadline in addition to individual request timeouts.
         let timer;
         try{
-          const work=service.run(name,{manual:false,budget:1800,lightISS:true,mark});
-          if(typeof Timer!=="undefined")await Promise.race([work,new Promise(resolve=>{timer=Timer.schedule(2000,false,resolve);})]);
+          const work=service.run(name,{manual:false,budget:2600,mark});
+          if(typeof Timer!=="undefined")await Promise.race([work,new Promise(resolve=>{timer=Timer.schedule(2800,false,resolve);})]);
           else await work;
         }finally{if(timer)timer.invalidate();}
       }else await service.run(name,{manual:!config.runsInWidget,budget:config.runsInWidget?6000:28000});

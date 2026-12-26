@@ -44,7 +44,7 @@ test("recovery bundle always renders normal HUD even for stale native actions",a
   Color:class{},Size:class{},Font:{systemFont:()=>({}),semiboldSystemFont:()=>({})},Script:{setWidget:()=>draws++,complete:()=>completes++}};
  vm.runInNewContext(fs.readFileSync(require("node:path").join(__dirname,"../release/preview/widget-bundle.js"),"utf8"),ctx);
  await ctx.module.exports.run("github-operations",{widgetParameter:"github-operations"});
- assert.equal(draws,1);assert.equal(completes,1);assert.deepEqual(paths.sort(),[ops.RUNS,pub.HEALTH_URL].sort());
+ assert.equal(draws,1);assert.equal(completes,1);assert.deepEqual(paths.sort(),[ops.RUNS]);
  assert.ok(labels.includes("GITHUB OPERATIONS"));assert.deepEqual(actions,[]);
  nativeArgs.widgetAction=null;
  labels.length=0;
@@ -65,7 +65,7 @@ test("Operations submits a diagnostic widget even when native actions are presen
  Color:class{},Size:class{},Font:{systemFont:()=>({}),semiboldSystemFont:()=>({})},Script:{setWidget:()=>renders++,complete(){}}};
  vm.runInNewContext(fs.readFileSync(require("node:path").join(__dirname,"../release/preview/widget-bundle.js"),"utf8"),ctx);
  await ctx.module.exports.run("github-operations",{});
- assert.equal(renders,1);assert.ok(labels.includes("GITHUB OPERATIONS"));assert.ok(labels.includes("FEED OFFLINE"));
+ assert.equal(renders,1);assert.ok(labels.includes("GITHUB OPERATIONS"));assert.ok(labels.includes("NO DATA"));
  const run=JSON.parse(fm.readString("/doc/widget-run-github-operations.json"));
- assert.equal(run.phase,"submitted");assert.equal(run.version,"preview-20");
+ assert.equal(run.phase,"submitted");assert.equal(run.version,"preview-21");
 });

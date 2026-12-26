@@ -83,7 +83,7 @@ function normalizeTides(raw,station,now){
   return {sourceAt:now,value};
 }
 const policies={
-  iss:{interval:15*60000,maxSourceAge:48*H,maxCacheAge:48*H,validate:validISS},
+  iss:{interval:2*H,retryInterval:2*H,maxSourceAge:48*H,maxCacheAge:48*H,validate:validISS},
   stations:{interval:7*D,maxSourceAge:30*D,maxCacheAge:30*D,validate:validStations},
   tideView:{interval:0,maxSourceAge:7*D,maxCacheAge:7*D,validate:v=>!!v&&validTides(v.forecast)&&finite(v.observer?.lat)&&finite(v.observer?.lon)&&Math.abs(v.observer.lat)<=90&&Math.abs(v.observer.lon)<=180&&finite(v.observedAt)&&finite(v.forecastAt)},
   tides:{interval:D,maxSourceAge:7*D,maxCacheAge:7*D,validate:validTides}
