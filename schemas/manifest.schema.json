@@ -39,6 +39,10 @@
           "max_age_seconds": {
             "type": "integer",
             "minimum": 1
+          },
+          "source_epoch": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       }
