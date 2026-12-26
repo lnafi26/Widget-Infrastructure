@@ -3,6 +3,13 @@ on:
   schedule:
     - cron: '2-57/5 * * * *'
   workflow_dispatch:
+  push:
+    branches: [production]
+    paths:
+      - '.github/workflows/live-widgets.yml'
+      - 'pipelines/live_public.py'
+      - 'pipelines/lunar.py'
+      - 'pipelines/common/**'
 permissions:
   contents: read
 concurrency:
