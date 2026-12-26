@@ -26,3 +26,11 @@ class CommonTests(unittest.TestCase):
         self.assertEqual(freshness("2026-01-01T00:00:00Z",60,now),"fresh")
         self.assertEqual(freshness("2025-12-31T23:00:00Z",60,now),"stale")
         self.assertEqual(freshness("2026-01-02T00:00:00Z",60,now),"invalid")
+    def test_orbit_epoch_freshness(self):
+        from pipelines.astronomy_preview import source_freshness
+        now=datetime(2026,1,1,12,tzinfo=timezone.utc)
+        fetched_at=now.isoformat()
+        self.assertEqual(source_freshness({"epoch":"2026-01-01T08:00:00Z"},fetched_at,21600,now),"fresh")
+        self.assertEqual(source_freshness({"epoch":"2026-01-01T02:00:00Z"},fetched_at,21600,now),"stale")
+        self.assertEqual(source_freshness({"epoch":"2026-01-01T13:00:00Z"},fetched_at,21600,now),"invalid")
+        self.assertEqual(source_freshness({},fetched_at,21600,now),"fresh")
