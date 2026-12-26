@@ -173,3 +173,10 @@ test("newer local ISS elements do not regress or cause repeated false failures",
  assert.equal(r.iss,"fresh / cache / newer local orbit");assert.deepEqual(calls,[pub.URL]);
  assert.equal(hub.read(geo.keys.iss,geo.policies.iss).sourceAt,newest.sourceAt);
 });
+
+test("manual recovery reclaims expired interrupted attempt without bypassing an active lease",()=>{
+ const f=fm(),store=createStore(f),now=Date.now();
+ const a=store.claim("gps",now,10*MIN);assert.ok(a);
+ assert.equal(store.claim("gps",now+1000,10*MIN,true,true),null);
+ assert.ok(store.claim("gps",now+MIN,10*MIN,true,true));
+});

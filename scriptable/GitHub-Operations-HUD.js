@@ -21,7 +21,7 @@ function row(parent,x,isWorkflow=false){
 }
 const small=config.runsInWidget&&config.widgetFamily==="small";
 const head=w.addStack();text(head,"GITHUB OPERATIONS",10,"muted",true);head.addSpacer();
-if(!small)text(head,"PROD FEED",9,"muted",true);
+if(!small)text(head,"Drawn "+new Date(now).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}),9,"muted",true);
 w.addSpacer(3);text(w,d.summary.label,small?12:15,d.summary.tone,true);
 w.addSpacer(5);
 if(small){
@@ -49,15 +49,19 @@ if(small){
 }
 w.addSpacer();
 const footer=w.addStack();text(footer,args.releaseVersion||"Preview",9,"muted");footer.addSpacer();
-const feedLabel=d.publishedAt?"Feed "+ops.age(d.publishedAt,Date.now())+(d.repositoryState==="fresh"?"":" · aged"):
-  "Feed "+(d.repositoryReason||d.repositoryExecution||"unavailable");
-text(footer,feedLabel,9,d.repositoryState==="fresh"?"muted":"amber");
+if(d.publishedAt&&typeof footer.addDate==="function"){
+  text(footer,"Feed ",9,d.repositoryState==="fresh"?"muted":"amber");
+  const age=footer.addDate(new Date(d.publishedAt));age.applyRelativeStyle();
+  age.font=Font.systemFont(9);age.textColor=new Color(palette[d.repositoryState==="fresh"?"muted":"amber"]);age.lineLimit=1;age.minimumScaleFactor=.65;
+}else text(footer,d.publishedAt?"Feed "+ops.age(d.publishedAt,Date.now()):"Feed "+(d.repositoryReason||d.repositoryExecution||"unavailable"),9,d.repositoryState==="fresh"?"muted":"amber");
+if(small)text(w,"Drawn "+new Date(now).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}),8,"muted");
+
 Script.setWidget(w);
 if(!config.runsInWidget){
   await w.presentMedium();
   // In-app report contains ages and branches but no location or tokens.
   const detail=new Alert();detail.title="Operations details";
-  const lines=d.workflows.map(x=>x.label+": "+x.status+" · "+x.branch+" · "+ops.age(x.runAt,Date.now())+" ago"+(x.reason?" · "+x.reason:""));
+  const lines=["Widget drawn: "+new Date(now).toLocaleTimeString("en-US"),"Feed published: "+(d.publishedAt?new Date(d.publishedAt).toLocaleString("en-US"):"unavailable"),"",...d.workflows.map(x=>x.label+": "+x.status+" · "+x.branch+" · "+ops.age(x.runAt,Date.now())+" ago"+(x.reason?" · "+x.reason:""))];
   lines.push("",...d.publicRows.map(x=>x.label+": "+x.status+" · "+ops.age(x.sourceAt,Date.now())+" · "+x.execution));
   lines.push("",...d.local.map(x=>x.label+": "+x.status),"","Repository: "+d.repositoryState+" / "+(d.repositoryExecution||"unknown")+(d.repositoryReason?" / "+d.repositoryReason:""));
   detail.message=lines.join("\n");detail.addAction("OK");await detail.presentAlert();

@@ -154,4 +154,20 @@ function readTide(core,hub,start,end,fm=null,now=Date.now()){
   }
   return {station,tides:r.value.tides,location:{gps:true}};
 }
-module.exports={keys,urls,policies,normalizeISS,normalizeStations,legacyStations,legacyTides,nearestStation,tideKey,tideURL,normalizeTides,covers,reserveISS,refreshGeo,observer,readTideView,saveTideView,readTide};
+// Reuse the heavy 72-hour prediction for up to two hours. Current position
+// and countdown are still calculated on every redraw. Never reuse after a
+// changed TLE, changed observer or completed pass (including clock rollback).
+function cachedISSPass(fm,core,e,loc,now,compute){
+  const scope=core.locationKey(loc),path=fm.joinPath(fm.documentsDirectory(),"widget-iss-pass-v1.json");
+  const valid=p=>p===null||p&&["start","peak","end","max","az","startAz"].every(k=>finite(p[k]))&&
+    p.start<=p.peak&&p.peak<=p.end&&p.end>now&&p.end-p.start>=20000&&
+    p.end<=now+72*H&&p.max>=10&&p.max<=90&&p.az>=0&&p.az<360&&p.startAz>=0&&p.startAz<360;
+  try{
+    const c=JSON.parse(fm.readString(path));
+    if(c.key===e.key&&c.scope===scope&&finite(c.at)&&c.at<=now&&now-c.at<2*H&&valid(c.pass))return c.pass;
+  }catch(_){}
+  const pass=compute();
+  if(valid(pass))try{fm.writeString(path,JSON.stringify({key:e.key,scope,at:now,pass}));}catch(_){}
+  return pass;
+}
+module.exports={cachedISSPass,keys,urls,policies,normalizeISS,normalizeStations,legacyStations,legacyTides,nearestStation,tideKey,tideURL,normalizeTides,covers,reserveISS,refreshGeo,observer,readTideView,saveTideView,readTide};

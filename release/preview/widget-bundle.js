@@ -136,7 +136,7 @@ function nextSolar(value,now){
   return events.sort((a,b)=>a.time-b.time).find(e=>e.time*1000>now)||null;
 }
 const policies={
-  location:{interval:10*MIN,maxSourceAge:30*MIN,maxCacheAge:30*MIN,validate:locationValid},
+  location:{interval:10*MIN,retryInterval:2*MIN,maxSourceAge:30*MIN,maxCacheAge:30*MIN,validate:locationValid},
   weather:{interval:5*MIN,maxSourceAge:45*MIN,maxCacheAge:30*MIN,validate:validWeather},
   alerts:{interval:5*MIN,maxSourceAge:15*MIN,maxCacheAge:15*MIN,validate:validAlerts}
 };
@@ -171,7 +171,7 @@ function createStore(fm){
   return {
     claim(key,now,interval,force=false,recover=false){
       const prev=readAttempt(key);
-      if(prev&&(prev.until>now||(prev.retryAt>now&&!(force&&now-prev.at>=60000&&(prev.success===true||(recover&&prev.success===false&&!["HTTP 429","HTTP 403"].includes(prev.reason)))))))return null;
+      if(prev&&(prev.until>now||(prev.retryAt>now&&!(force&&now-prev.at>=60000&&(prev.success===true||(recover&&prev.success!==true&&!["HTTP 429","HTTP 403"].includes(prev.reason)))))))return null;
       const token=String(now)+"-"+Math.random().toString(36).slice(2);
       saveAttempt(key,{token,at:now,until:now+30000,retryAt:now+Math.max(60000,interval)});
       return readAttempt(key)?.token===token?token:null;
@@ -470,7 +470,23 @@ function readTide(core,hub,start,end,fm=null,now=Date.now()){
   }
   return {station,tides:r.value.tides,location:{gps:true}};
 }
-module.exports={keys,urls,policies,normalizeISS,normalizeStations,legacyStations,legacyTides,nearestStation,tideKey,tideURL,normalizeTides,covers,reserveISS,refreshGeo,observer,readTideView,saveTideView,readTide};
+// Reuse the heavy 72-hour prediction for up to two hours. Current position
+// and countdown are still calculated on every redraw. Never reuse after a
+// changed TLE, changed observer or completed pass (including clock rollback).
+function cachedISSPass(fm,core,e,loc,now,compute){
+  const scope=core.locationKey(loc),path=fm.joinPath(fm.documentsDirectory(),"widget-iss-pass-v1.json");
+  const valid=p=>p===null||p&&["start","peak","end","max","az","startAz"].every(k=>finite(p[k]))&&
+    p.start<=p.peak&&p.peak<=p.end&&p.end>now&&p.end-p.start>=20000&&
+    p.end<=now+72*H&&p.max>=10&&p.max<=90&&p.az>=0&&p.az<360&&p.startAz>=0&&p.startAz<360;
+  try{
+    const c=JSON.parse(fm.readString(path));
+    if(c.key===e.key&&c.scope===scope&&finite(c.at)&&c.at<=now&&now-c.at<2*H&&valid(c.pass))return c.pass;
+  }catch(_){}
+  const pass=compute();
+  if(valid(pass))try{fm.writeString(path,JSON.stringify({key:e.key,scope,at:now,pass}));}catch(_){}
+  return pass;
+}
+module.exports={cachedISSPass,keys,urls,policies,normalizeISS,normalizeStations,legacyStations,legacyTides,nearestStation,tideKey,tideURL,normalizeTides,covers,reserveISS,refreshGeo,observer,readTideView,saveTideView,readTide};
 
 };
 factories["WidgetAstronomy"] = function(module, exports, importModule) {
@@ -831,7 +847,7 @@ async function run(name,options={}){
   }
   const getJSON=options.getJSON||get;
   const gps=options.gps||async function(){
-    const ms=remaining(manual?5000:2000);
+    const ms=remaining(manual?10000:3500);
     Location.setAccuracyToKilometer();
     const p=await bounded(Location.current(),ms);
     return core.normalizeLocation({lat:p.latitude,lon:p.longitude});
@@ -4887,7 +4903,7 @@ function satRequire(name){
 }
 module.exports=satRequire("src/index.js");
 };
-const RELEASE_VERSION = "preview-15";
+const RELEASE_VERSION = "preview-16";
 
 const cache = Object.create(null);
 function load(name) {
@@ -5349,7 +5365,10 @@ function findPass(sat,rec,loc,from){
   }
   return null;
 }
-function nextPass(sat,e,loc){return findPass(sat,e.rec,loc,now);}
+function nextPass(sat,e,loc){
+  const geo=importModule("WidgetGeoData"),core=importModule("WidgetDataCore");
+  return geo.cachedISSPass(fm,core,e,loc,now,()=>findPass(sat,e.rec,loc,now));
+}
 // Reuse original NASA Blue Marble cache; explicit app preview may recover it.
 const TW=512,TH=256,GL=256;
 function dataBytes(b){return Data.fromBytes(Array.from(b));}
@@ -5500,6 +5519,7 @@ async function main(){
       text(w,Math.round(p.speed*0.621371).toLocaleString("en-US")+" mph",10,GRAY).centerAlignText();
       text(w,status+(loc?.saved?" · Saved GPS":""),11,old||!loc?WARN:AMBER,true).centerAlignText();
       if(!graphic.realistic)text(w,"Run in app for Earth",8,WARN).centerAlignText();
+      else text(w,"Drawn "+new Date(now).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}),8,GRAY).centerAlignText();
       w.addSpacer();return;
     }
     const row=w.addStack();row.centerAlignContent();
@@ -5518,9 +5538,9 @@ async function main(){
     text(col,Math.round(p.speed*0.621371).toLocaleString("en-US")+" mph",10,GRAY);
     text(col,p.lat.toFixed(1)+"° "+(p.lon>=0?"+":"")+p.lon.toFixed(1)+"°",10,GRAY);
     const footer=w.addStack();footer.centerAlignContent();
-    text(footer,graphic.realistic?"NASA · "+(loc?(loc.saved?"Saved GPS":"GPS"):"No GPS"):"Run in app for Earth image",9,graphic.realistic?GRAY:WARN);
+    text(footer,graphic.realistic?"NASA · "+(loc?(loc.saved?"Saved GPS "+Math.floor((now-loc.at)/MIN)+"m":"GPS"):"No GPS"):"Run in app for Earth image",9,graphic.realistic?GRAY:WARN);
     footer.addSpacer();
-    text(footer,"Orbit "+Math.round(age)+"h old · "+new Date(now).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}),9,old||age>6?WARN:GRAY);
+    text(footer,"Orbit "+Math.round(age)+"h old · Drawn "+new Date(now).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}),9,old||age>6?WARN:GRAY);
     w.addSpacer();
   }catch(e){
     w.addSpacer();
@@ -5677,7 +5697,7 @@ function row(parent,x,isWorkflow=false){
 }
 const small=config.runsInWidget&&config.widgetFamily==="small";
 const head=w.addStack();text(head,"GITHUB OPERATIONS",10,"muted",true);head.addSpacer();
-if(!small)text(head,"PROD FEED",9,"muted",true);
+if(!small)text(head,"Drawn "+new Date(now).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}),9,"muted",true);
 w.addSpacer(3);text(w,d.summary.label,small?12:15,d.summary.tone,true);
 w.addSpacer(5);
 if(small){
@@ -5705,15 +5725,19 @@ if(small){
 }
 w.addSpacer();
 const footer=w.addStack();text(footer,args.releaseVersion||"Preview",9,"muted");footer.addSpacer();
-const feedLabel=d.publishedAt?"Feed "+ops.age(d.publishedAt,Date.now())+(d.repositoryState==="fresh"?"":" · aged"):
-  "Feed "+(d.repositoryReason||d.repositoryExecution||"unavailable");
-text(footer,feedLabel,9,d.repositoryState==="fresh"?"muted":"amber");
+if(d.publishedAt&&typeof footer.addDate==="function"){
+  text(footer,"Feed ",9,d.repositoryState==="fresh"?"muted":"amber");
+  const age=footer.addDate(new Date(d.publishedAt));age.applyRelativeStyle();
+  age.font=Font.systemFont(9);age.textColor=new Color(palette[d.repositoryState==="fresh"?"muted":"amber"]);age.lineLimit=1;age.minimumScaleFactor=.65;
+}else text(footer,d.publishedAt?"Feed "+ops.age(d.publishedAt,Date.now()):"Feed "+(d.repositoryReason||d.repositoryExecution||"unavailable"),9,d.repositoryState==="fresh"?"muted":"amber");
+if(small)text(w,"Drawn "+new Date(now).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}),8,"muted");
+
 Script.setWidget(w);
 if(!config.runsInWidget){
   await w.presentMedium();
   // In-app report contains ages and branches but no location or tokens.
   const detail=new Alert();detail.title="Operations details";
-  const lines=d.workflows.map(x=>x.label+": "+x.status+" · "+x.branch+" · "+ops.age(x.runAt,Date.now())+" ago"+(x.reason?" · "+x.reason:""));
+  const lines=["Widget drawn: "+new Date(now).toLocaleTimeString("en-US"),"Feed published: "+(d.publishedAt?new Date(d.publishedAt).toLocaleString("en-US"):"unavailable"),"",...d.workflows.map(x=>x.label+": "+x.status+" · "+x.branch+" · "+ops.age(x.runAt,Date.now())+" ago"+(x.reason?" · "+x.reason:""))];
   lines.push("",...d.publicRows.map(x=>x.label+": "+x.status+" · "+ops.age(x.sourceAt,Date.now())+" · "+x.execution));
   lines.push("",...d.local.map(x=>x.label+": "+x.status),"","Repository: "+d.repositoryState+" / "+(d.repositoryExecution||"unknown")+(d.repositoryReason?" / "+d.repositoryReason:""));
   detail.message=lines.join("\n");detail.addAction("OK");await detail.presentAlert();

@@ -34,7 +34,7 @@ async function run(name,options={}){
   }
   const getJSON=options.getJSON||get;
   const gps=options.gps||async function(){
-    const ms=remaining(manual?5000:2000);
+    const ms=remaining(manual?10000:3500);
     Location.setAccuracyToKilometer();
     const p=await bounded(Location.current(),ms);
     return core.normalizeLocation({lat:p.latitude,lon:p.longitude});

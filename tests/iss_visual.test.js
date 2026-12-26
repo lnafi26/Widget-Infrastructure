@@ -28,7 +28,7 @@ async function render(family,realistic,loc=true,stale=false){
   }
   const texture=new Uint8Array(512*256*3).fill(125);
   const modules={"satellite-5.0.0-reviewed":sat,WidgetDataCore:{makeHub:()=>({read:()=>({value,status:stale?"stale":"fresh"})})},
-    WidgetGeoData:{keys:{iss:"iss"},policies:{iss:{}},observer:()=>loc?{lat:40.7,lon:-74,at:now}:null},WidgetDataLocalStore:{createStore:()=>({})},
+    WidgetGeoData:{cachedISSPass:(fm,core,e,loc,now,compute)=>compute(),keys:{iss:"iss"},policies:{iss:{}},observer:()=>loc?{lat:40.7,lon:-74,at:now}:null},WidgetDataLocalStore:{createStore:()=>({})},
     WidgetEarthTexture:{get:async()=>realistic?texture:null}};
   const env={Date:FixedDate,ListWidget,Size,Color,DrawContext,Rect:class{},Point:class{},Path:class{move(){}addLine(){}},
     Data:{fromBytes:x=>x},Image:{fromData:x=>{assert.deepEqual(Array.from(x.slice(0,8)),[137,80,78,71,13,10,26,10]);return {png:true};}},
@@ -45,7 +45,7 @@ test("V4 ISS small widget preserves globe, imperial telemetry and centered layou
   assert.equal(r.images[0].imageSize.width,78);assert.equal(r.images[0].imageSize.height,78);
   assert.match(r.labels[1].value,/^\d+ mi altitude$/);assert.match(r.labels[2].value,/^[\d,]+ mph$/);
   assert.equal(r.labels[3].value,"GPS required");assert.equal(r.labels[3].textColor.hex,"E7836E");
-  assert.equal(r.earth.length,1);assert.equal(r.labels.length,4);
+  assert.equal(r.earth.length,1);assert.equal(r.labels.length,5);assert.match(r.labels[4].value,/^Drawn /);
 });
 test("V4 ISS medium layout suppresses stale predictions and keeps NASA attribution",async()=>{
   const r=await render("medium",true,true,true);

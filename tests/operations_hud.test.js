@@ -58,9 +58,10 @@ test("older per-workflow throttling is not bypassed during upgrade",async()=>{
  assert.deepEqual(calls,[source.URL]);assert.ok(result.workflows.every(w=>w.reason==="HTTP 403"));
 });
 test("actual bundle renders medium operations HUD without user location or provider requests",async()=>{
- const paths=[],labels=[],stacks=[],fm=memory(),now=Date.now();
+ const paths=[],labels=[],stacks=[],dates=[],fm=memory(),now=Date.now();
  class Stack{
   addText(value){labels.push(String(value));return {};}
+  addDate(date){dates.push(date.getTime());return {applyRelativeStyle(){}};}
   addStack(){const s=new Stack();stacks.push(s);return s;}
   addSpacer(){} centerAlignContent(){} layoutHorizontally(){} layoutVertically(){}
  }
@@ -78,7 +79,7 @@ test("actual bundle renders medium operations HUD without user location or provi
   Color:class{},Size:class{},Font:{systemFont:()=>({}),semiboldSystemFont:()=>({})},Script:{setWidget:()=>rendered=true,complete(){}}};
  vm.runInNewContext(fs.readFileSync(require("node:path").join(__dirname,"../release/preview/widget-bundle.js"),"utf8"),ctx);
  await ctx.module.exports.run("github-operations",{});
- assert.ok(rendered);assert.ok(labels.includes("GITHUB OPERATIONS"));assert.ok(labels.includes("preview-15"));assert.ok(labels.includes("MISSING"));assert.equal(paths.length,2);
+ assert.ok(rendered);assert.ok(labels.includes("GITHUB OPERATIONS"));assert.ok(labels.includes("preview-16"));assert.ok(labels.includes("MISSING"));assert.equal(paths.length,2);assert.deepEqual(dates,[now]);assert.ok(labels.some(x=>x.startsWith("Drawn ")));
 });
 test("public feed recovery works automatically through API when raw host fails",async()=>{
  const f=memory(),now=Date.now(),calls=[];

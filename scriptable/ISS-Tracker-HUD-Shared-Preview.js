@@ -104,7 +104,10 @@ function findPass(sat,rec,loc,from){
   }
   return null;
 }
-function nextPass(sat,e,loc){return findPass(sat,e.rec,loc,now);}
+function nextPass(sat,e,loc){
+  const geo=importModule("WidgetGeoData"),core=importModule("WidgetDataCore");
+  return geo.cachedISSPass(fm,core,e,loc,now,()=>findPass(sat,e.rec,loc,now));
+}
 // Reuse original NASA Blue Marble cache; explicit app preview may recover it.
 const TW=512,TH=256,GL=256;
 function dataBytes(b){return Data.fromBytes(Array.from(b));}
@@ -255,6 +258,7 @@ async function main(){
       text(w,Math.round(p.speed*0.621371).toLocaleString("en-US")+" mph",10,GRAY).centerAlignText();
       text(w,status+(loc?.saved?" · Saved GPS":""),11,old||!loc?WARN:AMBER,true).centerAlignText();
       if(!graphic.realistic)text(w,"Run in app for Earth",8,WARN).centerAlignText();
+      else text(w,"Drawn "+new Date(now).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}),8,GRAY).centerAlignText();
       w.addSpacer();return;
     }
     const row=w.addStack();row.centerAlignContent();
@@ -273,9 +277,9 @@ async function main(){
     text(col,Math.round(p.speed*0.621371).toLocaleString("en-US")+" mph",10,GRAY);
     text(col,p.lat.toFixed(1)+"° "+(p.lon>=0?"+":"")+p.lon.toFixed(1)+"°",10,GRAY);
     const footer=w.addStack();footer.centerAlignContent();
-    text(footer,graphic.realistic?"NASA · "+(loc?(loc.saved?"Saved GPS":"GPS"):"No GPS"):"Run in app for Earth image",9,graphic.realistic?GRAY:WARN);
+    text(footer,graphic.realistic?"NASA · "+(loc?(loc.saved?"Saved GPS "+Math.floor((now-loc.at)/MIN)+"m":"GPS"):"No GPS"):"Run in app for Earth image",9,graphic.realistic?GRAY:WARN);
     footer.addSpacer();
-    text(footer,"Orbit "+Math.round(age)+"h old · "+new Date(now).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}),9,old||age>6?WARN:GRAY);
+    text(footer,"Orbit "+Math.round(age)+"h old · Drawn "+new Date(now).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}),9,old||age>6?WARN:GRAY);
     w.addSpacer();
   }catch(e){
     w.addSpacer();

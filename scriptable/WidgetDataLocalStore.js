@@ -18,7 +18,7 @@ function createStore(fm){
   return {
     claim(key,now,interval,force=false,recover=false){
       const prev=readAttempt(key);
-      if(prev&&(prev.until>now||(prev.retryAt>now&&!(force&&now-prev.at>=60000&&(prev.success===true||(recover&&prev.success===false&&!["HTTP 429","HTTP 403"].includes(prev.reason)))))))return null;
+      if(prev&&(prev.until>now||(prev.retryAt>now&&!(force&&now-prev.at>=60000&&(prev.success===true||(recover&&prev.success!==true&&!["HTTP 429","HTTP 403"].includes(prev.reason)))))))return null;
       const token=String(now)+"-"+Math.random().toString(36).slice(2);
       saveAttempt(key,{token,at:now,until:now+30000,retryAt:now+Math.max(60000,interval)});
       return readAttempt(key)?.token===token?token:null;

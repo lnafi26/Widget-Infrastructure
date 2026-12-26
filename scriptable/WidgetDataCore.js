@@ -132,7 +132,7 @@ function nextSolar(value,now){
   return events.sort((a,b)=>a.time-b.time).find(e=>e.time*1000>now)||null;
 }
 const policies={
-  location:{interval:10*MIN,maxSourceAge:30*MIN,maxCacheAge:30*MIN,validate:locationValid},
+  location:{interval:10*MIN,retryInterval:2*MIN,maxSourceAge:30*MIN,maxCacheAge:30*MIN,validate:locationValid},
   weather:{interval:5*MIN,maxSourceAge:45*MIN,maxCacheAge:30*MIN,validate:validWeather},
   alerts:{interval:5*MIN,maxSourceAge:15*MIN,maxCacheAge:15*MIN,validate:validAlerts}
 };

@@ -64,3 +64,16 @@ test("geo consumer previews contain no network, GPS, writes or dynamic code eval
   assert.doesNotMatch(src,/\bnew Request\b|Location\.current|new Function\b|\.writeString\(|\bfm\.write\(/,name);
  }
 });
+
+test("ISS pass cache reuses predictions only for same orbit and observer before pass ends",()=>{
+ const data=new Map(),fm={documentsDirectory:()=>"/doc",joinPath:(a,b)=>a+"/"+b,readString:p=>data.get(p),writeString:(p,v)=>data.set(p,v)};
+ const t=Date.UTC(2026,11,26,12),p={lat:40,lon:-74},e={key:"original orbit"};
+ let calls=0;
+ const compute=(at)=>()=>{calls++;return {start:at+60000,peak:at+120000,end:at+180000,max:40,az:90,startAz:60};};
+ const first=geo.cachedISSPass(fm,core,e,p,t,compute(t));
+ assert.deepEqual(geo.cachedISSPass(fm,core,e,p,t+60000,compute(t+60000)),first);
+ assert.equal(calls,1);
+ geo.cachedISSPass(fm,core,e,p,t+180001,compute(t+180001));assert.equal(calls,2);
+ geo.cachedISSPass(fm,core,{key:"new orbit"},p,t+180002,compute(t+180002));assert.equal(calls,3);
+ geo.cachedISSPass(fm,core,{key:"new orbit"},{lat:41,lon:-74},t+180003,compute(t+180003));assert.equal(calls,4);
+});
