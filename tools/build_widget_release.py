@@ -17,7 +17,7 @@ ENTRIES = {
     "github-operations": ("GitHub-Operations-HUD", "widget"),
     "refresh": ("WidgetDataRefresh-Preview", "refresh"),
 }
-VERSION = "preview-18"
+VERSION = "preview-19"
 VENDOR_NAMES = ("astronomy-engine-2.1.19-reviewed", "satellite-5.0.0-reviewed")
 OUTPUT = ROOT / "release" / "preview"
 def source(name):
@@ -76,7 +76,18 @@ const entries = Object.create(null);
   }
   mark("started");
   if (name !== "refresh" && name !== "github-operations" && typeof FileManager !== "undefined" && typeof Request !== "undefined") {
-    try { await load("WidgetAutoRefresh").run(name,{manual:!config.runsInWidget,budget:config.runsInWidget?(name==="iss-tracker"?3200:6000):28000}); }
+    try {
+      const service=load("WidgetAutoRefresh");
+      if(name==="iss-tracker"&&config.runsInWidget){
+        // Hard outer deadline in addition to individual request timeouts.
+        let timer;
+        try{
+          const work=service.run(name,{manual:false,budget:1800,lightISS:true,mark});
+          if(typeof Timer!=="undefined")await Promise.race([work,new Promise(resolve=>{timer=Timer.schedule(2000,false,resolve);})]);
+          else await work;
+        }finally{if(timer)timer.invalidate();}
+      }else await service.run(name,{manual:!config.runsInWidget,budget:config.runsInWidget?6000:28000});
+    }
     catch(e) { console.log("Shared refresh unavailable: " + String(e)); }
   }
   mark("rendering");

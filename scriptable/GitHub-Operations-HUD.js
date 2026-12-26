@@ -5,8 +5,10 @@ const ops=importModule("WidgetOperations"),{createStore}=importModule("WidgetDat
 const fm=FileManager.local(),hub=core.makeHub(createStore(fm)),now=Date.now();
 const palette={green:"3FB950",amber:"D29922",red:"F85149",gray:"8B949E",white:"E6EDF3",muted:"8B949E"};
 let d;
+args.mark?.("operations collecting");
 try{d=await ops.collect(core,hub,geo,source,lunar,fm,{manual:!config.runsInWidget,background:config.runsInWidget});}
 catch(_){d={summary:{label:"NO HEALTH DATA",tone:"gray"},workflows:[],publicRows:[],local:[],repositoryState:"missing"};}
+args.mark?.("operations layout");
 const w=new ListWidget();
 w.backgroundColor=new Color("0D1117");w.setPadding(10,11,10,11);w.spacing=0;
 w.url=ops.WEB;w.refreshAfterDate=new Date(Date.now()+5*60000);

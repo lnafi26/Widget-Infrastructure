@@ -272,11 +272,13 @@ async function main(){
   head.addSpacer();
   w.addSpacer(2);
   try{
+    args.mark?.("iss loading texture/orbit");
     const [sat,loc,tex]=await Promise.all([library(),gps(),face==="details"?Promise.resolve(null):texture()]);
     const e=await elements(sat),p=orbital(sat,e.rec,now);
     if(!p)throw Error("Position unavailable");
     // Provider health can warn at 6h; original V4 permits estimates up to 48h.
     const age=Math.max(0,(now-e.epoch)/HOUR),old=e.status!=="fresh"||age>48;
+    args.mark?.("iss pass calculation");
     let pass=null,pending=false;
     if(loc&&!old)try{pass=nextPass(sat,e,loc);}catch(err){pending=true;console.log("ISS pass: "+String(err));}
     const status=old?"Orbit data stale":!loc?"GPS required":pass?pass.start<=now?countdown(pass.end-now)+" left":"Next pass · "+countdown(pass.start-now):pending?"Pass calculation pending":"No pass in 72h";
@@ -302,6 +304,7 @@ async function main(){
       text(w,"Drawn "+new Date(now).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}),8,GRAY).centerAlignText();
       w.addSpacer();return;
     }
+    args.mark?.("iss globe rendering");
     const graphic=globe(sat,e.rec,p,tex);
     if(SMALL){
       const row=w.addStack();row.addSpacer();

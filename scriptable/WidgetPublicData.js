@@ -46,13 +46,38 @@ async function retrieve(){
   if(r.response.statusCode!==200||r.response.url!==URL||typeof s!=="string"||s.length>LIMIT)throw Error("Public snapshot unavailable");
   return JSON.parse(s);
 }
+// An intentionally tiny projection for widgets that never need moon pixels
+// or the station catalog. All consumers share the original repository pull.
+const compactKey="public.repository.health.v1";
+const compactPolicy={interval:0,maxCacheAge:2*H,maxSourceAge:2*H,validate:v=>!!v&&Number.isSafeInteger(v.publishedAt)&&
+  (!v.iss||typeof v.iss.value?.l1==="string"&&typeof v.iss.value?.l2==="string"&&Number.isFinite(v.iss.sourceAt))&&
+  (!v.lunar||Number.isSafeInteger(v.lunar.frameAt))&&(!v.stations||Number.isSafeInteger(v.stations.sourceAt))};
+function readCompact(hub){
+  const r=hub.read(compactKey,compactPolicy);
+  return {...r.value,status:r.status,execution:r.execution};
+}
+async function publishCompact(hub,parsed,geo,now){
+  if(!parsed?.publishedAt)return;
+  const value={publishedAt:parsed.publishedAt,health:parsed.health||{},
+    iss:parsed.iss||null,issCheckedAt:parsed.issCheckedAt||null,
+    lunar:parsed.lunar?{frameAt:parsed.lunar.frameAt}:null,
+    stations:parsed.stations?{sourceAt:parsed.stations.sourceAt}:null};
+  const old=hub.read(compactKey,compactPolicy);
+  if(old.value?.publishedAt===value.publishedAt)return;
+  await hub.refresh(compactKey,compactPolicy,async()=>({value,sourceAt:value.publishedAt}));
+}
 async function sync(core,hub,geo,now=Date.now(),get=retrieve,force=false){
   const policy={interval:force?0:15*60000,force,recover:force,retryInterval:5*60000,maxCacheAge:2*H,maxSourceAge:2*H,
     validate:d=>{try{parse(d,Date.now(),geo);return true;}catch(_){return false;}}};
   const snap=await hub.refresh("public.repository.v1",policy,async()=>{
     const d=await get();parse(d,Date.now(),geo);return {sourceAt:d.publishedAt,value:d};
   });
-  try{return {...parse(snap.value,Math.max(now,Date.now()),geo),status:snap.status,execution:snap.execution,reason:snap.reason};}catch(_){return {status:snap.status,execution:snap.execution,reason:snap.reason};}
+  try{
+    const parsed=parse(snap.value,Math.max(now,Date.now()),geo);
+    // Never let projection publishing break other widget consumers.
+    try{await publishCompact(hub,parsed,geo,now);}catch(_){}
+    return {...parsed,status:snap.status,execution:snap.execution,reason:snap.reason};
+  }catch(_){return {status:snap.status,execution:snap.execution,reason:snap.reason};}
 }
 async function lunarSync(cache,record,now,decode=s=>Image.fromData(Data.fromBase64String(s))){
   if(!record)return "unavailable / cached if valid";
@@ -63,4 +88,4 @@ async function lunarSync(cache,record,now,decode=s=>Image.fromData(Data.fromBase
     return record.frameAt===Math.floor(now/H)*H?status:"stale / repository";
   }catch(e){console.log("Repository lunar image: "+String(e));return "unavailable / cached if valid";}
 }
-module.exports={parse,sync,lunarSync,retrieveWithFallback,URL,API};
+module.exports={readCompact,publishCompact,parse,sync,lunarSync,retrieveWithFallback,URL,API};

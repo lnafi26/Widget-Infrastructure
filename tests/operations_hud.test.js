@@ -74,12 +74,13 @@ test("actual bundle renders medium operations HUD without user location or provi
    return JSON.stringify({workflow_runs:ops.WORKFLOWS.map(w=>run(w,now))});
   }
  }
+ await source.publishCompact(core.makeHub(createStore(fm)),{publishedAt:now,health:{stations:{sourceAt:null,execution:"cooldown"}}},geo,now);
  let rendered=false;
  const ctx={module:{exports:{}},Date,console,ListWidget,Request,FileManager:{local:()=>fm},config:{runsInWidget:true,widgetFamily:"medium"},
   Color:class{},Size:class{},Font:{systemFont:()=>({}),semiboldSystemFont:()=>({})},Script:{setWidget:()=>rendered=true,complete(){}}};
  vm.runInNewContext(fs.readFileSync(require("node:path").join(__dirname,"../release/preview/widget-bundle.js"),"utf8"),ctx);
  await ctx.module.exports.run("github-operations",{});
- assert.ok(rendered);assert.ok(labels.includes("GITHUB OPERATIONS"));assert.ok(labels.includes("preview-18"));assert.ok(labels.includes("MISSING"));assert.equal(paths.length,2);assert.deepEqual(dates,[]);assert.ok(labels.some(x=>x.startsWith("Drawn ")));
+ assert.ok(rendered);assert.ok(labels.includes("GITHUB OPERATIONS"));assert.ok(labels.includes("preview-19"));assert.ok(labels.includes("MISSING"));assert.deepEqual(paths,[ops.RUNS]);assert.deepEqual(dates,[]);assert.ok(labels.some(x=>x.startsWith("Drawn ")));
 });
 test("public feed recovery works automatically through API when raw host fails",async()=>{
  const f=memory(),now=Date.now(),calls=[];

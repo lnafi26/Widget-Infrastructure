@@ -180,3 +180,18 @@ test("manual recovery reclaims expired interrupted attempt without bypassing an 
  assert.equal(store.claim("gps",now+1000,10*MIN,true,true),null);
  assert.ok(store.claim("gps",now+MIN,10*MIN,true,true));
 });
+test("light ISS widget uses compact repository orbit and never opens full snapshot or moon image",async()=>{
+ const service=bundle(),f=fm(),store=createStore(f),now=Date.now(),calls=[];
+ const date=new Date(now-H),day=(date-Date.UTC(date.getUTCFullYear(),0,1))/86400000+1;
+ const check=s=>{s=s.padEnd(68," ").slice(0,68);return s+[...s].reduce((a,x)=>a+(/\d/.test(x)?Number(x):x==="-"?1:0),0)%10;};
+ const l1=check("1 25544U 98067A   "+String(date.getUTCFullYear()%100).padStart(2,"0")+day.toFixed(8).padStart(12,"0")+"  .00000000  00000-0  00000-0 0  999");
+ const l2=check("2 25544  51.0000  10.0000 0001000  10.0000  10.0000 15.0000000000000");
+ const hub=core.makeHub(store,()=>now);
+ await pub.publishCompact(hub,{publishedAt:now,iss:geo.normalizeISS(l1+"\n"+l2,now),issCheckedAt:now},geo,now);
+ const savedRead=f.readString;
+ f.readString=p=>{assert.ok(!p.includes("public.repository.v1."),"must not load full public cache");return savedRead(p);};
+ await service.run("iss-tracker",{fm:f,clock:()=>now,lightISS:true,gps:async()=>({lat:10,lon:20}),getJSON:async url=>{calls.push(url);throw Error("unexpected");}});
+ assert.equal(calls.length,0);
+ assert.equal(hub.read(geo.keys.iss,geo.policies.iss).status,"fresh");
+ assert.equal(hub.read("observer.v1",core.policies.location).status,"fresh");
+});

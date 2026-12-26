@@ -39,6 +39,32 @@ async function run(name,options={}){
     const p=await bounded(Location.current(),ms);
     return core.normalizeLocation({lat:p.latitude,lon:p.longitude});
   };
+  if(options.lightISS&&name==="iss-tracker"){
+    // Never read the large repository document before an ISS redraw.
+    // Shared snapshot producers publish the compact orbit projection.
+    const now=clock(),prior=hub.read(geo.keys.iss,geo.policies.iss),shared=source.readCompact(hub);
+    options.mark?.("iss location/orbit");
+    const locationWork=hub.refresh("observer.v1",core.policies.location,async()=>({value:await gps(),sourceAt:clock()}));
+    const orbitWork=(async()=>{
+      if(prior.status==="fresh"&&now-prior.fetchedAt<geo.policies.iss.interval)return prior;
+      const candidate=shared.iss;
+      // Re-validate the compact TLE and preserve a newer local orbit.
+      if(candidate&&shared.status==="fresh"&&now-(shared.issCheckedAt||0)<3*H){
+        try{
+          const normalized=geo.normalizeISS(candidate.value.l1+"\n"+candidate.value.l2,now);
+          if(!prior.value||normalized.sourceAt>=prior.sourceAt)
+            return hub.refresh(geo.keys.iss,geo.policies.iss,async()=>normalized);
+        }catch(_){}
+      }
+      if(prior.status==="fresh"&&now-prior.fetchedAt<2*H)return prior;
+      return hub.refresh(geo.keys.iss,geo.policies.iss,async()=>{
+        if(!geo.reserveISS(store,clock()))throw Error("orbit unavailable or provider cooldown");
+        return geo.normalizeISS(await getJSON(geo.urls.iss,{},true,8192),clock());
+      });
+    })();
+    const [loc,orbit]=await Promise.allSettled([locationWork,orbitWork]);
+    return {location:loc.status,iss:orbit.status};
+  }
   const status=x=>x.status+" / "+x.execution+(x.reason?" / "+x.reason:"");
   // A small validated tide view is sufficient to render and interpolate the
   // current graph. Do not download or parse the national catalog on this fast path.

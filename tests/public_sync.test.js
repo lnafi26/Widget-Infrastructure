@@ -21,3 +21,11 @@ test("lunar sync retains a newer validated cache",async()=>{
   const empty={readDisplay:()=>null,refresh:async(at,load)=>{assert.equal(at,now);assert.equal(await load(),"decoded");return "fresh / network";}};
   assert.equal(await source.lunarSync(empty,rec,now,()=>"decoded"),"fresh / network");
 });
+test("shared compact projection excludes station list and lunar JPEG",async()=>{
+ const map=new Map(),store={read:(k,i)=>map.get(k+":"+i),write:(k,i,v)=>map.set(k+":"+i,v)},hub=core.makeHub(store,()=>now);
+ await source.publishCompact(hub,source.parse(snap,now,geo),geo,now);
+ const x=source.readCompact(hub);
+ assert.equal(x.iss.value.l1,l1);assert.equal(x.lunar.frameAt,now);assert.equal(x.lunar.jpeg,undefined);
+ assert.equal(x.stations.sourceAt,now);assert.equal(x.stations.value,undefined);
+ assert.ok(JSON.stringify(x).length<3000);
+});
