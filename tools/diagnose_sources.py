@@ -93,10 +93,10 @@ def semantic(source, body):
             # Wiki links and bold markup can wrap the label itself.
             for line in raw.splitlines():
                 plain=re.sub(r"\[\[([^\]|]+)\|([^\]]+)\]\]",r"\2",line)
-                plain=plain.replace("[[","").replace("]]","").replace("\x27\x27","")
+                plain=re.sub(r"\x27{2,}","",plain.replace("[[","").replace("]]",""))
                 match=re.match(r"(?i)^\s*[*| ]*Tier\s*[:=]\s*(.+)",plain)
                 if match:
-                    fields["tier_candidate"]=match.group(1)[:300]
+                    fields["tier_candidate"]=match.group(1)
                     break
         for label in ("Tier","Real Name","Reality","Status","Powers and Abilities","Attack Potency","Speed","Durability"):
             m=re.search(r"(?im)^\s*(?:[|*]+\s*)?"+r"\x27*"+re.escape(label)+r"(?:\x27*\s*[:=]|\s*[:=]\x27*)\s*(.+)",raw)
