@@ -1,0 +1,172 @@
+{
+  "schemaVersion": 1,
+  "revision": "2026-12-26-preview-6",
+  "agencies": {
+    "shield": {
+      "name": "S.H.I.E.L.D.",
+      "accent": "86BCD6",
+      "background": "08141E",
+      "badge": null
+    },
+    "argus": {
+      "name": "A.R.G.U.S.",
+      "accent": "A8BC8D",
+      "background": "111B17",
+      "badge": null
+    },
+    "fbsa": {
+      "name": "FBSA",
+      "accent": "D58282",
+      "background": "1D1018",
+      "badge": null
+    },
+    "gda": {
+      "name": "GDA",
+      "accent": "80C5BF",
+      "background": "071B20",
+      "badge": null
+    }
+  },
+  "characters": [
+    {
+      "id": "sentry-mcu",
+      "agency": "shield",
+      "name": "Sentry",
+      "identity": "Robert Reynolds",
+      "continuity": "Marvel • MCU",
+      "affiliation": null,
+      "capabilities": null,
+      "sources": [
+        {
+          "kind": "official",
+          "url": "https://thewaltdisneycompany.com/news/bob-thunderbolts-lewis-pullman/"
+        }
+      ],
+      "wiki": [
+        {
+          "host": "marvel.fandom.com",
+          "title": "Robert Reynolds (Earth-199999)"
+        },
+        {
+          "host": "vsbattles.fandom.com",
+          "title": "The Sentry (Marvel Cinematic Universe)"
+        }
+      ],
+      "portrait": null,
+      "power": {
+        "tier": null,
+        "attackPotency": null,
+        "speed": null,
+        "durability": null,
+        "forms": []
+      },
+      "status": "curated-seed",
+      "aliases": []
+    },
+    {
+      "id": "superman-dcu",
+      "agency": "argus",
+      "name": "Superman",
+      "identity": "Clark Kent",
+      "continuity": "DC • 2025 film",
+      "affiliation": null,
+      "capabilities": null,
+      "sources": [
+        {
+          "kind": "official",
+          "url": "https://www.dc.com/movies/superman-2025"
+        }
+      ],
+      "wiki": [
+        {
+          "host": "dc.fandom.com",
+          "title": "Kal-El (DC Universe)"
+        },
+        {
+          "host": "vsbattles.fandom.com",
+          "title": "Superman (DC Universe)"
+        }
+      ],
+      "portrait": null,
+      "power": {
+        "tier": null,
+        "attackPotency": null,
+        "speed": null,
+        "durability": null,
+        "forms": []
+      },
+      "status": "curated-seed",
+      "aliases": []
+    },
+    {
+      "id": "homelander-tv",
+      "agency": "fbsa",
+      "name": "Homelander",
+      "identity": null,
+      "continuity": "The Boys • Television",
+      "affiliation": "The Seven",
+      "capabilities": null,
+      "sources": [
+        {
+          "kind": "official",
+          "url": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video"
+        }
+      ],
+      "wiki": [
+        {
+          "host": "the-boys.fandom.com",
+          "title": "Homelander"
+        },
+        {
+          "host": "vsbattles.fandom.com",
+          "title": "Homelander (TV Series)"
+        }
+      ],
+      "portrait": null,
+      "power": {
+        "tier": null,
+        "attackPotency": null,
+        "speed": null,
+        "durability": null,
+        "forms": []
+      },
+      "status": "curated-seed",
+      "aliases": []
+    },
+    {
+      "id": "invincible-tv",
+      "agency": "gda",
+      "name": "Invincible",
+      "identity": "Mark Grayson",
+      "continuity": "Invincible • Animation",
+      "affiliation": null,
+      "capabilities": null,
+      "sources": [
+        {
+          "kind": "official",
+          "url": "https://www.aboutamazon.com/news/entertainment/invincible-season-3-prime-video"
+        }
+      ],
+      "wiki": [
+        {
+          "host": "invincible.fandom.com",
+          "title": "Mark Grayson (TV)"
+        },
+        {
+          "host": "vsbattles.fandom.com",
+          "title": "Invincible (TV Series)"
+        }
+      ],
+      "portrait": null,
+      "power": {
+        "tier": null,
+        "attackPotency": null,
+        "speed": null,
+        "durability": null,
+        "forms": []
+      },
+      "status": "curated-seed",
+      "aliases": []
+    }
+  ]
+}
