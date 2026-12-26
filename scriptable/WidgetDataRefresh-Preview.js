@@ -38,7 +38,20 @@ if(config.runsInWidget){
   if(args.shortcutParameter==="geo"||args.shortcutParameter==="all"){ 
     const geo=importModule("WidgetGeoData");
     async function getText(url){const r=new Request(url);r.timeoutInterval=8;const s=await bounded(r.loadString(),10000);if(r.response.statusCode!==200)throw Error("provider unavailable");return s;}
-    Object.assign(summary,await geo.refreshGeo(core,hub,store,loc,get,getText));
+    const lunar=importModule("WidgetLunarImages");
+    async function image(url){
+      const r=new Request(url);r.timeoutInterval=12;
+      const allowed=u=>typeof u==="string"&&/^https:\/\/(svs\.gsfc\.nasa\.gov|assets\.science\.nasa\.gov)\//.test(u);
+      r.onRedirect=next=>allowed(next.url)?next:null;
+      const img=await bounded(r.loadImage(),15000);
+      if(r.response.statusCode!==200||!allowed(r.response.url))throw Error("NASA unavailable");
+      return img;
+    }
+    const [geoReport,lunarStatus]=await Promise.all([
+      geo.refreshGeo(core,hub,store,loc,get,getText),
+      lunar.createCache(FileManager.local()).refresh(Date.now(),image).catch(()=>"unavailable / cached if valid")
+    ]);
+    Object.assign(summary,geoReport,{lunar:lunarStatus});
   }
   // No coordinates or alert content in output.
   Script.setShortcutOutput(JSON.stringify(summary));
