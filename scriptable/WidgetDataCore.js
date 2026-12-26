@@ -102,7 +102,8 @@ function normalizeWeather(raw){
 function validAlerts(v){return Array.isArray(v)&&v.every(a=>a&&typeof a.event==="string"&&a.event.length>0&&finite(a.until));}
 function normalizeAlerts(raw,now){
   if(!raw||!Array.isArray(raw.features))throw Error("invalid alerts");
-  const candidates=raw.features.map(f=>f?.properties).filter(a=>a?.status==="Actual");
+  if(raw.features.some(f=>!f?.properties||typeof f.properties.status!=="string"))throw Error("malformed alert feature");
+  const candidates=raw.features.map(f=>f.properties).filter(a=>a.status==="Actual");
   const value=candidates.map(a=>{
     const expiry=[a.ends,a.expires].map(x=>typeof x==="string"?Date.parse(x):NaN).filter(finite);
     if(typeof a.event!=="string"||!a.event||!expiry.length)throw Error("invalid active alert");
