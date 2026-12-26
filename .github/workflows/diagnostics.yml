@@ -1,0 +1,25 @@
+name: Source diagnostics
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [production]
+    paths:
+      - 'tools/diagnose_sources.py'
+      - 'config/sources.json'
+      - '.github/workflows/diagnostics.yml'
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 tools/diagnose_sources.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: source-diagnostic-report
+          path: diagnostic-report.json
+          retention-days: 7
