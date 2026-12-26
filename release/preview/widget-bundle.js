@@ -74,7 +74,7 @@ function makeHub(store,clock=Date.now){
         return snapshot(key,policy,"success");
       } catch(e) {
         const message=String(e?.message||"");
-        reason=/^(?:HTTP [1-5][0-9]{2}|timeout|invalid dataset|regressing source time|cache write failed|invalid JSON|response too large|network unavailable|Invalid public snapshot|refresh budget exhausted)$/.test(message)?message:"refresh failed";
+        reason=/^(?:HTTP [1-5][0-9]{2}|timeout|invalid dataset|regressing source time|cache write failed|invalid JSON|response too large|network unavailable|Invalid public snapshot|refresh budget exhausted|orbit unavailable or provider cooldown)$/.test(message)?message:"refresh failed";
         cooldowns.set(key,clock()+Math.max(60000,policy.retryInterval??policy.interval));
         return {...snapshot(key,policy,"failure"),reason};
       }finally{if(token)try{store.finish(key,token,clock(),success,reason);}catch(_){}}
@@ -82,7 +82,7 @@ function makeHub(store,clock=Date.now){
     pending.set(key,task);
     try{return await task;}finally{pending.delete(key);}
   }
-  return {read:snapshot,refresh};
+  return {read:snapshot,refresh,attemptInfo:key=>store.attemptInfo?.(key)};
 }
 // A saved observer is usable for six hours, but is never relabeled as live GPS.
 function usableObserver(r,now){return !!r?.value&&locationValid(r.value)&&finite(r.sourceAt)&&r.sourceAt<=now&&now-r.sourceAt<=6*60*MIN;}
@@ -910,18 +910,28 @@ async function run(name,options={}){
   const issTask=async()=>{
     if(!iss)return;
     const shared=await publicTask;
+    const prior=hub.read(geo.keys.iss,geo.policies.iss);
+    // A newer local orbit is valid even if GitHub publishes an older epoch.
+    // Do not treat a non-regression guard or routine provider cooldown as failure.
+    if(prior.status==="fresh"&&shared?.iss&&shared.iss.sourceAt<prior.sourceAt&&shared.status==="fresh"&&clock()-(shared.issCheckedAt||0)<3*H){
+      report.iss="fresh / cache / newer local orbit";return;
+    }
+    let origin="repository";
     report.iss=status(await hub.refresh(geo.keys.iss,manualPolicy(geo.policies.iss),async()=>{
-      const prior=hub.read(geo.keys.iss,geo.policies.iss);
       // Prefer repository elements, but recover directly if the publisher is unavailable.
       // Keep actual epoch and throttle all direct attempts to once per two hours.
       if(shared?.iss&&shared.status==="fresh"&&clock()-(shared.issCheckedAt||0)<3*H&&(!prior.value||shared.iss.sourceAt>=prior.sourceAt))return shared.iss;
       if(geo.reserveISS(store,clock())){
-        try{return geo.normalizeISS(await getJSON(geo.urls.iss,{},true,8192),clock());}
-        catch(e){if(!shared?.iss)throw e;}
+        try{
+          const direct=geo.normalizeISS(await getJSON(geo.urls.iss,{},true,8192),clock());
+          if(prior.value&&direct.sourceAt<prior.sourceAt)throw Error("regressing source time");
+          origin="CelesTrak";return direct;
+        }catch(e){if(!shared?.iss||prior.value&&shared.iss.sourceAt<prior.sourceAt)throw e;}
       }
       if(shared?.iss&&(!prior.value||shared.iss.sourceAt>=prior.sourceAt))return shared.iss;
-      throw Error("Repository orbit unavailable");
+      throw Error("orbit unavailable or provider cooldown");
     }));
+    if(report.iss.includes(" / success"))report.iss+=" / "+origin;
   };
   const lunarTask=async()=>{
     if(!moon)return;
@@ -960,7 +970,7 @@ async function run(name,options={}){
     if(!all||!manual)return;
     const ops=importModule("WidgetOperations");
     const d=await ops.collect(core,hub,geo,source,lunar,fm,{clock,manual:true,getJSON:(url,headers)=>getJSON(url,headers)});
-    report.operations=d.workflows.map(w=>w.label+": "+w.status).join(" / ");
+    report.operations=d.workflows.map(w=>w.label+": "+w.status+(w.reason?" ("+w.reason+")":"")).join(" / ");
   };
   const tasks=[["weather",weatherTask()],["tides",tideTask()],["iss",issTask()],["lunar",lunarTask()],["operations",operationsTask()]];
   const results=await Promise.allSettled(tasks.map(x=>x[1]));
@@ -977,7 +987,8 @@ factories["WidgetOperations"] = function(module, exports, importModule) {
 // First-party operations monitor. Public GitHub GETs; local diagnostics never leave device.
 const MIN=60000,H=60*MIN,D=24*H;
 const REPO="lnafi26/Widget-Infrastructure";
-const API="https://api.github.com/repos/"+REPO+"/actions/workflows/";
+const API="https://api.github.com/repos/"+REPO+"/actions/workflows/",RUNS="https://api.github.com/repos/"+REPO+"/actions/runs?per_page=30";
+const batchKey="operations.workflow-list.v1";
 const WEB="https://github.com/"+REPO+"/actions";
 const WORKFLOWS=[
   {id:"live-widgets.yml",label:"Live data",branch:"production",maxAge:2*H},
@@ -1006,6 +1017,19 @@ function validRun(v){
   return v&&Object.prototype.hasOwnProperty.call(v,"run")&&(v.run===null||
     (Number.isSafeInteger(v.run.id)&&v.run.id>0&&Number.isSafeInteger(v.run.at)&&v.run.at>0&&
      typeof v.run.branch==="string"&&v.run.branch.length<=80&&STATES.includes(v.run.state)));
+}
+function normalizeBatch(raw,now){
+  if(!raw||!Array.isArray(raw.workflow_runs))throw Error("invalid dataset");
+  const rows={};
+  for(const w of WORKFLOWS){
+    // API path is exact; production-only filter for the data publisher.
+    const r=raw.workflow_runs.find(x=>x.path===".github/workflows/"+w.id&&(!w.branch||x.head_branch===w.branch));
+    if(r)rows[w.id]=normalizeRuns({workflow_runs:[r]},w,now);
+  }
+  return rows;
+}
+function validBatch(v){
+  return !!v&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).every(k=>WORKFLOWS.some(w=>w.id===k)&&validRun(v[k]));
 }
 const runPolicy={interval:5*MIN,retryInterval:5*MIN,maxCacheAge:24*H,maxSourceAge:24*H,validate:validRun};
 function workflowView(w,r,now){
@@ -1094,14 +1118,41 @@ async function requestJSON(url,headers,timeout=4){
 async function collect(core,hub,geo,source,lunar,fm,options={}){
   const now=options.clock||Date.now,get=options.getJSON||requestJSON;
   const headers={"Accept":"application/vnd.github+json","User-Agent":"WidgetInfrastructure/1.2"};
-  // Fetch each known workflow independently so frequent scheduled runs cannot obscure CI.
-  // Individual cache/lease and hour-long failure backoff limit anonymous API traffic.
-  const jobs=WORKFLOWS.map(async w=>{
-    const key="operations.workflow.v1."+w.id;
-    const url=API+w.id+"/runs?per_page=1"+(w.branch?"&branch="+w.branch:"");
-    const r=await hub.refresh(key,options.manual?{...runPolicy,force:true,recover:true}:runPolicy,async()=>({value:normalizeRuns(await get(url,headers),w,now()),sourceAt:now()}));
-    return workflowView(w,r,now());
-  });
+  // One five-minute repository-level request instead of three. Preserve
+  // existing provider throttling across release upgrades.
+  const batchPolicy={...runPolicy,validate:validBatch};
+  const oldThrottle=WORKFLOWS.map(w=>hub.attemptInfo?.("operations.workflow.v1."+w.id))
+    .find(a=>a&&["HTTP 403","HTTP 429"].includes(a.reason)&&a.retryAt>now());
+  const jobs=(async()=>{
+    const batch=oldThrottle?{...hub.read(batchKey,batchPolicy),execution:"cooldown",reason:oldThrottle.reason}:
+      await hub.refresh(batchKey,options.manual?{...batchPolicy,force:true,recover:true}:batchPolicy,async()=>({
+        value:normalizeBatch(await get(RUNS,headers),now()),sourceAt:now()
+      }));
+    const rows=await Promise.all(WORKFLOWS.map(async w=>{
+      const key="operations.workflow.v1."+w.id,prior=hub.read(key,runPolicy);
+      const current=batch.value?.[w.id];
+      if(current){
+        // Only persist independently when the batch actually obtained a new result.
+        if(batch.execution==="success"){
+          await hub.refresh(key,{...runPolicy,interval:0,force:true,recover:true},async()=>({value:current,sourceAt:batch.fetchedAt}));
+        }
+        if(!prior.value||!prior.fetchedAt||batch.fetchedAt>=prior.fetchedAt)
+          return workflowView(w,{...batch,value:current},now());
+      }
+      // A busy repo may have no CI run in its 30 latest records. Query the
+      // individual workflow only if missing from a successfully refreshed list,
+      // and only once an hour. Never fan out after a list failure or throttle.
+      if(batch.execution==="success"&&!current&&(!prior.fetchedAt||now()-prior.fetchedAt>=H)){
+        const r=await hub.refresh(key,{...runPolicy,interval:H,retryInterval:H},async()=>({
+          value:normalizeRuns(await get(API+w.id+"/runs?per_page=1"+(w.branch?"&branch="+w.branch:""),headers),w,now()),sourceAt:now()
+        }));
+        return workflowView(w,r,now());
+      }
+      if(!current&&batch.execution==="success"&&prior.value)return workflowView(w,prior,now());
+      return workflowView(w,{...prior,execution:batch.execution,reason:batch.reason},now());
+    }));
+    return rows;
+  })();
   // Recover the shared public snapshot through two documented public endpoints.
   // Check schema inside the fetch attempt so an HTML/object/error response can
   // actually trigger the alternate endpoint instead of poisoning the shared cache.
@@ -1117,14 +1168,14 @@ async function collect(core,hub,geo,source,lunar,fm,options={}){
     }
     return initial;
   })();
-  const results=await Promise.allSettled([...jobs,publicJob]);
-  const wf=results.slice(0,WORKFLOWS.length).map((r,i)=>r.status==="fulfilled"?r.value:workflowView(WORKFLOWS[i],{},now()));
-  const doc=results[WORKFLOWS.length].status==="fulfilled"?results[WORKFLOWS.length].value:null;
+  const results=await Promise.allSettled([jobs,publicJob]);
+  const wf=results[0].status==="fulfilled"?results[0].value:WORKFLOWS.map(w=>workflowView(w,{},now()));
+  const doc=results[1].status==="fulfilled"?results[1].value:null;
   const pub=publicViews(doc,now()),local=localViews(core,hub,geo,lunar,fm,now());
   return {workflows:wf,publicRows:pub,local,summary:summary(wf,pub,local),publishedAt:doc?.publishedAt||null,
     repositoryState:doc?.status||"missing",repositoryExecution:doc?.execution||"unknown",repositoryReason:doc?.reason||null};
 }
-module.exports={WORKFLOWS,REPO,WEB,normalizeRuns,workflowView,publicViews,localViews,summary,age,collect};
+module.exports={WORKFLOWS,REPO,WEB,RUNS,normalizeRuns,workflowView,publicViews,localViews,summary,age,collect};
 
 };
 /*
@@ -4836,7 +4887,7 @@ function satRequire(name){
 }
 module.exports=satRequire("src/index.js");
 };
-const RELEASE_VERSION = "preview-14";
+const RELEASE_VERSION = "preview-15";
 
 const cache = Object.create(null);
 function load(name) {

@@ -36,3 +36,9 @@ The hourly workflow is scheduled at minute 17 UTC on default branch production. 
 - Explicit app refresh rechecks GPS, weather and NWS subject to rate limits; normal repository consumers now share alternate GitHub endpoint and validated wrapper handling. The widget's bounded fetch budget leaves room for direct NASA recovery before processing an older image.
 - ISS uses the published feed first; if missing or aged, direct CelesTrak fallback is gated at two hours per phone, persisted even on failure; reject older orbital elements. Provider may still return old epochs. Workflow polling retries transient failures after five minutes; HTTP 403/429 retain at least one-hour backoff. Manual Refresh all also checks operations state.
 - iOS still controls actual widget reloads; no GitHub action can force Scriptable widget execution. No mandatory Shortcut or silent code upgrade.
+
+## Preview 15 — operations and ISS refinement
+- Dec 26 phone report after enabling GPS: weather, NWS, tides, tide display, lunar image, NOAA stations and repository ingestion fresh; ISS retained usable orbital data but reported a failed refresh; workflow checks cached.
+- Retain a newer valid local ISS epoch when the fresh repository provides an older one, without rewriting source or fetch timestamps or reporting a spurious failure. Real direct fetch errors remain visible; do not bypass the two-hour attempt gate.
+- Poll the repository Actions run list once per five minutes instead of three requests. Match exact workflow paths and production branch, retain individual cached records, and perform per-workflow recovery at most hourly only when a successful list omits a workflow. Existing HTTP 403/429 cooldown is honored across migration. Manual summary includes safe workflow error reasons.
+- The provider's orbital epoch may remain older than the six-hour public health target even after a successful fetch. Phone rendering and provider data age remain separate.

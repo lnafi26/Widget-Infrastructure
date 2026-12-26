@@ -70,7 +70,7 @@ function makeHub(store,clock=Date.now){
         return snapshot(key,policy,"success");
       } catch(e) {
         const message=String(e?.message||"");
-        reason=/^(?:HTTP [1-5][0-9]{2}|timeout|invalid dataset|regressing source time|cache write failed|invalid JSON|response too large|network unavailable|Invalid public snapshot|refresh budget exhausted)$/.test(message)?message:"refresh failed";
+        reason=/^(?:HTTP [1-5][0-9]{2}|timeout|invalid dataset|regressing source time|cache write failed|invalid JSON|response too large|network unavailable|Invalid public snapshot|refresh budget exhausted|orbit unavailable or provider cooldown)$/.test(message)?message:"refresh failed";
         cooldowns.set(key,clock()+Math.max(60000,policy.retryInterval??policy.interval));
         return {...snapshot(key,policy,"failure"),reason};
       }finally{if(token)try{store.finish(key,token,clock(),success,reason);}catch(_){}}
@@ -78,7 +78,7 @@ function makeHub(store,clock=Date.now){
     pending.set(key,task);
     try{return await task;}finally{pending.delete(key);}
   }
-  return {read:snapshot,refresh};
+  return {read:snapshot,refresh,attemptInfo:key=>store.attemptInfo?.(key)};
 }
 // A saved observer is usable for six hours, but is never relabeled as live GPS.
 function usableObserver(r,now){return !!r?.value&&locationValid(r.value)&&finite(r.sourceAt)&&r.sourceAt<=now&&now-r.sourceAt<=6*60*MIN;}

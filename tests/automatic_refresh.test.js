@@ -158,3 +158,18 @@ test("normal widget refresh uses alternate public endpoint and manual retry does
  const opts={fm:f,clock:()=>now,gps:async()=>({lat:10,lon:20}),getJSON:async url=>{urls.push(url);if(url===pub.URL)throw Error("HTTP 503");if(url===pub.API)return {schema:1,publishedAt:now,datasets:{}};throw Error("HTTP 429");}};
  const r=await service.run("iss-tracker",opts);assert.match(r.repository,/fresh/);assert.deepEqual(urls,[pub.URL,pub.API,geo.urls.iss]);
 });
+
+test("newer local ISS elements do not regress or cause repeated false failures",async()=>{
+ const service=bundle(),f=fm(),now=Date.now(),store=createStore(f),calls=[];
+ function tle(at){
+   const date=new Date(at),year=date.getUTCFullYear(),day=(at-Date.UTC(year,0,1))/86400000+1;
+   const check=s=>{s=s.padEnd(68," ").slice(0,68);return s+[...s].reduce((a,x)=>a+(/\d/.test(x)?Number(x):x==="-"?1:0),0)%10;};
+   return geo.normalizeISS(check("1 25544U 98067A   "+String(year%100).padStart(2,"0")+day.toFixed(8).padStart(12,"0")+"  .00000000  00000-0  00000-0 0  999")+"\n"+check("2 25544  51.0000  10.0000 0001000  10.0000  10.0000 15.0000000000000"),now);
+ }
+ const newest=tle(now-H),older=tle(now-4*H);
+ const hub=core.makeHub(store,()=>now);await hub.refresh(geo.keys.iss,geo.policies.iss,async()=>newest);
+ const r=await service.run("iss-tracker",{fm:f,clock:()=>now,manual:true,gps:async()=>({lat:10,lon:20}),
+   getJSON:async url=>{calls.push(url);if(url===pub.URL)return {schema:1,publishedAt:now,datasets:{iss:{fetchedAt:now,value:older.value}}};throw Error("unexpected request");}});
+ assert.equal(r.iss,"fresh / cache / newer local orbit");assert.deepEqual(calls,[pub.URL]);
+ assert.equal(hub.read(geo.keys.iss,geo.policies.iss).sourceAt,newest.sourceAt);
+});

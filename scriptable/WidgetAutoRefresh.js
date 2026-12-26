@@ -113,18 +113,28 @@ async function run(name,options={}){
   const issTask=async()=>{
     if(!iss)return;
     const shared=await publicTask;
+    const prior=hub.read(geo.keys.iss,geo.policies.iss);
+    // A newer local orbit is valid even if GitHub publishes an older epoch.
+    // Do not treat a non-regression guard or routine provider cooldown as failure.
+    if(prior.status==="fresh"&&shared?.iss&&shared.iss.sourceAt<prior.sourceAt&&shared.status==="fresh"&&clock()-(shared.issCheckedAt||0)<3*H){
+      report.iss="fresh / cache / newer local orbit";return;
+    }
+    let origin="repository";
     report.iss=status(await hub.refresh(geo.keys.iss,manualPolicy(geo.policies.iss),async()=>{
-      const prior=hub.read(geo.keys.iss,geo.policies.iss);
       // Prefer repository elements, but recover directly if the publisher is unavailable.
       // Keep actual epoch and throttle all direct attempts to once per two hours.
       if(shared?.iss&&shared.status==="fresh"&&clock()-(shared.issCheckedAt||0)<3*H&&(!prior.value||shared.iss.sourceAt>=prior.sourceAt))return shared.iss;
       if(geo.reserveISS(store,clock())){
-        try{return geo.normalizeISS(await getJSON(geo.urls.iss,{},true,8192),clock());}
-        catch(e){if(!shared?.iss)throw e;}
+        try{
+          const direct=geo.normalizeISS(await getJSON(geo.urls.iss,{},true,8192),clock());
+          if(prior.value&&direct.sourceAt<prior.sourceAt)throw Error("regressing source time");
+          origin="CelesTrak";return direct;
+        }catch(e){if(!shared?.iss||prior.value&&shared.iss.sourceAt<prior.sourceAt)throw e;}
       }
       if(shared?.iss&&(!prior.value||shared.iss.sourceAt>=prior.sourceAt))return shared.iss;
-      throw Error("Repository orbit unavailable");
+      throw Error("orbit unavailable or provider cooldown");
     }));
+    if(report.iss.includes(" / success"))report.iss+=" / "+origin;
   };
   const lunarTask=async()=>{
     if(!moon)return;
@@ -163,7 +173,7 @@ async function run(name,options={}){
     if(!all||!manual)return;
     const ops=importModule("WidgetOperations");
     const d=await ops.collect(core,hub,geo,source,lunar,fm,{clock,manual:true,getJSON:(url,headers)=>getJSON(url,headers)});
-    report.operations=d.workflows.map(w=>w.label+": "+w.status).join(" / ");
+    report.operations=d.workflows.map(w=>w.label+": "+w.status+(w.reason?" ("+w.reason+")":"")).join(" / ");
   };
   const tasks=[["weather",weatherTask()],["tides",tideTask()],["iss",issTask()],["lunar",lunarTask()],["operations",operationsTask()]];
   const results=await Promise.allSettled(tasks.map(x=>x[1]));
