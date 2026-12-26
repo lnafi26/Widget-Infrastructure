@@ -87,7 +87,7 @@ def semantic(source, body):
         assert isinstance(raw,str) and len(raw)>200, "missing revision text"
         fields={}
         for label in ("Tier","Real Name","Reality","Status","Powers and Abilities","Attack Potency","Speed","Durability"):
-            m=re.search(r"(?im)^\\s*(?:\\|\\s*|\\*{0,3}|'{0,3})"+re.escape(label)+r"\\s*(?:'{0,3})\\s*[:=]\\s*(.+)",raw)
+            m=re.search(r"(?im)^\s*(?:[|*]+\s*)?"+r"\x27*"+re.escape(label)+r"\x27*\s*[:=]\s*(.+)",raw)
             fields[label]=bool(m)
             if label=="Tier" and m:
                 fields["tier_candidate"]=m.group(1)[:180]
@@ -132,7 +132,7 @@ def main():
     sources.append(dict(group="tide",name="NOAA Battery reference predictions",kind="predictions",url="https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?"+urllib.parse.urlencode(query)))
     for title in ("Sentry","Captain America (Sam Wilson)","Mister Fantastic","Iron Man","Cyclops","Daredevil","Nick Fury","Daisy Johnson"):
         for host in ("marvel","vsbattles"):
-            query=dict(action="query",format="json",redirects=1,prop="revisions|pageimages",rvprop="ids|content",rvslots="main",titles=title+" (Marvel Cinematic Universe)" if host=="vsbattles" else title)
+            query=dict(action="query",format="json",redirects=1,prop="revisions|pageimages",rvprop="ids|content",rvslots="main",titles=({"Sentry":"Sentry (Marvel Cinematic Universe)","Captain America (Sam Wilson)":"Falcon (Marvel Cinematic Universe)","Cyclops":"Cyclops (X-Men Movies)"}.get(title,title+" (Marvel Cinematic Universe)") if host=="vsbattles" else {"Sentry":"Robert Reynolds (Earth-199999)","Captain America (Sam Wilson)":"Samuel Wilson (Earth-199999)","Mister Fantastic":"Reed Richards (Earth-828)","Iron Man":"Anthony Stark (Earth-199999)","Cyclops":"Scott Summers (Earth-10005)","Daredevil":"Matthew Murdock (Earth-199999)","Nick Fury":"Nicholas Fury (Earth-199999)","Daisy Johnson":"Daisy Johnson (Earth-199999)"}[title]))
             sources.append(dict(group="shield",name=host+" candidate "+title,kind="wiki",url="https://"+host+".fandom.com/api.php?"+urllib.parse.urlencode(query)))
     sources.append(dict(group="shield",name="EDITH sample rows candidate",kind="edith_rows",url="https://datasets-server.huggingface.co/first-rows?dataset=Tomionkkas%2Fedith-marvel-corpus&config=default&split=train"))
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
