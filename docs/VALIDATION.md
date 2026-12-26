@@ -15,4 +15,6 @@ Production and data remain unchanged until review. Existing standalone astronomy
 
 ## NASA 2027 boundary verification
 
-NASA Dial-A-Moon displayed and decoded both the first and last 2027 hourly images at 730×730 pixels using the migrated asset host and JCR item path. The resolver now uses that path for 2027. This supersedes the earlier provisional URL failure; focused CI confirmation remains pending. No images mirrored or released.
+NASA Dial-A-Moon displayed and decoded both the first and last 2027 hourly images at 730×730 pixels using the migrated asset host and JCR item path. The resolver now uses that path for 2027. This supersedes the earlier provisional URL failure; focused CI confirmation subsequently passed. No images mirrored or released.
+
+- [Focused NASA diagnostics 51886620706](https://github.com/lnafi26/Widget-Infrastructure/actions/runs/51886620706), commit `81f83339e14abb44be04658433c27a05d5abef50`: **6/6** format checks passed, including both 2027 boundaries, current/next-day 2026 frames, reference 2026 frame and Blue Marble (1024×512). [CI 51886620709](https://github.com/lnafi26/Widget-Infrastructure/actions/runs/51886620709) succeeded; 23 Python tests passed. Browser-confirmed 2027 boundary pixels decoded, while the CI image validation remains header/marker based. Device integration, annual metadata validation and 2028 discovery remain open.
