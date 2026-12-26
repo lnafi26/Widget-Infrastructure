@@ -1,0 +1,9 @@
+# Shared weather HUD development migration
+
+Source: user-owned Dynamic-Weather-HUD.js and Tactical-Weather-HUD.js workspace copies. Their currently installed or later edited variants may differ. No live phone script overwritten. Preview names are deliberately distinct.
+
+- WidgetDataRefresh-Preview.js is the sole intended writer; both Shared-Preview HUDs consume WidgetDataReader and WeatherHUDPresenter. They do not fetch weather, request GPS or write caches independently.
+- Compatible weather fields, sunrise/sunset and alert state are shared. The Dynamic HUD retains the precipitation bar and advisory presentation, the Tactical HUD retains compact temperature, high/low and next solar event. The old dynamic alert link pointed to a location-specific forecast; the preview uses the generic NWS landing page to avoid embedding device coordinates in widget URLs.
+- Solar times use the snapshot's IANA timezone per event (including DST), not the phone's timezone or a single offset. Forecast day high/low uses the same date key. Missing solar or precipitation data is not invented.
+- A stale forecast can show explicitly marked last-known temperature and high/low for up to 90 minutes, conditional on a fresh observer. No rain timing or solar prediction displayed for stale weather. Expired observer blocks weather presentation rather than claiming the previous location is current. Expired/invalid/unavailable alert state is not rendered as an all-clear. Dynamic preview labels unavailable alerts.
+- Synthetic tests prove separate consumers of a common store share one generation; mocked Scriptable rendering checks no GPS or network calls and verifies key text. Actual iOS rendering, installed variants, Apple Weather adapter, live Open-Meteo/NWS payloads and cross-process writer coordination still require review. The modules are not automatically installed or scheduled. Keep existing scripts as the rollback path.
