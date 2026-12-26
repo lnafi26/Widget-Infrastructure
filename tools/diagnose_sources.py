@@ -87,22 +87,17 @@ def semantic(source, body):
         assert isinstance(raw,str) and len(raw)>200, "missing revision text"
         fields={}
         if "vsbattles" in source["name"]:
-            # Inspect bounded markup around the first tier label, not entire pages.
-            hit=re.search(r"(?i)\bTier\b",raw)
-            if hit: fields["tier_markup_sample"]=raw[max(0,hit.start()-25):hit.start()+100]
             # Wiki links and bold markup can wrap the label itself.
             for line in raw.splitlines():
                 plain=re.sub(r"\[\[([^\]|]+)\|([^\]]+)\]\]",r"\2",line)
                 plain=re.sub(r"\x27{2,}","",plain.replace("[[","").replace("]]",""))
                 match=re.match(r"(?i)^\s*[*| ]*Tier\s*[:=]\s*(.+)",plain)
                 if match:
-                    fields["tier_candidate"]=match.group(1)
+                    fields["tier_label_detected"]=True
                     break
         for label in ("Tier","Real Name","Reality","Status","Powers and Abilities","Attack Potency","Speed","Durability"):
             m=re.search(r"(?im)^\s*(?:[|*]+\s*)?"+r"\x27*"+re.escape(label)+r"(?:\x27*\s*[:=]|\s*[:=]\x27*)\s*(.+)",raw)
-            fields[label]=bool(m) or (label=="Tier" and "tier_candidate" in fields)
-            if label=="Tier" and m:
-                fields["tier_candidate"]=m.group(1)[:180]
+            fields[label]=bool(m) or (label=="Tier" and fields.get("tier_label_detected",False))
         return {"title":page["title"],"revision":rev.get("revid"),"revision_bytes":len(raw.encode()),"fields":fields,"portrait_metadata":bool(page.get("thumbnail"))}
     if kind == "edith_rows":
         obj=json.loads(body)
@@ -144,7 +139,7 @@ def main():
     sources.append(dict(group="tide",name="NOAA Battery reference predictions",kind="predictions",url="https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?"+urllib.parse.urlencode(query)))
     for title in ("Sentry","Captain America (Sam Wilson)","Mister Fantastic","Iron Man","Cyclops","Daredevil","Nick Fury","Daisy Johnson"):
         for host in ("marvel","vsbattles"):
-            query=dict(action="query",format="json",redirects=1,prop="revisions|pageimages",rvprop="ids|content",rvslots="main",titles=({"Sentry":"The Sentry (Marvel Cinematic Universe)","Captain America (Sam Wilson)":"Falcon (Marvel Cinematic Universe)","Cyclops":"Cyclops (X-Men Film Series)"}.get(title,title+" (Marvel Cinematic Universe)") if host=="vsbattles" else {"Sentry":"Robert Reynolds (Earth-199999)","Captain America (Sam Wilson)":"Samuel Wilson (Earth-199999)","Mister Fantastic":"Reed Richards (Earth-828)","Iron Man":"Anthony Stark (Earth-199999)","Cyclops":"Scott Summers (Earth-10005)","Daredevil":"Matthew Murdock (Earth-199999)","Nick Fury":"Nicholas Fury (Earth-199999)","Daisy Johnson":"Daisy Johnson (Earth-199999)"}[title]))
+            query=dict(action="query",format="json",redirects=1,prop="revisions|pageimages",rvprop="ids|content",rvslots="main",titles=({"Sentry":"The Sentry (Marvel Cinematic Universe)","Captain America (Sam Wilson)":"Falcon (Marvel Cinematic Universe)","Cyclops":"Cyclops (FOX)","Daisy Johnson":"Quake (Marvel Cinematic Universe)"}.get(title,title+" (Marvel Cinematic Universe)") if host=="vsbattles" else {"Sentry":"Robert Reynolds (Earth-199999)","Captain America (Sam Wilson)":"Samuel Wilson (Earth-199999)","Mister Fantastic":"Reed Richards (Earth-828)","Iron Man":"Anthony Stark (Earth-199999)","Cyclops":"Scott Summers (Earth-10005)","Daredevil":"Matthew Murdock (Earth-199999)","Nick Fury":"Nicholas Fury (Earth-199999)","Daisy Johnson":"Daisy Johnson (Earth-199999)"}[title]))
             sources.append(dict(group="shield",name=host+" candidate "+title,kind="wiki",url="https://"+host+".fandom.com/api.php?"+urllib.parse.urlencode(query)))
     sources.append(dict(group="shield",name="EDITH sample rows candidate",kind="edith_rows",url="https://datasets-server.huggingface.co/first-rows?dataset=Tomionkkas%2Fedith-marvel-corpus&config=default&split=train"))
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
