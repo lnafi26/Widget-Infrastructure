@@ -47,46 +47,53 @@ async function asset(rel){
     return result;
   }catch(e){console.log("Asset: "+String(e));return null;}
 }
-const w=new ListWidget();
-w.setPadding(9,11,9,11);w.spacing=0;
+const w=new ListWidget();w.setPadding(9,11,9,11);w.spacing=0;
 w.refreshAfterDate=new Date(Math.min(now+15*MIN,(Math.floor(now/SLOT)+1)*SLOT));
 function line(s,t,n,c,b=false,mono=false){const x=s.addText(String(t));x.font=mono?Font.mediumMonospacedSystemFont(n):b?Font.semiboldSystemFont(n):Font.systemFont(n);x.textColor=new Color(c);x.lineLimit=1;x.minimumScaleFactor=0.65;return x;}
 function rule(s,c){const x=s.addStack();x.size=new Size(0,1);x.backgroundColor=new Color(c,0.45);}
-function field(s,label,value,c){line(s,label,7,c,false,true);line(s,value||"UNVERIFIED",10,"E5EDF3",true);}
-if(!data){w.backgroundColor=new Color("08141E");w.addSpacer();line(w,"INTELLIGENCE ARCHIVE",12,"86BCD6",true);line(w,"Open Scriptable to download",12,"FFFFFF");w.addSpacer();}
+function field(s,label,value,c){const x=s.addStack();x.layoutVertically();x.spacing=1;line(x,label,8,c,false,true);line(x,value,11,"E5EDF3",true);return x;}
+function frame(image,c){
+ const d=new DrawContext();d.size=new Size(156,168);d.opaque=false;d.respectScreenScale=false;
+ d.setFillColor(new Color("101D28"));d.fillRect(new Rect(0,0,156,168));
+ d.setStrokeColor(new Color(c,0.15));d.setLineWidth(1);
+ for(let i=12;i<156;i+=16){const p=new Path();p.move(new Point(i,0));p.addLine(new Point(i,168));d.addPath(p);d.strokePath();}
+ for(let i=12;i<168;i+=16){const p=new Path();p.move(new Point(0,i));p.addLine(new Point(156,i));d.addPath(p);d.strokePath();}
+ if(image){const s=image.size,k=Math.min(144/s.width,156/s.height);d.drawImageInRect(image,new Rect((156-s.width*k)/2,(168-s.height*k)/2,s.width*k,s.height*k));}
+ else{const sym=SFSymbol.named("person.crop.circle").image;d.drawImageInRect(sym,new Rect(45,45,66,66));}
+ d.setStrokeColor(new Color(c,0.85));d.setLineWidth(2);
+ for(const [x,y,dx,dy] of [[3,3,1,1],[153,3,-1,1],[3,165,1,-1],[153,165,-1,-1]]){const p=new Path();p.move(new Point(x+dx*16,y));p.addLine(new Point(x,y));p.addLine(new Point(x,y+dy*16));d.addPath(p);d.strokePath();}
+ return d.getImage();
+}
+if(!data){w.backgroundColor=new Color("08141E");w.addSpacer();line(w,"INTELLIGENCE ARCHIVE",12,"86BCD6",true,true);line(w,"Open Scriptable to download",12,"FFFFFF");w.addSpacer();}
 else{
  const p=data.characters.find(r=>r.id===args.widgetParameter)||data.characters[Math.floor(now/SLOT)%data.characters.length];
- const a=data.agencies[p.agency],c=a.accent,muted="A0B0BD";
- const idx=String(data.characters.indexOf(p)+1).padStart(3,"0");
- const total=String(data.characters.length).padStart(3,"0");
- const gradient=new LinearGradient();gradient.colors=[new Color(a.background),new Color("080D14")];gradient.locations=[0,1];w.backgroundGradient=gradient;
+ const a=data.agencies[p.agency],c=a.accent,muted="A2B2C0";
+ const g=new LinearGradient();g.colors=[new Color(a.background),new Color("080D14")];g.locations=[0,1];w.backgroundGradient=g;
  const [badge,portrait]=await Promise.all([asset(a.badge),asset(p.portrait)]);
  const header=w.addStack();header.centerAlignContent();
- if(badge){const im=header.addImage(badge);im.imageSize=new Size(23,23);header.addSpacer(6);}
- const brand=header.addStack();brand.layoutVertically();line(brand,a.name,13,c,true);line(brand,"INTELLIGENCE DIVISION",7,muted,false,true);
- header.addSpacer();const clearance=header.addStack();clearance.setPadding(3,5,3,5);clearance.borderWidth=0.7;clearance.borderColor=new Color(c,0.65);clearance.cornerRadius=2;line(clearance,"RESTRICTED",8,c,false,true);
+ if(badge){const im=header.addImage(badge);im.imageSize=new Size(22,22);header.addSpacer(5);}
+ const h=header.addStack();h.layoutVertically();line(h,a.name,12,c,true);line(h,"INTELLIGENCE DIVISION",8,muted,false,true);
+ header.addSpacer();line(header,"RESTRICTED",9,c,true,true);
  w.addSpacer(4);rule(w,c);w.addSpacer(5);
- const body=w.addStack();body.centerAlignContent();
- const left=body.addStack();left.layoutVertically();left.size=new Size(79,0);left.spacing=2;
- const frame=left.addStack();frame.layoutVertically();frame.size=new Size(79,76);frame.borderWidth=0.7;frame.borderColor=new Color(c,0.65);frame.backgroundColor=new Color(c,0.08);frame.setPadding(3,3,3,3);
- if(portrait){const im=frame.addImage(portrait);im.imageSize=new Size(70,68);im.centerAlignImage();}
- else{
- const dc=new DrawContext();dc.size=new Size(72,68);dc.opaque=false;dc.respectScreenScale=false;
- dc.setStrokeColor(new Color(c,0.16));dc.setLineWidth(0.5);
- for(let i=8;i<72;i+=8){const q=new Path();q.move(new Point(i,0));q.addLine(new Point(i,68));dc.addPath(q);dc.strokePath();}
- for(let i=8;i<68;i+=8){const q=new Path();q.move(new Point(0,i));q.addLine(new Point(72,i));dc.addPath(q);dc.strokePath();}
- dc.setStrokeColor(new Color(c,0.85));dc.setLineWidth(1.3);
- for(const [x,y,sx,sy] of [[3,3,1,1],[69,3,-1,1],[3,65,1,-1],[69,65,-1,-1]]){const q=new Path();q.move(new Point(x+sx*9,y));q.addLine(new Point(x,y));q.addLine(new Point(x,y+sy*9));dc.addPath(q);dc.strokePath();}
- dc.setTextColor(new Color(c));dc.setFont(Font.mediumMonospacedSystemFont(8));dc.setTextAlignedCenter();dc.drawTextInRect("IMAGE",new Rect(0,24,72,12));dc.drawTextInRect("PENDING",new Rect(0,36,72,12));const im=frame.addImage(dc.getImage());im.imageSize=new Size(71,68);im.centerAlignImage();
- }
- line(left,"SUBJECT "+idx,8,c,false,true).centerAlignText();
- body.addSpacer(9);const col=body.addStack();col.layoutVertically();col.spacing=1;
- line(col,"SUBJECT DESIGNATION",7,muted,false,true);line(col,p.name.toUpperCase(),19,"FFFFFF",true);line(col,p.identity||"Identity unverified",10,muted);
- const fields=col.addStack();const reality=fields.addStack();reality.layoutVertically();field(reality,"CONTINUITY",p.continuity,c);fields.addSpacer(7);const tier=fields.addStack();tier.layoutVertically();field(tier,"VS BATTLES TIER",p.power?.tier,c);
- line(col,"AFFILIATION",7,c,false,true);line(col,p.affiliation||"Unverified",10,"E5EDF3");
- w.addSpacer(3);line(w,"CAPABILITIES  /  "+(p.capabilities||"Pending verification"),9,muted);
- w.addSpacer();rule(w,c);w.addSpacer(3);
- const footer=w.addStack();footer.centerAlignContent();line(footer,"ARCHIVE // "+idx+" OF "+total,8,c,false,true);footer.addSpacer();line(footer,"PERSONNEL DATABASE",8,muted,false,true);
+ const row=w.addStack();row.centerAlignContent();
+ const left=row.addStack();left.layoutVertically();left.spacing=2;
+ const im=left.addImage(frame(portrait,c));im.imageSize=new Size(70,75);
+ line(left,portrait?"SUBJECT IMAGE":"IMAGE PENDING",7,c,false,true).centerAlignText();
+ row.addSpacer(9);
+ const col=row.addStack();col.layoutVertically();col.spacing=2;
+ line(col,"SUBJECT DESIGNATION",8,c,false,true);
+ line(col,p.name.toUpperCase(),18,"FFFFFF",true);
+ line(col,p.identity||"Identity unverified",10,muted);
+ const fields=col.addStack();fields.centerAlignContent();
+ field(fields,"CONTINUITY",p.continuity,c);fields.addSpacer(8);field(fields,"VS TIER",p.power?.tier||"Unverified",c);
+ line(col,"AFFIL. / "+(p.affiliation||"Unverified"),9,muted,false,true);
+ w.addSpacer(4);
+ line(w,"CAP / "+(p.capabilities||"Pending verification"),9,"D4DFE8");
+ w.addSpacer(4);rule(w,c);w.addSpacer(3);
+ const footer=w.addStack();footer.centerAlignContent();
+ line(footer,"PERSONNEL ARCHIVE",8,muted,false,true);footer.addSpacer();
+ const num=String(data.characters.indexOf(p)+1).padStart(3,"0");
+ line(footer,num+" / "+String(data.characters.length).padStart(3,"0"),8,c,true,true);
  const url=p.sources?.find(s=>s.kind==="official")?.url;if(typeof url==="string"&&url.startsWith("https://"))w.url=url;
 }
 Script.setWidget(w);if(!config.runsInWidget)await w.presentMedium();Script.complete();
