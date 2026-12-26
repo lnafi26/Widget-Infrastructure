@@ -1,17 +1,17 @@
 // Variables used by Scriptable.
 // icon-color: deep-blue; icon-glyph: satellite;
-// ISS Tracker HUD V2 — NASA Blue Marble globe.
+// ISS Tracker HUD V4 — Astronomy HUD (original adaptive layout).
 // Free CelesTrak GP data + satellite.js 5.0.0 (MIT).
 const MIN=60000, HOUR=60*MIN, RAD=Math.PI/180;
 const fm=FileManager.local(), dir=fm.documentsDirectory();
 const now=Date.now();
-const AMBER="E9C58C", WHITE="FFFFFF", GRAY="B8BCC5";
+const AMBER="E9C58C", WHITE="FFFFFF", GRAY="B8BCC5", WARN="E7836E";
+const SMALL=config.runsInWidget?config.widgetFamily==="small":args.widgetParameter!=="medium";
 const w=new ListWidget();
 w.backgroundStyle="transparent";
-w.setPadding(8,10,8,10);
+w.setPadding(8,8,8,8);
 w.spacing=0;
 w.refreshAfterDate=new Date(now+5*MIN);
-const file=n=>fm.joinPath(dir,n);
 async function library(){
   const a=importModule("satellite-5.0.0-reviewed");
   if(typeof a.propagate!=="function"||typeof a.twoline2satrec!=="function")throw Error("Reviewed orbital library required");
@@ -105,14 +105,10 @@ function findPass(sat,rec,loc,from){
   return null;
 }
 function nextPass(sat,e,loc){return findPass(sat,e.rec,loc,now);}
-// Existing local RGB texture is optional; no automatic network or executable downloads.
+// Reuse original NASA Blue Marble cache; explicit app preview may recover it.
 const TW=512,TH=256,GL=256;
-const TEX="astro-blue-marble-512x256-v1.rgb";
 function dataBytes(b){return Data.fromBytes(Array.from(b));}
-async function texture(){
-  try{const a=new Uint8Array(fm.read(file(TEX)).getBytes());if(a.length===TW*TH*3)return a;}catch(_){}
-  return null;
-}
+async function texture(){return importModule("WidgetEarthTexture").get(fm,!config.runsInWidget);}
 // A small, lossless RGBA PNG encoder (stored DEFLATE blocks), so normal
 // widget refreshes do not need a browser/WebView or a PNG decoder library.
 function pngRGBA(rgba,width,height){
@@ -239,38 +235,57 @@ function globe(sat,rec,pos,tex){
   return {image:c.getImage(),realistic};
 }
 async function main(){
-  text(w,"ISS · ORBITAL TRACKER",12,WHITE,true);
+  w.addSpacer();
+  text(w,"ISS TRACKER",11,GRAY,true).centerAlignText();
   w.addSpacer(2);
   try{
     const [sat,loc,tex]=await Promise.all([library(),gps(),texture()]);
     const e=await elements(sat),p=orbital(sat,e.rec,now);
     if(!p)throw Error("Position unavailable");
+    // Preserve the shared provider's stricter freshness gate; never predict
+    // passes from expired elements merely to match the old visual layout.
     const age=Math.max(0,(now-e.epoch)/HOUR),old=e.status!=="fresh"||age>6;
-    const row=w.addStack();row.centerAlignContent();
     const graphic=globe(sat,e.rec,p,tex);
-    const im=row.addImage(graphic.image);im.imageSize=new Size(128,128);
-    row.addSpacer(6);
-    const col=row.addStack();col.layoutVertically();col.spacing=0;
     const pass=loc&&!old?nextPass(sat,e,loc):null;
-    text(col,old?"ORBIT DATA STALE":!loc?"GPS REQUIRED":pass&&pass.start<=now?"VISIBLE PASS NOW":"NEXT VISIBLE PASS",9,GRAY,true);
-    text(col,old?"Update data":!loc?"Run in app":pass?pass.start<=now?countdown(pass.end-now)+" left":countdown(pass.start-now):"None in 72h",20,AMBER,true);
-    if(pass){text(col,clock(pass.start)+" · "+Math.round(pass.max)+"° "+compass(pass.az),10);
-      text(col,(pass.end-pass.start<MIN?"<1":Math.round((pass.end-pass.start)/MIN))+" min visible window",10,GRAY);}
-    else{text(col,!loc?"Run shared data refresh":old?"Awaiting fresh elements":"Clear sky assumed",10,GRAY);}
+    const status=old?"Orbit data stale":!loc?"GPS required":pass?pass.start<=now?countdown(pass.end-now)+" left":"Next pass · "+countdown(pass.start-now):"No pass in 72h";
+    if(SMALL){
+      const row=w.addStack();row.addSpacer();
+      const im=row.addImage(graphic.image);im.imageSize=new Size(78,78);row.addSpacer();
+      w.addSpacer(2);
+      text(w,Math.round(p.height*0.621371)+" mi altitude",13,WHITE,true).centerAlignText();
+      text(w,Math.round(p.speed*0.621371).toLocaleString("en-US")+" mph",10,GRAY).centerAlignText();
+      text(w,status,11,old||!loc?WARN:AMBER,true).centerAlignText();
+      if(!graphic.realistic)text(w,"Run in app for Earth",8,WARN).centerAlignText();
+      w.addSpacer();return;
+    }
+    const row=w.addStack();row.centerAlignContent();
+    const im=row.addImage(graphic.image);im.imageSize=new Size(106,106);row.addSpacer(6);
+    const col=row.addStack();col.layoutVertically();col.spacing=0;
+    text(col,old?"ORBIT DATA STALE":!loc?"GPS REQUIRED":pass&&pass.start<=now?"VISIBLE PASS NOW":"NEXT VISIBLE PASS",10,GRAY,true);
+    text(col,old?"Update data":!loc?"Run in app":pass?pass.start<=now?countdown(pass.end-now)+" left":countdown(pass.start-now):"None in 72h",11,old||!loc?WARN:AMBER,true);
+    if(pass){
+      text(col,clock(pass.start)+" · "+Math.round(pass.max)+"° "+compass(pass.az),10);
+      text(col,(pass.end-pass.start<MIN?"<1":Math.round((pass.end-pass.start)/MIN))+" min visible window",10,GRAY);
+    }else{
+      text(col,!loc?"Allow Location in Scriptable":old?"Awaiting fresh elements":"Clear sky assumed",10,GRAY);
+    }
     col.addSpacer(4);
-    text(col,Math.round(p.height)+" km altitude",12);
-    text(col,Math.round(p.speed).toLocaleString("en-US")+" km/h",12);
+    text(col,Math.round(p.height*0.621371)+" mi altitude",13,WHITE,true);
+    text(col,Math.round(p.speed*0.621371).toLocaleString("en-US")+" mph",10,GRAY);
     text(col,p.lat.toFixed(1)+"° "+(p.lon>=0?"+":"")+p.lon.toFixed(1)+"°",10,GRAY);
     const footer=w.addStack();footer.centerAlignContent();
-    text(footer,graphic.realistic?"NASA · "+(loc?"Shared GPS":"No GPS"):"Local Earth texture needed",9,graphic.realistic?GRAY:AMBER);
+    text(footer,graphic.realistic?"NASA · "+(loc?(now-loc.at>2*HOUR?"Saved GPS":"GPS"):"No GPS"):"Run in app for Earth image",9,graphic.realistic?GRAY:WARN);
     footer.addSpacer();
-    text(footer,"Orbit "+Math.round(age)+"h old · "+new Date(now).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}),9,old?AMBER:GRAY);
+    text(footer,"Orbit "+Math.round(age)+"h old · "+new Date(now).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}),9,old?WARN:GRAY);
+    w.addSpacer();
   }catch(e){
-    w.addSpacer();text(w,"ISS data unavailable",17,AMBER,true);
-    text(w,String(e.message||e),11,GRAY);text(w,"Run shared data refresh.",11);w.addSpacer();
+    w.addSpacer();
+    text(w,"ISS data unavailable",13,WARN,true).centerAlignText();
+    text(w,String(e.message||e),10,GRAY).centerAlignText();
+    text(w,"Run in Scriptable",11,AMBER,true).centerAlignText();w.addSpacer();
   }
 }
 await main();
 Script.setWidget(w);
-if(!config.runsInWidget)await w.presentMedium();
+if(!config.runsInWidget){if(SMALL)await w.presentSmall();else await w.presentMedium();}
 Script.complete();
