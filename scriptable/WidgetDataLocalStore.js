@@ -16,17 +16,17 @@ function createStore(fm){
     fm.writeString(attempt(key),JSON.stringify(value));
   }
   return {
-    claim(key,now,interval){
+    claim(key,now,interval,force=false){
       const prev=readAttempt(key);
-      if(prev&&(prev.until>now||prev.retryAt>now))return null;
+      if(prev&&(prev.until>now||(prev.retryAt>now&&!(force&&prev.success===true&&now-prev.at>=60000))))return null;
       const token=String(now)+"-"+Math.random().toString(36).slice(2);
-      saveAttempt(key,{token,until:now+30000,retryAt:now+Math.max(60000,interval)});
+      saveAttempt(key,{token,at:now,until:now+30000,retryAt:now+Math.max(60000,interval)});
       return readAttempt(key)?.token===token?token:null;
     },
     owns(key,token,now){const a=readAttempt(key);return a?.token===token&&a.until>=now;},
     finish(key,token,now,success){
       const a=readAttempt(key);
-      if(a?.token===token)saveAttempt(key,{...a,until:now,retryAt:a.retryAt});
+      if(a?.token===token)saveAttempt(key,{...a,until:now,success,retryAt:success?Math.min(a.retryAt,now+60000):a.retryAt});
     },
     read(key,slot){try{return JSON.parse(fm.readString(path(key,slot)));}catch(_){return null;}},
     write(key,slot,value){

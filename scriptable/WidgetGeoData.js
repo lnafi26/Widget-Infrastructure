@@ -1,6 +1,6 @@
 // Public source adapters; personal station selection and observer stay local.
 const H=3600000,D=24*H,finite=Number.isFinite;
-const keys={iss:"iss.tle.25544.v1",stations:"noaa.prediction-stations.v1",issAttempt:"iss-attempt.v1"};
+const keys={iss:"iss.tle.25544.v1",stations:"noaa.prediction-stations.v1",stationsRecovery:"noaa.prediction-stations.recovery.v1",issAttempt:"iss-attempt.v1"};
 const urls={iss:"https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE",stations:"https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions"};
 function checksum(line){return line.length===69&&/^\d$/.test(line[68])&&Array.from(line.slice(0,68)).reduce((s,x)=>s+(/\d/.test(x)?Number(x):x==="-"?1:0),0)%10===Number(line[68]);}
 function tleEpoch(l1){
@@ -30,6 +30,25 @@ function normalizeStations(raw,now){
   const value=raw.stations.map(s=>({id:typeof s.id==="string"||typeof s.id==="number"?String(s.id):"",name:s.name,lat:number(s.lat),lon:number(s.lng??s.lon)})).filter(validStation);
   if(!validStations(value)||value.length<raw.stations.length*0.90)throw Error("station catalog incomplete");
   return {sourceAt:now,value};
+}
+// Migrate the original compact catalog using its actual file modification time.
+function legacyStations(fm,now){
+  try{
+    const path=fm.joinPath(fm.documentsDirectory(),"tide-stations.json");
+    const at=fm.modificationDate(path)?.getTime();
+    if(!finite(at)||at>now||now-at>30*D)return null;
+    const rows=JSON.parse(fm.readString(path));
+    return normalizeStations({stations:rows},at);
+  }catch(_){return null;}
+}
+function legacyTides(fm,station,now){
+  try{
+    const old=JSON.parse(fm.readString(fm.joinPath(fm.documentsDirectory(),"tide-hud-v2.json")));
+    const at=old.fetched;
+    const value={station,datum:"MLLW",units:"ft",tides:old.tides};
+    if(old.station?.id!==station.id||!finite(at)||at>now||now-at>7*D||!validTides(value)||!covers(value.tides,now-D,now+2*D))return null;
+    return {sourceAt:at,value};
+  }catch(_){return null;}
 }
 function distanceMiles(a,b){
   const r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lon-a.lon)*r;
@@ -103,14 +122,18 @@ function observer(core,hub){
   const r=hub.read("observer.v1",core.policies.location);
   return r.status==="fresh"?{...r.value,at:r.sourceAt}:null;
 }
-function readTide(core,hub,start,end){
+function readTide(core,hub,start,end,fm=null,now=Date.now()){
   const p=observer(core,hub);
   if(!p)return {error:"Location unavailable"};
-  const s=hub.read(keys.stations,policies.stations),station=s.status==="fresh"?nearestStation(s.value,p):null;
+  const s=hub.read(keys.stations,policies.stations),recovery=hub.read(keys.stationsRecovery,policies.stations);
+  const stations=s.status==="fresh"?s.value:recovery.status==="fresh"?recovery.value:fm?legacyStations(fm,now)?.value:null,station=stations?nearestStation(stations,p):null;
   if(!station)return {error:"No nearby NOAA station"};
   const r=hub.read(tideKey(station),policies.tides);
-  if(r.status!=="fresh"||r.value?.station.id!==station.id||!covers(r.value.tides,start,end))
+  if(r.status!=="fresh"||r.value?.station.id!==station.id||!covers(r.value.tides,start,end)){
+    const old=fm?legacyTides(fm,station,now):null;
+    if(old&&covers(old.value.tides,start,end))return {station,tides:old.value.tides,location:{gps:true},error:"Legacy predictions"};
     return {error:"Predictions unavailable"};
+  }
   return {station,tides:r.value.tides,location:{gps:true}};
 }
-module.exports={keys,urls,policies,normalizeISS,normalizeStations,nearestStation,tideKey,tideURL,normalizeTides,covers,reserveISS,refreshGeo,observer,readTide};
+module.exports={keys,urls,policies,normalizeISS,normalizeStations,legacyStations,legacyTides,nearestStation,tideKey,tideURL,normalizeTides,covers,reserveISS,refreshGeo,observer,readTide};

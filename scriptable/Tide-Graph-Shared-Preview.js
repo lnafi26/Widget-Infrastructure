@@ -5,7 +5,8 @@ let c={error:"Run shared data refresh"},issue="";
 function covers(tides,until){return Array.isArray(tides)&&tides.length>=2&&tides[0].time<=start&&tides[tides.length-1].time>=until;}
 try{
   const core=importModule("WidgetDataCore"),geo=importModule("WidgetGeoData"),{createStore}=importModule("WidgetDataLocalStore");
-  c=geo.readTide(core,core.makeHub(createStore(FileManager.local())),start,end);
+  const fm=FileManager.local();
+  c=geo.readTide(core,core.makeHub(createStore(fm)),start,end,fm,t);
 }catch(_){}
 const w=new ListWidget();
   w.backgroundColor=new Color("000000",0);

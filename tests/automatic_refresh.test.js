@@ -46,3 +46,40 @@ test("public ISS accepts rounded real-world epoch and usable older elements",()=
   assert.equal(pub.parse(data,now,geo).iss.value.epoch,epoch);
   assert.equal(pub.parse(data,now+49*H,geo).iss,undefined);
 });
+test("missing repo station catalog recovers original local catalog and usable tides",async()=>{
+ const service=bundle(),f=fm(),now=Date.now(),calls=[];
+ f.modificationDate=()=>new Date(now-MIN);
+ const station={id:"123",name:"Test Station",lat:10,lng:20};
+ f.writeString("/doc/tide-stations.json",JSON.stringify([station]));
+ const raw={predictions:Array.from({length:21},(_,i)=>({t:new Date(now-2*24*H+i*6*H).toISOString().slice(0,16).replace("T"," "),v:i%2?"1":"4",type:i%2?"L":"H"}))};
+ const opts={fm:f,clock:()=>now,gps:async()=>({lat:10,lon:20}),getJSON:async url=>{calls.push(url);if(url===pub.URL)return {schema:1,publishedAt:now,datasets:{}};if(url.includes("product=predictions"))return raw;throw Error("unexpected");}};
+ const result=await service.run("tide",opts);
+ assert.match(result.stations,/fresh.*recovery/);assert.match(result.tides,/fresh/);
+ assert.equal(calls.length,2);
+ assert.equal(geo.readTide(core,core.makeHub(createStore(f),()=>now),now,now+H,f,now).station.id,"123");
+});
+test("manual tide recovery bypasses earlier missing-public cooldown using separate catalog key",async()=>{
+ const service=bundle(),f=fm(),now=Date.now(),calls=[];
+ await core.makeHub(createStore(f),()=>now).refresh(geo.keys.stations,geo.policies.stations,async()=>{throw Error("missing");});
+ const opts={fm:f,clock:()=>now,manual:true,gps:async()=>({lat:10,lon:20}),getJSON:async url=>{
+  calls.push(url);
+  if(url===pub.URL)return {schema:1,publishedAt:now,datasets:{}};
+  if(url===geo.urls.stations)return {stations:[{id:"123",name:"Station",lat:10,lng:20}]};
+  return {predictions:Array.from({length:21},(_,i)=>({t:new Date(now-2*24*H+i*6*H).toISOString().slice(0,16).replace("T"," "),v:i%2?"1":"4",type:i%2?"L":"H"}))};
+ }};
+ const r=await service.run("tide",opts);assert.match(r.stations,/fresh.*recovery/);assert.match(r.tides,/fresh/);assert.equal(calls.length,3);
+});
+test("stale repository lunar frame is replaced by current direct NASA frame, then reused",async()=>{
+ const service=bundle(),f=fm(),now=Date.now(),hour=Math.floor(now/H)*H;let current=null,fetches=0;
+ const cache={readDisplay:()=>current&&{...current,status:current.at===hour?"fresh":"stale"},refresh:async(at,load)=>{await load("https://assets.science.nasa.gov/test");current={at:Math.floor(at/H)*H};return "fresh / network";}};
+ const opts={fm:f,clock:()=>now,lunarCache:cache,decode:()=>({}),fetchMoon:async()=>{fetches++;return {};},getJSON:async()=>({schema:1,publishedAt:now,datasets:{lunar:{fetchedAt:now,value:{frameAt:hour-H,jpeg:"YWJj"}}}})};
+ const result=await service.run("lunar",opts);assert.match(result.lunar,/NASA fallback/);assert.equal(current.at,hour);
+ await service.run("lunar",opts);assert.equal(fetches,1);
+});
+test("manual refresh can recheck after successful attempt while failed cooldown remains enforced",async()=>{
+ const f=fm(),store=createStore(f),now=Date.now();const k="test";
+ const a=store.claim(k,now,5*MIN);store.finish(k,a,now,true);
+ assert.equal(store.claim(k,now+1000,5*MIN,true),null);
+ const b=store.claim(k,now+MIN,5*MIN,true);assert.ok(b);store.finish(k,b,now+MIN,false);
+ assert.equal(store.claim(k,now+2*MIN,5*MIN,true),null);
+});

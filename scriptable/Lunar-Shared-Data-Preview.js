@@ -34,14 +34,7 @@ try{
 try{
   const lunar=importModule("WidgetLunarImages"),cache=lunar.createCache(FileManager.local());
   image=cache.readDisplay(now.getTime());
-  // Opening the preview explicitly may populate the common cache.
-  // Home Screen extension never does network I/O.
-  if(!config.runsInWidget&&image?.status!=="fresh"){
-    try{
-      await cache.refresh(now.getTime(),lunar.fetchImage);
-      image=cache.readDisplay(now.getTime())||image;
-    }catch(e){console.log("NASA lunar refresh: "+String(e));}
-  }
+
 }catch(e){console.log(String(e));}
 widget.addSpacer();
 label("LUNAR PHASE",11,GRAY,true);

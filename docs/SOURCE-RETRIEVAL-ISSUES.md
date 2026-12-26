@@ -61,3 +61,6 @@ Full run [51884039955](https://github.com/lnafi26/Widget-Infrastructure/actions/
 - SRC-01: normalize TLE epochs to integer milliseconds to agree with the Python publisher; accept legacy fractional values within one millisecond. Keep the six-hour provider health warning distinct from the maximum 48-hour usable estimate window.
 - SRC-05: latest public snapshot still contains no station catalog (cooldown); expanded NOAA fetch limit is deployed, but the next eligible successful fetch is not yet verified. Preserve valid station-specific device records.
 - SRC-11: targeted pre-render coordination, persistent per-key advisory claims and retry deadlines, last-good data preservation, and a bounded request budget remove the mandatory Shortcut. Actual iOS execution timing remains outside GitHub's control. Test concurrent refresh, failure recovery and source isolation locally before promotion.
+
+### Preview 10 recovery follow-up
+- Public snapshot at 04:40 UTC: NOAA station catalog absent; current-hour NASA image present. A manual phone refresh cannot create a missing upstream catalog. Added original validated local catalog migration, independently rate-limited in-app NOAA catalog recovery, and current-frame NASA fallback if the scheduled feed lags or fails decoding. No new MTA work.

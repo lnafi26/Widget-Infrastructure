@@ -45,7 +45,7 @@ function makeHub(store,clock=Date.now){
       let token=null,success=false;
       try {
         if(store.claim){
-          token=store.claim(key,clock(),policy.retryInterval??policy.interval);
+          token=store.claim(key,clock(),policy.retryInterval??policy.interval,policy.force===true);
           if(!token)return snapshot(key,policy,"cooldown");
           // Yield briefly so competing widget processes can observe the claim.
           if(typeof Timer!=="undefined")await new Promise(resolve=>Timer.schedule(50,false,resolve));

@@ -16,7 +16,7 @@ ENTRIES = {
     "tide": ("Tide-Graph-Shared-Preview", "widget"),
     "refresh": ("WidgetDataRefresh-Preview", "refresh"),
 }
-VERSION = "preview-9"
+VERSION = "preview-10"
 VENDOR_NAMES = ("astronomy-engine-2.1.19-reviewed", "satellite-5.0.0-reviewed")
 OUTPUT = ROOT / "release" / "preview"
 def source(name):
@@ -61,7 +61,7 @@ const entries = Object.create(null);
     parts.append("""module.exports = { async run(name,runtimeArgs) {
   if (!Object.prototype.hasOwnProperty.call(entries,name)) throw Error("Unknown widget entry");
   if (name !== "refresh" && typeof FileManager !== "undefined" && typeof Request !== "undefined") {
-    try { await load("WidgetAutoRefresh").run(name); }
+    try { await load("WidgetAutoRefresh").run(name,{manual:!config.runsInWidget,budget:config.runsInWidget?8000:24000}); }
     catch(e) { console.log("Shared refresh unavailable: " + String(e)); }
   }
   return entries[name](load,runtimeArgs);

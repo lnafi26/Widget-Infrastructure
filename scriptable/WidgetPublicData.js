@@ -26,13 +26,13 @@ async function retrieve(){
   if(r.response.statusCode!==200||r.response.url!==URL||typeof s!=="string"||s.length>LIMIT)throw Error("Public snapshot unavailable");
   return JSON.parse(s);
 }
-async function sync(core,hub,geo,now=Date.now(),get=retrieve){
-  const policy={interval:15*60000,retryInterval:5*60000,maxCacheAge:2*H,maxSourceAge:2*H,
+async function sync(core,hub,geo,now=Date.now(),get=retrieve,force=false){
+  const policy={interval:force?0:15*60000,force,retryInterval:5*60000,maxCacheAge:2*H,maxSourceAge:2*H,
     validate:d=>{try{parse(d,Date.now(),geo);return true;}catch(_){return false;}}};
   const snap=await hub.refresh("public.repository.v1",policy,async()=>{
     const d=await get();parse(d,Date.now(),geo);return {sourceAt:d.publishedAt,value:d};
   });
-  try{return {...parse(snap.value,Math.max(now,Date.now()),geo),status:snap.status};}catch(_){return {status:"missing"};}
+  try{return {...parse(snap.value,Math.max(now,Date.now()),geo),status:snap.status,execution:snap.execution};}catch(_){return {status:snap.status,execution:snap.execution};}
 }
 async function lunarSync(cache,record,now,decode=s=>Image.fromData(Data.fromBase64String(s))){
   if(!record)return "unavailable / cached if valid";

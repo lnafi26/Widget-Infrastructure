@@ -69,16 +69,16 @@ function createCache(fm){
   return {read,readDisplay,refresh};
 }
 // Shared image fetch used by Refresh all and the explicit in-app lunar preview.
-async function fetchImage(url){
+async function fetchImage(url,timeout=12000){
   const allowed=u=>typeof u==="string"&&/^https:\/\/(svs\.gsfc\.nasa\.gov|assets\.science\.nasa\.gov)\//.test(u);
   if(!allowed(url))throw Error("Unapproved NASA URL");
-  const r=new Request(url);r.timeoutInterval=12;
+  const r=new Request(url);r.timeoutInterval=timeout/1000;
   r.onRedirect=next=>allowed(next.url)?next:null;
   let timer,image;
   try{
     const load=r.loadImage();
     image=typeof Timer==="undefined"?await load:await Promise.race([load,new Promise((_,reject)=>{
-      timer=Timer.schedule(15000,false,()=>reject(Error("NASA timeout")));
+      timer=Timer.schedule(timeout,false,()=>reject(Error("NASA timeout")));
     })]);
   }finally{if(timer)timer.invalidate();}
   if(r.response.statusCode!==200||!allowed(r.response.url))throw Error("NASA HTTP "+r.response.statusCode);
