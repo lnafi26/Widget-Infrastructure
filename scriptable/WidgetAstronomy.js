@@ -8,7 +8,15 @@ function horizontal(A,name,date,p){
 }
 function phaseName(angle){
   if(!Number.isFinite(angle)||angle<0||angle>=360)throw Error("invalid phase angle");
-  return ["New Moon","Waxing Crescent","First Quarter","Waxing Gibbous","Full Moon","Waning Gibbous","Last Quarter","Waning Crescent"][Math.floor((angle+22.5)/45)%8];
+  // Quarter labels are approximate ±6° windows; intervening phases retain direction.
+  if(angle<=6||angle>=354)return "New Moon";
+  if(angle<84)return "Waxing Crescent";
+  if(angle<=96)return "First Quarter";
+  if(angle<174)return "Waxing Gibbous";
+  if(angle<=186)return "Full Moon";
+  if(angle<264)return "Waning Gibbous";
+  if(angle<=276)return "Last Quarter";
+  return "Waning Crescent";
 }
 function moon(A,date,p=null){
   const angle=A.MoonPhase(date),illum=A.Illumination(A.Body.Moon,date).phase_fraction;
