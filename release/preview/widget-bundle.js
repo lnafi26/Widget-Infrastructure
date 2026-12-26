@@ -406,15 +406,34 @@ function horizontal(A,name,date,p){
 }
 function phaseName(angle){
   if(!Number.isFinite(angle)||angle<0||angle>=360)throw Error("invalid phase angle");
-  // Quarter labels are approximate ±6° windows; intervening phases retain direction.
-  if(angle<=6||angle>=354)return "New Moon";
-  if(angle<84)return "Waxing Crescent";
-  if(angle<=96)return "First Quarter";
-  if(angle<174)return "Waxing Gibbous";
-  if(angle<=186)return "Full Moon";
-  if(angle<264)return "Waning Gibbous";
-  if(angle<=276)return "Last Quarter";
+  // Lunar V5 display thresholds: <=0.5% / >=99.5% geometric light,
+  // and +/-3 degrees around either quarter. Shared with the countdown.
+  const light=50*(1-Math.cos(angle*Math.PI/180));
+  if(light<=0.5)return "New Moon";
+  if(light>=99.5)return "Full Moon";
+  if(Math.abs(angle-90)<=3)return "First Quarter";
+  if(Math.abs(angle-270)<=3)return "Last Quarter";
+  if(angle<90)return "Waxing Crescent";
+  if(angle<180)return "Waxing Gibbous";
+  if(angle<270)return "Waning Gibbous";
   return "Waning Crescent";
+}
+function nextPhaseLabel(A,date){
+  const now=date.getTime(),hour=3600000,minute=60000;
+  const name=phaseName(A.MoonPhase(date));
+  let lower=now,upper=now+hour,next=null;
+  for(let i=0;i<240;i++){
+    next=phaseName(A.MoonPhase(new Date(upper)));
+    if(next!==name)break;
+    lower=upper;upper+=hour;next=null;
+  }
+  if(!next)return null;
+  while(upper-lower>minute){
+    const mid=(lower+upper)/2;
+    if(phaseName(A.MoonPhase(new Date(mid)))===name)lower=mid;
+    else upper=mid;
+  }
+  return {name:next,at:upper};
 }
 function moon(A,date,p=null){
   const angle=A.MoonPhase(date),illum=A.Illumination(A.Body.Moon,date).phase_fraction;
@@ -430,7 +449,7 @@ function moon(A,date,p=null){
   }
   return result;
 }
-module.exports={horizontal,moon,phaseName};
+module.exports={horizontal,moon,phaseName,nextPhaseLabel};
 
 };
 factories["WidgetLunarImages"] = function(module, exports, importModule) {
@@ -4279,34 +4298,68 @@ Script.complete();
 
 };
 entries["lunar"] = async function(importModule,args) {
-// New repo-driven lunar preview; original personal lunar source was not supplied.
-// Current phase is locally calculated; image is a separate timestamped NASA cache.
-const w=new ListWidget();w.setPadding(8,8,8,8);w.spacing=2;
-w.backgroundColor=new Color("000000",0);
-function label(stack,s,size,bold=false){const t=stack.addText(s);t.font=bold?Font.semiboldSystemFont(size):Font.systemFont(size);t.lineLimit=1;t.minimumScaleFactor=0.6;return t;}
-const date=new Date(),now=date.getTime(),fm=FileManager.local();
-label(w,"LUNAR CYCLE",12,true);
+// Lunar Phase V5 — original small-widget presentation, shared astronomy and NASA image cache.
+const WHITE="FFFFFF",GRAY="B8BCC5",AMBER="E9C58C",WARN="E7836E";
+const widget=new ListWidget();
+widget.backgroundColor=new Color("000000",0);
+widget.setPadding(8,8,8,8);
+widget.spacing=0;
+const now=new Date(),MINUTE=60000;
+function label(value,size,color,bold=false){
+  const text=widget.addText(String(value));
+  text.font=bold?Font.semiboldSystemFont(size):Font.systemFont(size);
+  text.textColor=new Color(color);
+  text.centerAlignText();
+  text.lineLimit=1;
+  text.minimumScaleFactor=0.65;
+}
+function remaining(at){
+  const minutes=Math.max(0,Math.ceil((at-now.getTime())/MINUTE));
+  const d=Math.floor(minutes/1440),h=Math.floor(minutes%1440/60),m=minutes%60;
+  return d>0?d+"d "+h+"h":h>0?h+"h "+m+"m":m+"m";
+}
+const symbols={
+  "New Moon":"moonphase.new.moon","Waxing Crescent":"moonphase.waxing.crescent",
+  "First Quarter":"moonphase.first.quarter","Waxing Gibbous":"moonphase.waxing.gibbous",
+  "Full Moon":"moonphase.full.moon","Waning Gibbous":"moonphase.waning.gibbous",
+  "Last Quarter":"moonphase.last.quarter","Waning Crescent":"moonphase.waning.crescent"
+};
+let phase=null,next=null,image=null;
 try{
-  const core=importModule("WidgetDataCore"),geo=importModule("WidgetGeoData"),{createStore}=importModule("WidgetDataLocalStore");
-  const hub=core.makeHub(createStore(fm)),observer=geo.observer(core,hub);
-  const A=importModule("astronomy-engine-2.1.19-reviewed"),astro=importModule("WidgetAstronomy"),m=astro.moon(A,date,observer);
-  const previous=A.SearchMoonPhase(0,date,-35)?.date?.getTime();
-  const age=Number.isFinite(previous)&&previous<=now?(now-previous)/86400000:null;
-  const image=importModule("WidgetLunarImages").createCache(fm).read(now);
-  const row=w.addStack();row.centerAlignContent();
-  if(image){const im=row.addImage(image.image);im.imageSize=new Size(90,90);}
-  else {const icons={"New Moon":"🌑","Waxing Crescent":"🌒","First Quarter":"🌓","Waxing Gibbous":"🌔","Full Moon":"🌕","Waning Gibbous":"🌖","Last Quarter":"🌗","Waning Crescent":"🌘"};label(row,icons[m.phase],48);}
-  row.addSpacer(6);const col=row.addStack();col.layoutVertically();
-  label(col,m.phase,16,true);label(col,Math.round(m.illumination*100)+"% illuminated",12);
-  if(age!==null)label(col,age.toFixed(1)+"d since new moon",10);
-  if(observer){
-    const fmt=t=>t?new Date(t).toLocaleString("en-US",{weekday:"short",hour:"numeric",minute:"2-digit"}):"Unavailable";
-    label(col,"Rise · "+fmt(m.moonrise),10);label(col,"Set · "+fmt(m.moonset),10);
-  }else label(col,"Observer unavailable",10);
-  label(w,image?"NASA · "+new Date(image.at).toISOString().slice(5,16).replace("T"," ")+" UTC"+(image.status==="stale"?" · cached":""):"Calculated phase · No NASA image",9);
-}catch(e){label(w,"Lunar data unavailable",13,true);label(w,"Run shared refresh",10);}
-w.refreshAfterDate=new Date(now+15*60000);Script.setWidget(w);
-if(!config.runsInWidget)await w.presentMedium();Script.complete();
+  const A=importModule("astronomy-engine-2.1.19-reviewed");
+  const astro=importModule("WidgetAstronomy");
+  phase=astro.moon(A,now);
+  next=astro.nextPhaseLabel(A,now);
+}catch(e){console.log(String(e));}
+try{
+  image=importModule("WidgetLunarImages").createCache(FileManager.local()).read(now.getTime());
+}catch(e){console.log(String(e));}
+widget.addSpacer();
+label("LUNAR PHASE",11,GRAY,true);
+widget.addSpacer(2);
+let moon;
+if(image){
+  moon=widget.addImage(image.image);
+  moon.cornerRadius=39;
+}else{
+  let symbol;
+  try{symbol=SFSymbol.named(symbols[phase?.phase]||"moon.fill");}catch(e){}
+  if(!symbol)symbol=SFSymbol.named("moon.fill");
+  moon=widget.addImage(symbol.image);
+  moon.tintColor=Color.white();
+}
+moon.imageSize=new Size(78,78);
+moon.centerAlignImage();
+widget.addSpacer(2);
+label(phase?.phase||"Lunar data unavailable",13,WHITE,true);
+label(phase?(phase.illumination*100).toFixed(1)+"% illuminated":"Illumination unavailable",10,GRAY);
+label(next?next.name+" · ~"+remaining(next.at):"Next phase unavailable",11,next?AMBER:WARN,true);
+if(image?.status==="stale")label("Cached image",8,WARN);
+widget.addSpacer();
+widget.refreshAfterDate=new Date(now.getTime()+30*MINUTE);
+Script.setWidget(widget);
+if(!config.runsInWidget)await widget.presentSmall();
+Script.complete();
 
 };
 entries["celestial-radar"] = async function(importModule,args) {

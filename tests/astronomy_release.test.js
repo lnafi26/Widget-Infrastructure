@@ -49,3 +49,40 @@ test("original alert label and on-device forecast link are preserved",()=>{
   const result=p.present({location:"fresh",observer:{lat:40.7,lon:-74},weather,alerts:{status:"fresh",value:a.value}},now);
   assert.equal(result.alert.label,"Expires 8:00a");assert.equal(result.alert.url,"https://forecast.weather.gov/MapClick.php?lat=40.7&lon=-74");
 });
+test("V5 phase label boundaries and countdown share the same classification",()=>{
+  const b=loadBundle(),A=b.testLoad("astronomy-engine-2.1.19-reviewed"),astro=b.testLoad("WidgetAstronomy");
+  assert.equal(astro.phaseName(7),"New Moon");
+  assert.equal(astro.phaseName(85),"Waxing Crescent");
+  assert.equal(astro.phaseName(87),"First Quarter");
+  assert.equal(astro.phaseName(95),"Waxing Gibbous");
+  const date=new Date("2027-01-01T00:00:00Z"),n=astro.nextPhaseLabel(A,date);
+  assert.equal(n.name,"New Moon");
+  assert.ok(n.at>date.getTime()&&n.at<date.getTime()+10*86400000);
+  assert.equal(astro.phaseName(A.MoonPhase(new Date(n.at))),n.name);
+  assert.notEqual(astro.phaseName(A.MoonPhase(new Date(n.at-60000))),n.name);
+});
+test("lunar widget restores V5 small layout, typography, countdown and symbol fallback",async()=>{
+  const labels=[],images=[],spacers=[];let w,previewed=false,completed=false;
+  class ListWidget{
+    constructor(){w=this;}
+    setPadding(...p){this.padding=p;}
+    addSpacer(n){spacers.push(n);}
+    addText(value){const t={value,centerAlignText(){this.centered=true;}};labels.push(t);return t;}
+    addImage(value){const i={value,centerAlignImage(){this.centered=true;}};images.push(i);return i;}
+    async presentSmall(){previewed=true;}
+  }
+  class Color{constructor(hex){this.hex=hex;}static white(){return new Color("FFFFFF");}}
+  class Size{constructor(width,height){Object.assign(this,{width,height});}}
+  const fm={documentsDirectory:()=>"/doc",joinPath:(a,b)=>a+"/"+b,readString(){throw Error("empty cache");}};
+  const b=loadBundle({ListWidget,Color,Size,Font:{semiboldSystemFont:size=>({size,bold:true}),systemFont:size=>({size,bold:false})},SFSymbol:{named:name=>({image:name})},FileManager:{local:()=>fm},config:{runsInWidget:false},Script:{setWidget:x=>assert.equal(x,w),complete:()=>completed=true},console});
+  await b.run("lunar",{});
+  assert.equal(w.spacing,0);assert.deepEqual(w.padding,[8,8,8,8]);
+  assert.equal(labels[0].value,"LUNAR PHASE");assert.equal(labels[0].font.size,11);
+  assert.equal(labels[1].font.size,13);assert.equal(labels[1].textColor.hex,"FFFFFF");
+  assert.match(labels[2].value,/^\d+\.\d% illuminated$/);
+  assert.match(labels[3].value,/ · ~/);assert.equal(labels[3].textColor.hex,"E9C58C");
+  assert.ok(labels.every(x=>x.centered&&x.minimumScaleFactor===0.65));
+  assert.equal(images[0].imageSize.width,78);assert.equal(images[0].imageSize.height,78);assert.ok(images[0].centered);
+  assert.deepEqual(spacers,[undefined,2,2,undefined]);
+  assert.ok(previewed&&completed);
+});
