@@ -1172,9 +1172,9 @@ async function collect(core,hub,geo,source,lunar,fm,options={}){
   // Recover the shared public snapshot through two documented public endpoints.
   // Check schema inside the fetch attempt so an HTML/object/error response can
   // actually trigger the alternate endpoint instead of poisoning the shared cache.
-  const retrieve=()=>source.retrieveWithFallback(geo,now,(url,headers)=>get(url,headers,url===source.URL?(options.manual?7:2):(options.manual?10:3)),options.decodeText);
+  const retrieve=()=>source.retrieveWithFallback(geo,now,(url,headers)=>get(url,headers,url===source.URL?(options.manual&&!options.interactive?7:2):(options.manual&&!options.interactive?10:3)),options.decodeText);
   const publicJob=(async()=>{
-    const initial=await source.sync(core,hub,geo,now(),retrieve,false);
+    const initial=await source.sync(core,hub,geo,now(),retrieve,options.interactive===true);
     // An existing failed shared-cache attempt may have been made by a different
     // widget. Explicit in-app recovery may retry after the existing 60s minimum,
     // except during a known GitHub rate-limit or access restriction.
@@ -1192,6 +1192,37 @@ async function collect(core,hub,geo,source,lunar,fm,options={}){
     repositoryState:doc?.status||"missing",repositoryExecution:doc?.execution||"unknown",repositoryReason:doc?.reason||null};
 }
 module.exports={WORKFLOWS,REPO,WEB,RUNS,normalizeRuns,workflowView,publicViews,localViews,summary,age,collect};
+
+};
+factories["WidgetInteraction"] = function(module, exports, importModule) {
+// Private, explicit two-face state for native Scriptable stack actions.
+// No remote state, code loading, or coordinates. Same widget kind and size
+// intentionally share the selected face because Scriptable exposes no instance ID.
+const KINDS=["iss-tracker","github-operations"];
+const FAMILIES=["small","medium","large","extraLarge","extraLargePortrait"];
+function supported(name,family){return KINDS.includes(name)&&FAMILIES.includes(family);}
+function path(fm,name,family){
+  if(!supported(name,family))throw Error("Unsupported HUD face");
+  return fm.joinPath(fm.documentsDirectory(),"widget-face-"+name+"-"+family+".json");
+}
+function read(fm,name,family){
+  if(!supported(name,family))return "overview";
+  try{return JSON.parse(fm.readString(path(fm,name,family))).face==="details"?"details":"overview";}
+  catch(_){return "overview";}
+}
+function accept(fm,name,family,action){
+  if(!supported(name,family)||!["hud.details","hud.overview"].includes(action?.id))return false;
+  const face=action.id==="hud.details"?"details":"overview";
+  try{fm.writeString(path(fm,name,family),JSON.stringify({face}));
+  return read(fm,name,family)===face;}catch(_){return false;}
+}
+function attach(stack,face){
+  if(typeof stack?.setAction!=="function")return false;
+  const target=face==="details"?"overview":"details";
+  try{stack.setAction("Show "+target,{id:"hud."+target});return true;}
+  catch(_){return false;}
+}
+module.exports={supported,read,accept,attach};
 
 };
 /*
@@ -4903,7 +4934,7 @@ function satRequire(name){
 }
 module.exports=satRequire("src/index.js");
 };
-const RELEASE_VERSION = "preview-16";
+const RELEASE_VERSION = "preview-17";
 
 const cache = Object.create(null);
 function load(name) {
@@ -5500,17 +5531,42 @@ function globe(sat,rec,pos,tex){
 }
 async function main(){
   w.addSpacer();
-  text(w,"ISS TRACKER",11,GRAY,true).centerAlignText();
+  const face=args.face==="details"?"details":"overview",ui=importModule("WidgetInteraction");
+  const head=w.addStack();head.addSpacer();
+  text(head,face==="details"?"ISS TELEMETRY":"ISS TRACKER",11,GRAY,true).centerAlignText();
+  head.addSpacer();ui.attach(head,face);
   w.addSpacer(2);
   try{
-    const [sat,loc,tex]=await Promise.all([library(),gps(),texture()]);
+    const [sat,loc,tex]=await Promise.all([library(),gps(),face==="details"?Promise.resolve(null):texture()]);
     const e=await elements(sat),p=orbital(sat,e.rec,now);
     if(!p)throw Error("Position unavailable");
     // Provider health can warn at 6h; original V4 permits estimates up to 48h.
     const age=Math.max(0,(now-e.epoch)/HOUR),old=e.status!=="fresh"||age>48;
-    const graphic=globe(sat,e.rec,p,tex);
     const pass=loc&&!old?nextPass(sat,e,loc):null;
     const status=old?"Orbit data stale":!loc?"GPS required":pass?pass.start<=now?countdown(pass.end-now)+" left":"Next pass · "+countdown(pass.start-now):"No pass in 72h";
+    if(face==="details"){
+      const info=(parent,label,value,color=WHITE)=>{
+        const line=parent.addStack();line.centerAlignContent();
+        text(line,label,10,GRAY);line.addSpacer(3);text(line,value,11,color,true);
+      };
+      const row=w.addStack();row.layoutHorizontally();
+      const left=row.addStack();left.layoutVertically();
+      info(left,"Altitude",Math.round(p.height*0.621371)+" mi");
+      info(left,"Speed",Math.round(p.speed*0.621371).toLocaleString("en-US")+" mph");
+      info(left,"ISS lat",p.lat.toFixed(1)+"°");
+      info(left,"ISS lon",p.lon.toFixed(1)+"°");
+      info(left,"Orbit age",Math.floor(age)+"h",old||age>6?WARN:AMBER);
+      const right=SMALL?left:row.addStack();
+      if(!SMALL)right.layoutVertically();
+      if(!SMALL)info(right,"Observer",loc?(loc.saved?"Saved GPS":"GPS"):"Unavailable",loc&&!loc.saved?WHITE:WARN);
+      if(loc)info(right,"GPS age",Math.max(0,Math.floor((now-loc.at)/MIN))+"m",loc.saved?WARN:GRAY);
+      info(right,"Pass",pass?clock(pass.start):old?"Orbit stale":loc?"None in 72h":"GPS required",AMBER);
+      if(pass)info(right,"Peak",Math.round(pass.max)+"° "+compass(pass.az),WHITE);
+      w.addSpacer(2);
+      text(w,"Drawn "+new Date(now).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}),8,GRAY).centerAlignText();
+      w.addSpacer();return;
+    }
+    const graphic=globe(sat,e.rec,p,tex);
     if(SMALL){
       const row=w.addStack();row.addSpacer();
       const im=row.addImage(graphic.image);im.imageSize=new Size(78,78);row.addSpacer();
@@ -5696,8 +5752,38 @@ function row(parent,x,isWorkflow=false){
   if(isWorkflow)r.url=x.url;parent.addSpacer(2);
 }
 const small=config.runsInWidget&&config.widgetFamily==="small";
-const head=w.addStack();text(head,"GITHUB OPERATIONS",10,"muted",true);head.addSpacer();
+const face=args.face==="details"?"details":"overview",ui=importModule("WidgetInteraction");
+const head=w.addStack();text(head,face==="details"?"OPERATIONS DETAIL":"GITHUB OPERATIONS",10,"muted",true);head.addSpacer();
+ui.attach(head,face);
 if(!small)text(head,"Drawn "+new Date(now).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}),9,"muted",true);
+if(face==="details"){
+  w.addSpacer(4);
+  function info(parent,label,value,tone="muted"){
+    const r=parent.addStack();text(r,label,10,"white");r.addSpacer(3);text(r,value,9,tone,true);parent.addSpacer(2);
+  }
+  const grid=w.addStack();grid.layoutHorizontally();
+  const left=grid.addStack();left.layoutVertically();
+  if(!small)text(left,"WORKFLOW AGE / CHECK",9,"muted",true);
+  for(const x of d.workflows){
+    info(left,x.label,x.status,x.tone);
+    text(left,ops.age(x.runAt,now)+" ago · check "+ops.age(x.checkedAt,now),8,"muted");
+  }
+  if(!small){
+    grid.addSpacer(8);
+    const right=grid.addStack();right.layoutVertically();
+    text(right,"SOURCE AGE",9,"muted",true);
+    for(const x of d.publicRows){
+      info(right,x.label,ops.age(x.sourceAt,now),x.tone);
+    }
+    const reason=d.repositoryReason||d.repositoryState;
+    text(right,"Feed · "+reason,9,d.repositoryState==="fresh"?"muted":"amber");
+  }
+  w.addSpacer(3);
+  const device=w.addStack();
+  if(small){const n=d.local.filter(x=>x.tone==="green").length;text(device,"Device "+n+"/"+d.local.length+" fresh",9,n===d.local.length&&n>0?"green":"amber",true);}
+  else{text(device,"DEVICE",8,"muted",true);device.addSpacer(3);
+    for(const x of d.local){text(device,x.label,8,x.tone,true);device.addSpacer(3);}}
+}else{
 w.addSpacer(3);text(w,d.summary.label,small?12:15,d.summary.tone,true);
 w.addSpacer(5);
 if(small){
@@ -5722,6 +5808,7 @@ if(small){
 }else{
   text(local,"DEVICE",8,"muted",true);local.addSpacer(3);
   for(const x of d.local){text(local,x.label,8,x.tone,true);local.addSpacer(4);}
+}
 }
 w.addSpacer();
 const footer=w.addStack();text(footer,args.releaseVersion||"Preview",9,"muted");footer.addSpacer();
@@ -5762,9 +5849,33 @@ if(config.runsInWidget){
 };
 module.exports = { async run(name,runtimeArgs) {
   if (!Object.prototype.hasOwnProperty.call(entries,name)) throw Error("Unknown widget entry");
+  let face="overview";
+  // The installed launcher passes only the allowlisted entry name. Scriptable
+  // supplies widgetAction as a native global during a stack-action invocation.
+  if(typeof config!=="undefined"&&config.runsInWidget&&typeof FileManager!=="undefined"){
+    const ui=load("WidgetInteraction"),fm=FileManager.local(),family=config.widgetFamily;
+    if(ui.supported(name,family)){
+      const action=typeof args!=="undefined"?args.widgetAction:null;
+      const accepted=ui.accept(fm,name,family,action);
+      if(accepted){
+        // Persist the requested face before any network work. The system reloads
+        // the widget after the action returns; do not display an app preview.
+        try{
+          if(typeof Request!=="undefined"){
+            if(name==="github-operations"){
+              const core=load("WidgetDataCore"),{createStore}=load("WidgetDataLocalStore");
+              await load("WidgetOperations").collect(core,core.makeHub(createStore(fm)),load("WidgetGeoData"),load("WidgetPublicData"),load("WidgetLunarImages"),fm,{manual:true,interactive:true});
+            }else await load("WidgetAutoRefresh").run(name,{manual:true,budget:6500});
+          }
+        }catch(e){console.log("Interactive refresh unavailable: "+String(e));}
+        Script.complete();return;
+      }
+      face=ui.read(fm,name,family);
+    }
+  }
   if (name !== "refresh" && name !== "github-operations" && typeof FileManager !== "undefined" && typeof Request !== "undefined") {
     try { await load("WidgetAutoRefresh").run(name,{manual:!config.runsInWidget,budget:config.runsInWidget?6000:28000}); }
     catch(e) { console.log("Shared refresh unavailable: " + String(e)); }
   }
-  return entries[name](load,{...runtimeArgs,releaseVersion:RELEASE_VERSION});
+  return entries[name](load,{...runtimeArgs,face,releaseVersion:RELEASE_VERSION});
 }};

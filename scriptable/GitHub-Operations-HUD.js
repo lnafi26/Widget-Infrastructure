@@ -20,8 +20,38 @@ function row(parent,x,isWorkflow=false){
   if(isWorkflow)r.url=x.url;parent.addSpacer(2);
 }
 const small=config.runsInWidget&&config.widgetFamily==="small";
-const head=w.addStack();text(head,"GITHUB OPERATIONS",10,"muted",true);head.addSpacer();
+const face=args.face==="details"?"details":"overview",ui=importModule("WidgetInteraction");
+const head=w.addStack();text(head,face==="details"?"OPERATIONS DETAIL":"GITHUB OPERATIONS",10,"muted",true);head.addSpacer();
+ui.attach(head,face);
 if(!small)text(head,"Drawn "+new Date(now).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}),9,"muted",true);
+if(face==="details"){
+  w.addSpacer(4);
+  function info(parent,label,value,tone="muted"){
+    const r=parent.addStack();text(r,label,10,"white");r.addSpacer(3);text(r,value,9,tone,true);parent.addSpacer(2);
+  }
+  const grid=w.addStack();grid.layoutHorizontally();
+  const left=grid.addStack();left.layoutVertically();
+  if(!small)text(left,"WORKFLOW AGE / CHECK",9,"muted",true);
+  for(const x of d.workflows){
+    info(left,x.label,x.status,x.tone);
+    text(left,ops.age(x.runAt,now)+" ago · check "+ops.age(x.checkedAt,now),8,"muted");
+  }
+  if(!small){
+    grid.addSpacer(8);
+    const right=grid.addStack();right.layoutVertically();
+    text(right,"SOURCE AGE",9,"muted",true);
+    for(const x of d.publicRows){
+      info(right,x.label,ops.age(x.sourceAt,now),x.tone);
+    }
+    const reason=d.repositoryReason||d.repositoryState;
+    text(right,"Feed · "+reason,9,d.repositoryState==="fresh"?"muted":"amber");
+  }
+  w.addSpacer(3);
+  const device=w.addStack();
+  if(small){const n=d.local.filter(x=>x.tone==="green").length;text(device,"Device "+n+"/"+d.local.length+" fresh",9,n===d.local.length&&n>0?"green":"amber",true);}
+  else{text(device,"DEVICE",8,"muted",true);device.addSpacer(3);
+    for(const x of d.local){text(device,x.label,8,x.tone,true);device.addSpacer(3);}}
+}else{
 w.addSpacer(3);text(w,d.summary.label,small?12:15,d.summary.tone,true);
 w.addSpacer(5);
 if(small){
@@ -46,6 +76,7 @@ if(small){
 }else{
   text(local,"DEVICE",8,"muted",true);local.addSpacer(3);
   for(const x of d.local){text(local,x.label,8,x.tone,true);local.addSpacer(4);}
+}
 }
 w.addSpacer();
 const footer=w.addStack();text(footer,args.releaseVersion||"Preview",9,"muted");footer.addSpacer();

@@ -170,9 +170,9 @@ async function collect(core,hub,geo,source,lunar,fm,options={}){
   // Recover the shared public snapshot through two documented public endpoints.
   // Check schema inside the fetch attempt so an HTML/object/error response can
   // actually trigger the alternate endpoint instead of poisoning the shared cache.
-  const retrieve=()=>source.retrieveWithFallback(geo,now,(url,headers)=>get(url,headers,url===source.URL?(options.manual?7:2):(options.manual?10:3)),options.decodeText);
+  const retrieve=()=>source.retrieveWithFallback(geo,now,(url,headers)=>get(url,headers,url===source.URL?(options.manual&&!options.interactive?7:2):(options.manual&&!options.interactive?10:3)),options.decodeText);
   const publicJob=(async()=>{
-    const initial=await source.sync(core,hub,geo,now(),retrieve,false);
+    const initial=await source.sync(core,hub,geo,now(),retrieve,options.interactive===true);
     // An existing failed shared-cache attempt may have been made by a different
     // widget. Explicit in-app recovery may retry after the existing 60s minimum,
     // except during a known GitHub rate-limit or access restriction.

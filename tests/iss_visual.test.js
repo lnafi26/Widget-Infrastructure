@@ -8,13 +8,13 @@ const b=load(),sat=b.testLoad("satellite-5.0.0-reviewed");
 function check(s){s=s.padEnd(68," ").slice(0,68);return s+([...s].reduce((a,x)=>a+(/\d/.test(x)?Number(x):x==="-"?1:0),0)%10);}
 const value={l1:check("1 25544U 98067A   26359.25000000  .00000000  00000-0  00000-0 0  999"),
   l2:check("2 25544  51.0000  10.0000 0001000  10.0000  10.0000 15.0000000000000"),epoch};
-async function render(family,realistic,loc=true,stale=false){
+async function render(family,realistic,loc=true,stale=false,face="overview"){
   const labels=[],images=[],previews=[],earth=[];let widget;
   class Stack{
     addText(value){const t={value,centerAlignText(){this.centered=true;}};labels.push(t);return t;}
     addImage(image){const t={image};images.push(t);return t;}
     addStack(){return new Stack();}
-    addSpacer(){}centerAlignContent(){}layoutVertically(){}
+    addSpacer(){}centerAlignContent(){}layoutVertically(){}layoutHorizontally(){}
   }
   class ListWidget extends Stack{
     constructor(){super();widget=this;}setPadding(...p){this.padding=p;}
@@ -29,11 +29,11 @@ async function render(family,realistic,loc=true,stale=false){
   const texture=new Uint8Array(512*256*3).fill(125);
   const modules={"satellite-5.0.0-reviewed":sat,WidgetDataCore:{makeHub:()=>({read:()=>({value,status:stale?"stale":"fresh"})})},
     WidgetGeoData:{cachedISSPass:(fm,core,e,loc,now,compute)=>compute(),keys:{iss:"iss"},policies:{iss:{}},observer:()=>loc?{lat:40.7,lon:-74,at:now}:null},WidgetDataLocalStore:{createStore:()=>({})},
-    WidgetEarthTexture:{get:async()=>realistic?texture:null}};
+    WidgetInteraction:{attach:()=>true},WidgetEarthTexture:{get:async()=>realistic?texture:null}};
   const env={Date:FixedDate,ListWidget,Size,Color,DrawContext,Rect:class{},Point:class{},Path:class{move(){}addLine(){}},
     Data:{fromBytes:x=>x},Image:{fromData:x=>{assert.deepEqual(Array.from(x.slice(0,8)),[137,80,78,71,13,10,26,10]);return {png:true};}},
     Font:{semiboldSystemFont:size=>({size,bold:true}),systemFont:size=>({size,bold:false})},
-    FileManager:{local:()=>({documentsDirectory:()=>"/doc"})},config:{runsInWidget:family!=="preview",widgetFamily:family},args:{widgetParameter:"iss-tracker"},
+    FileManager:{local:()=>({documentsDirectory:()=>"/doc"})},config:{runsInWidget:family!=="preview",widgetFamily:family},args:{widgetParameter:"iss-tracker",face},
     Script:{setWidget:w=>assert.equal(w,widget),complete(){}},importModule:n=>modules[n],console};
   await vm.runInNewContext("(async()=>{"+src+"})()",env);
   return {labels,images,previews,earth,widget};
@@ -78,4 +78,15 @@ test("explicit Earth recovery uses allowed NASA source and stores validated RGB 
   assert.equal((await m.get(fm,true)).length,pixels.length);
   assert.equal(path,"/doc/astro-blue-marble-512x256-v1.rgb");assert.equal(bytes[0],100);
   assert.equal(request.onRedirect({url:"https://example.org/earth"}),null);
+});
+
+test("ISS supplementary face exposes actual orbital and observer ages without drawing the globe",async()=>{
+ const r=await render("small",true,true,false,"details");
+ assert.equal(r.labels[0].value,"ISS TELEMETRY");
+ assert.equal(r.images.length,0);
+ assert.ok(r.labels.some(t=>t.value==="ISS lat"));
+ assert.ok(r.labels.some(t=>t.value==="Orbit age"));
+ assert.ok(r.labels.some(t=>t.value==="GPS age"));
+ assert.ok(r.labels.some(t=>t.value==="Pass"));
+ assert.ok(r.labels.some(t=>t.value.startsWith("Drawn ")));
 });

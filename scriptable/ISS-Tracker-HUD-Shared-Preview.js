@@ -239,17 +239,42 @@ function globe(sat,rec,pos,tex){
 }
 async function main(){
   w.addSpacer();
-  text(w,"ISS TRACKER",11,GRAY,true).centerAlignText();
+  const face=args.face==="details"?"details":"overview",ui=importModule("WidgetInteraction");
+  const head=w.addStack();head.addSpacer();
+  text(head,face==="details"?"ISS TELEMETRY":"ISS TRACKER",11,GRAY,true).centerAlignText();
+  head.addSpacer();ui.attach(head,face);
   w.addSpacer(2);
   try{
-    const [sat,loc,tex]=await Promise.all([library(),gps(),texture()]);
+    const [sat,loc,tex]=await Promise.all([library(),gps(),face==="details"?Promise.resolve(null):texture()]);
     const e=await elements(sat),p=orbital(sat,e.rec,now);
     if(!p)throw Error("Position unavailable");
     // Provider health can warn at 6h; original V4 permits estimates up to 48h.
     const age=Math.max(0,(now-e.epoch)/HOUR),old=e.status!=="fresh"||age>48;
-    const graphic=globe(sat,e.rec,p,tex);
     const pass=loc&&!old?nextPass(sat,e,loc):null;
     const status=old?"Orbit data stale":!loc?"GPS required":pass?pass.start<=now?countdown(pass.end-now)+" left":"Next pass · "+countdown(pass.start-now):"No pass in 72h";
+    if(face==="details"){
+      const info=(parent,label,value,color=WHITE)=>{
+        const line=parent.addStack();line.centerAlignContent();
+        text(line,label,10,GRAY);line.addSpacer(3);text(line,value,11,color,true);
+      };
+      const row=w.addStack();row.layoutHorizontally();
+      const left=row.addStack();left.layoutVertically();
+      info(left,"Altitude",Math.round(p.height*0.621371)+" mi");
+      info(left,"Speed",Math.round(p.speed*0.621371).toLocaleString("en-US")+" mph");
+      info(left,"ISS lat",p.lat.toFixed(1)+"°");
+      info(left,"ISS lon",p.lon.toFixed(1)+"°");
+      info(left,"Orbit age",Math.floor(age)+"h",old||age>6?WARN:AMBER);
+      const right=SMALL?left:row.addStack();
+      if(!SMALL)right.layoutVertically();
+      if(!SMALL)info(right,"Observer",loc?(loc.saved?"Saved GPS":"GPS"):"Unavailable",loc&&!loc.saved?WHITE:WARN);
+      if(loc)info(right,"GPS age",Math.max(0,Math.floor((now-loc.at)/MIN))+"m",loc.saved?WARN:GRAY);
+      info(right,"Pass",pass?clock(pass.start):old?"Orbit stale":loc?"None in 72h":"GPS required",AMBER);
+      if(pass)info(right,"Peak",Math.round(pass.max)+"° "+compass(pass.az),WHITE);
+      w.addSpacer(2);
+      text(w,"Drawn "+new Date(now).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}),8,GRAY).centerAlignText();
+      w.addSpacer();return;
+    }
+    const graphic=globe(sat,e.rec,p,tex);
     if(SMALL){
       const row=w.addStack();row.addSpacer();
       const im=row.addImage(graphic.image);im.imageSize=new Size(78,78);row.addSpacer();
