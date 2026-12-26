@@ -79,6 +79,14 @@ class RetrievalTests(unittest.TestCase):
             with self.assertRaises(FetchError):
                 SafeRedirect().redirect_request(req,None,302,"",{},target)
 
+    def test_nasa_redirect_allowlist(self):
+        req=urllib.request.Request("https://svs.gsfc.nasa.gov/vis/example")
+        target="https://assets.science.nasa.gov/content/example"
+        redirect=SafeRedirect().redirect_request(req,None,302,"",{},target)
+        self.assertEqual(redirect.full_url,target)
+        with self.assertRaises(FetchError):
+            SafeRedirect().redirect_request(req,None,302,"",{},"https://assets.science.nasa.gov.example.com/content")
+        
     def test_probe_invalid_payload_not_retried(self):
         client=self.client([FakeResponse(b"not json")])
         result=probe({"name":"test","url":"https://example.org/item","kind":"json"},client)
