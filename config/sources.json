@@ -1,1 +1,89 @@
-{"schema_version":1,"sources":[]}
+{
+  "schema_version": 1,
+  "sources": [
+    {
+      "group": "lunar",
+      "name": "NASA SVS lunar 2026",
+      "url": "https://svs.gsfc.nasa.gov/vis/a000000/a005500/a005587/frames/730x730_1x1_30p/moon.0001.jpg",
+      "kind": "jpeg"
+    },
+    {
+      "group": "iss",
+      "name": "CelesTrak ISS",
+      "url": "https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE",
+      "kind": "tle"
+    },
+    {
+      "group": "iss",
+      "name": "NASA Blue Marble",
+      "url": "https://svs.gsfc.nasa.gov/vis/a000000/a002900/a002915/bluemarble-1024.png",
+      "kind": "png"
+    },
+    {
+      "group": "iss",
+      "name": "satellite.js",
+      "url": "https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js",
+      "kind": "js"
+    },
+    {
+      "group": "celestial",
+      "name": "Astronomy Engine",
+      "url": "https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js",
+      "kind": "js"
+    },
+    {
+      "group": "celestial",
+      "name": "D3 stars",
+      "url": "https://raw.githubusercontent.com/ofrohn/d3-celestial/master/data/stars.6.json",
+      "kind": "geojson"
+    },
+    {
+      "group": "celestial",
+      "name": "D3 constellation lines",
+      "url": "https://raw.githubusercontent.com/ofrohn/d3-celestial/master/data/constellations.lines.json",
+      "kind": "geojson"
+    },
+    {
+      "group": "tide",
+      "name": "NOAA stations",
+      "url": "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions",
+      "kind": "stations"
+    },
+    {
+      "group": "shield",
+      "name": "EDITH metadata",
+      "url": "https://huggingface.co/api/datasets/Tomionkkas/edith-marvel-corpus",
+      "kind": "json"
+    },
+    {
+      "group": "shield",
+      "name": "MCUAPI characters",
+      "url": "https://mcuapi.up.railway.app/api/v1/characters",
+      "kind": "json"
+    },
+    {
+      "group": "shield",
+      "name": "MCUAPI snapshot candidate",
+      "url": "https://cdn.jsdelivr.net/gh/AugustoMarcelo/mcuapi@master/data/characters.json",
+      "kind": "json"
+    },
+    {
+      "group": "shield",
+      "name": "Marvel Database API",
+      "url": "https://marvel.fandom.com/api.php?action=query&format=json&titles=Sentry",
+      "kind": "json"
+    },
+    {
+      "group": "shield",
+      "name": "VS Battles API",
+      "url": "https://vsbattles.fandom.com/api.php?action=query&format=json&titles=Sentry_(Marvel_Cinematic_Universe)",
+      "kind": "json"
+    },
+    {
+      "group": "shield",
+      "name": "FanArchive candidate",
+      "url": "https://vsbattles.fanarchive.co/",
+      "kind": "html"
+    }
+  ]
+}

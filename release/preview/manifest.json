@@ -1,0 +1,18 @@
+{
+  "bundle": {
+    "bytes": 289410,
+    "path": "release/preview/widget-bundle.js",
+    "sha256": "10325dd1db1f5ad0393607ca007830eaa92b8f4d3600a8e7c4632ad4ef8dd059"
+  },
+  "channel": "preview",
+  "entries": {
+    "celestial-radar": "widget",
+    "dynamic-weather": "widget",
+    "iss-tracker": "widget",
+    "lunar": "widget",
+    "refresh": "refresh",
+    "tide": "widget"
+  },
+  "schema": 1,
+  "version": "preview-8"
+}

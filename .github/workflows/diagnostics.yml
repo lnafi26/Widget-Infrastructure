@@ -1,0 +1,36 @@
+name: Source diagnostics
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [production]
+    paths:
+      - 'tools/diagnose_sources.py'
+      - 'config/sources.json'
+      - 'pipelines/**'
+      - '.github/workflows/diagnostics.yml'
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # PRs verify NASA migration without repeatedly polling CelesTrak and wikis.
+      - if: github.event_name == 'pull_request'
+        run: python3 -m tools.diagnose_sources --nasa-only
+      - if: github.event_name == 'workflow_dispatch'
+        run: python3 -m tools.diagnose_sources
+      - if: github.event_name == 'workflow_dispatch'
+        run: python3 -m pipelines.astronomy_preview --report diagnostic-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: source-diagnostic-report
+          path: |
+            diagnostic-report.json
+            preview-output/manifest.json
+            preview-output/health.json
+          retention-days: 7

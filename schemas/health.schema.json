@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "datasets"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "datasets": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "execution",
+          "freshness"
+        ],
+        "properties": {
+          "execution": {
+            "enum": [
+              "success",
+              "failure",
+              "running",
+              "queued",
+              "unknown",
+              "cancelled"
+            ]
+          },
+          "freshness": {
+            "enum": [
+              "fresh",
+              "stale",
+              "missing",
+              "invalid"
+            ]
+          },
+          "source_timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "max_age_seconds": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "failure_class": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "checked_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}
