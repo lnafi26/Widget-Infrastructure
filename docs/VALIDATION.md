@@ -5,3 +5,10 @@ Source diagnostics [run 51883476745](https://github.com/lnafi26/Widget-Infrastru
 The Operations HUD and Sync Manager are development previews. The SHIELD preview uses eight resolved identity titles and explicit unknown fields. No external portraits, wiki text, or datasets are redistributed. No scripts are automatically installed or executed.
 
 Production and data remain unchanged until review. Existing standalone astronomy scripts remain the fallback. No scheduled workflows or remote publication enabled.
+
+## Resilience and NASA migration batch
+
+- [CI run 51884253844](https://github.com/lnafi26/Widget-Infrastructure/actions/runs/51884253844): passed; 23 Python tests independently passed, including retry/cooldown, redirect allowlisting, content-size limits, last-good metadata recovery, epoch regression, lunar year boundaries and ambiguous tier grouping.
+- [Full diagnostics 51884039955](https://github.com/lnafi26/Widget-Infrastructure/actions/runs/51884039955): 30/36 probes passed before NASA redirect allowlist correction. All eight VS Battles titles matched; four candidate keyed alignments and four single-unkeyed profiles. No actual rating values or source prose published. Four astronomy preview datasets staged, ISS marked stale.
+- [Focused NASA diagnostics 51884253824](https://github.com/lnafi26/Widget-Infrastructure/actions/runs/51884253824): 4/6 passed following the narrow NASA allowlist update. The 2026 reference/current/next-day frames and Blue Marble were restored; both provisional 2027 first/last hourly URLs returned HTTP 404. NASA's official 2027 article exists, but the migrated hourly asset path must still be verified from the new Dial-A-Moon service. Do not mark the 2027 registry entry operational or substitute an incorrect-year image.
+- Full live diagnostics now manual, focused NASA gate on relevant PRs, offline CI remains automatic. No future schedules or public dataset writes enabled. Local last-known-good recovery is tested; cross-run persistent storage and rate limiting remain unimplemented.
