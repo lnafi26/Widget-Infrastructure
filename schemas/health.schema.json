@@ -35,9 +35,24 @@
               "missing",
               "invalid"
             ]
+          },
+          "source_timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "max_age_seconds": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "failure_class": {
+            "type": "string"
           }
         }
       }
+    },
+    "checked_at": {
+      "type": "string",
+      "format": "date-time"
     }
   }
 }
