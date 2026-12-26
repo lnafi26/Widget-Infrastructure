@@ -1,6 +1,6 @@
-# GitHub Operations HUD — Preview 12
+# GitHub Operations HUD — Preview 13
 
-Install reviewed preview-12 through the unchanged repository launcher. Add a medium Scriptable widget using the launcher and parameter `github-operations`; small is supported. App preview shows the medium view and then a detailed status report. Tap the widget to open GitHub Actions; workflow rows link to the latest run when supported. Release version is injected from the verified bundle's build metadata.
+Install reviewed preview-13 through the unchanged repository launcher. Add a medium Scriptable widget using the launcher and parameter `github-operations`; small is supported. App preview shows the medium view and then a detailed status report. Tap the widget to open GitHub Actions; workflow rows link to the latest run when supported. Release version is injected from the verified bundle's build metadata.
 
 ## Reference review
 
@@ -10,8 +10,12 @@ Install reviewed preview-12 through the unchanged repository launcher. Add a med
 - [GitHub REST docs](https://docs.github.com/en/rest/actions/workflow-runs#list-workflow-runs-for-a-workflow) support public unauthenticated read-only queries; per-workflow queries prevent frequent scheduled runs from hiding CI, and branch scope is production for the live publisher only (CI/diagnostics show the latest execution on any branch).
 
 ## Data model and behavior
-- Three independent latest workflow checks, 15-minute desired interval, one-hour failure cooldown. Each persists its last good record separately in existing two-slot device cache. The public data feed uses the same shared cache as the other widgets. No extra NASA/NOAA/CelesTrak requests. No token, GPS lookup or personal-data upload.
+- Three independent latest workflow checks, 5-minute desired interval, one-hour failure cooldown. Each persists its last good record separately in existing two-slot device cache. The public data feed uses the same shared cache as the other widgets. No extra NASA/NOAA/CelesTrak requests. No token, GPS lookup or personal-data upload.
 - Provider execution and actual data age are independent. A healthy publisher run does not mean all providers supplied fresh data. Normal scheduled cooldown is not failure. Recalculate Moon age against one hour, ISS against six hours, station metadata against 30 days, matching publisher. A stale publication is degraded independently of source age. Device ISS usability can remain valid longer than provider health.
 - Local observations: GPS, weather, NWS, compact tide view, Moon image, ISS cache. Read only; no foreground or background refresh of private widgets triggered by this HUD. Local stale/missing is not an upstream outage.
 - Status labels and age are explicitly distinguished from unobserved/expired records. The live workflow is overdue if its latest observed run has not updated in two hours; CI and diagnostics are manual/PR workflows and do not use that schedule threshold.
-- Preview 12 adds a new entry without changing the five approved renderers or existing production schedule. The medium layout and in-app detail report are unverified on real iPhone; mock render and synthetic failure tests are included. No private repository monitoring or automated incident creation in this version.
+- Preview 13 adds a new entry without changing the five approved renderers or existing production schedule. The medium layout and in-app detail report are unverified on real iPhone; mock render and synthetic failure tests are included. No private repository monitoring or automated incident creation in this version.
+
+### Preview 13 cadence
+The widget now requests a five-minute redraw and polls each workflow when its cached check is five minutes old (up to 36 public workflow requests/hour if continuously invoked). The shared public feed remains on its existing 15-minute device-ingestion target, with hourly server publication. Existing one-hour workflow failure backoff remains in force; iOS and shared API limits can delay checks. No changes to the other five widgets.
+- If the shared public feed cannot be read, the HUD attempts the alternate public GitHub Contents endpoint even on Home Screen invocation (unless the raw request is throttled); the API's JSON/base64 response is accepted only after decoding and validating the same data contract. This populates the existing shared cache, not an independent copy. Explicit app preview may recover an earlier missing-cache failure subject to its one-minute eligibility and throttle/access checks. Missing feed transport is shown as `FEED OFFLINE`, distinct from a confirmed missing provider dataset. See the footer and app preview diagnostic for the reason.

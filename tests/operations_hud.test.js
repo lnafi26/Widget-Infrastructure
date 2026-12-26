@@ -42,10 +42,10 @@ test("operations shares repository cache, never requests GPS/weather and rate li
  calls=[];
  const b=await ops.collect(core,core.makeHub(store,clock),geo,source,lunar,f,{clock,getJSON:get});
  assert.equal(calls.length,0);assert.equal(b.workflows[1].reason,"HTTP 429");
- now+=16*MIN;
+ now+=6*MIN;
  await ops.collect(core,core.makeHub(store,clock),geo,source,lunar,f,{clock,getJSON:get});
  assert.ok(!calls.some(x=>x.includes("/ci.yml/")));
- assert.equal(calls.length,3);
+ assert.equal(calls.length,2); // shared repository stays on its 15-minute cache target
 });
 test("actual bundle renders medium operations HUD without user location or provider requests",async()=>{
  const paths=[],labels=[],stacks=[],fm=memory(),now=Date.now();
@@ -68,5 +68,25 @@ test("actual bundle renders medium operations HUD without user location or provi
   Color:class{},Size:class{},Font:{systemFont:()=>({}),semiboldSystemFont:()=>({})},Script:{setWidget:()=>rendered=true,complete(){}}};
  vm.runInNewContext(fs.readFileSync(require("node:path").join(__dirname,"../release/preview/widget-bundle.js"),"utf8"),ctx);
  await ctx.module.exports.run("github-operations",{});
- assert.ok(rendered);assert.ok(labels.includes("GITHUB OPERATIONS"));assert.ok(labels.includes("preview-12"));assert.ok(labels.includes("MISSING"));assert.equal(paths.length,4);
+ assert.ok(rendered);assert.ok(labels.includes("GITHUB OPERATIONS"));assert.ok(labels.includes("preview-13"));assert.ok(labels.includes("MISSING"));assert.equal(paths.length,4);
+});
+test("public feed recovery works automatically through API when raw host fails",async()=>{
+ const f=memory(),now=Date.now(),calls=[];
+ const clock=()=>now,hub=core.makeHub(createStore(f),clock);
+ const doc={schema:1,publishedAt:now,datasets:{},health:{stations:{sourceAt:null,execution:"cooldown"}}};
+ const lunar={createCache:()=>({readDisplay:()=>null})};
+ const get=async url=>{
+   calls.push(url);
+   if(url===source.URL)throw Error("HTTP 404");
+   if(url===source.API)return {encoding:"base64",content:Buffer.from(JSON.stringify(doc)).toString("base64")};
+   const w=ops.WORKFLOWS.find(x=>url.includes("/"+x.id+"/"));assert.ok(w);
+   return {workflow_runs:[run(w,now)]};
+ };
+ const result=await ops.collect(core,hub,geo,source,lunar,f,{clock,getJSON:get,decodeText:s=>Buffer.from(s,"base64").toString("utf8")});
+ assert.ok(calls.includes(source.API));assert.equal(result.repositoryState,"fresh");
+ assert.equal(result.publicRows[2].status,"MISSING");
+ assert.ok(!result.publicRows.some(x=>x.status==="FEED OFFLINE"));
+});
+test("unreadable repository is distinguished from genuine missing source records",()=>{
+ assert.ok(ops.publicViews({status:"missing",execution:"failure",reason:"HTTP 404"},Date.now()).every(x=>x.status==="FEED OFFLINE"));
 });

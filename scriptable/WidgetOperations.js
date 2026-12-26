@@ -31,7 +31,7 @@ function validRun(v){
     (Number.isSafeInteger(v.run.id)&&v.run.id>0&&Number.isSafeInteger(v.run.at)&&v.run.at>0&&
      typeof v.run.branch==="string"&&v.run.branch.length<=80&&STATES.includes(v.run.state)));
 }
-const runPolicy={interval:15*MIN,retryInterval:H,maxCacheAge:24*H,maxSourceAge:24*H,validate:validRun};
+const runPolicy={interval:5*MIN,retryInterval:H,maxCacheAge:24*H,maxSourceAge:24*H,validate:validRun};
 function workflowView(w,r,now){
   const run=r.value?.run;
   const stale=!stamp(r.fetchedAt,now)||now-r.fetchedAt>30*MIN;
@@ -60,7 +60,7 @@ function publicViews(doc,now){
     const reported=stamp(row?.sourceAt,now)?row.sourceAt:null;
     const at=dataAt||reported,execution=typeof row?.execution==="string"?row.execution:"unknown";
     const failure=execution!=="unknown"&&execution!=="success"&&execution!=="cooldown";
-    let status="NO DATA",tone="gray";
+    let status=doc?.status==="missing"?"FEED OFFLINE":"NO DATA",tone="gray";
     if(checked){
       if(!at){status=row?"MISSING":"UNKNOWN";tone=status==="MISSING"?"red":"gray";}
       else if(now-at>maxAge){status="STALE";tone="amber";}
@@ -112,7 +112,7 @@ async function requestJSON(url,headers,timeout=4){
   }catch(e){if(String(e?.message)==="timeout")throw e;throw Error("network unavailable");}
   finally{if(timer)timer.invalidate();}
   if(r.response?.statusCode!==200)throw Error("HTTP "+(r.response?.statusCode||0));
-  if(typeof s!=="string"||s.length>2000000)throw Error("response too large");
+  if(typeof s!=="string"||s.length>2800000)throw Error("response too large");
   try{return JSON.parse(s);}catch(_){throw Error("invalid JSON");}
 }
 async function collect(core,hub,geo,source,lunar,fm,options={}){
@@ -126,13 +126,37 @@ async function collect(core,hub,geo,source,lunar,fm,options={}){
     const r=await hub.refresh(key,runPolicy,async()=>({value:normalizeRuns(await get(url,headers),w,now()),sourceAt:now()}));
     return workflowView(w,r,now());
   });
-  const publicJob=source.sync(core,hub,geo,now(),async()=>{
-    try{return await get(source.URL,{"Cache-Control":"no-cache"});}
-    catch(e){
-      if(!options.manual||["HTTP 429","HTTP 403"].includes(String(e?.message)))throw e;
-      return get(source.API,{"Accept":"application/vnd.github.raw+json","User-Agent":"WidgetInfrastructure/1.2"});
+  // Recover the shared public snapshot through two documented public endpoints.
+  // Check schema inside the fetch attempt so an HTML/object/error response can
+  // actually trigger the alternate endpoint instead of poisoning the shared cache.
+  const parseResponse=raw=>{
+    let doc=raw;
+    if(raw?.encoding==="base64"&&typeof raw.content==="string"&&raw.content.length<=2700000){
+      const b64=raw.content.replace(/\s/g,"");
+      const decode=options.decodeText||((s)=>Data.fromBase64String(s).toRawString());
+      doc=JSON.parse(decode(b64));
     }
-  },false);
+    source.parse(doc,now(),geo);
+    return doc;
+  };
+  const retrieve=async()=>{
+    try{return parseResponse(await get(source.URL,{"Cache-Control":"no-cache"},options.manual?7:2));}
+    catch(e){
+      if(String(e?.message)==="HTTP 429")throw e;
+      return parseResponse(await get(source.API,{"Accept":"application/vnd.github.raw+json","User-Agent":"WidgetInfrastructure/1.3"},options.manual?10:3));
+    }
+  };
+  const publicJob=(async()=>{
+    const initial=await source.sync(core,hub,geo,now(),retrieve,false);
+    // An existing failed shared-cache attempt may have been made by a different
+    // widget. Explicit in-app recovery may retry after the existing 60s minimum,
+    // except during a known GitHub rate-limit or access restriction.
+    if(options.manual&&initial.status==="missing"&&initial.execution==="cooldown"&&
+       !["HTTP 429","HTTP 403"].includes(initial.reason)){
+      return source.sync(core,hub,geo,now(),retrieve,true);
+    }
+    return initial;
+  })();
   const results=await Promise.allSettled([...jobs,publicJob]);
   const wf=results.slice(0,WORKFLOWS.length).map((r,i)=>r.status==="fulfilled"?r.value:workflowView(WORKFLOWS[i],{},now()));
   const doc=results[WORKFLOWS.length].status==="fulfilled"?results[WORKFLOWS.length].value:null;

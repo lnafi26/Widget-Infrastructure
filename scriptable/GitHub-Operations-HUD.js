@@ -9,7 +9,7 @@ try{d=await ops.collect(core,hub,geo,source,lunar,fm,{manual:!config.runsInWidge
 catch(_){d={summary:{label:"NO HEALTH DATA",tone:"gray"},workflows:[],publicRows:[],local:[],repositoryState:"missing"};}
 const w=new ListWidget();
 w.backgroundColor=new Color("0D1117");w.setPadding(10,11,10,11);w.spacing=0;
-w.url=ops.WEB;w.refreshAfterDate=new Date(Date.now()+15*60000);
+w.url=ops.WEB;w.refreshAfterDate=new Date(Date.now()+5*60000);
 function text(stack,value,size,color="white",bold=false){
   const t=stack.addText(String(value));t.font=bold?Font.semiboldSystemFont(size):Font.systemFont(size);
   t.textColor=new Color(palette[color]||palette.white);t.lineLimit=1;t.minimumScaleFactor=.65;return t;
@@ -49,7 +49,9 @@ if(small){
 }
 w.addSpacer();
 const footer=w.addStack();text(footer,args.releaseVersion||"Preview",9,"muted");footer.addSpacer();
-text(footer,"Feed "+ops.age(d.publishedAt,Date.now())+" · "+(d.repositoryState==="fresh"?"read":"check"),9,d.repositoryState==="fresh"?"muted":"amber");
+const feedLabel=d.publishedAt?"Feed "+ops.age(d.publishedAt,Date.now())+(d.repositoryState==="fresh"?"":" · aged"):
+  "Feed "+(d.repositoryReason||d.repositoryExecution||"unavailable");
+text(footer,feedLabel,9,d.repositoryState==="fresh"?"muted":"amber");
 Script.setWidget(w);
 if(!config.runsInWidget){
   await w.presentMedium();
