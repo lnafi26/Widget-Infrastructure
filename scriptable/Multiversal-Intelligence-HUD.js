@@ -47,9 +47,9 @@ async function asset(rel){
     return result;
   }catch(e){console.log("Asset: "+String(e));return null;}
 }
-const w=new ListWidget();w.setPadding(10,12,10,12);w.spacing=0;
+const w=new ListWidget();w.setPadding(8,11,8,11);w.spacing=0;
 w.refreshAfterDate=new Date(Math.min(now+15*MIN,(Math.floor(now/SLOT)+1)*SLOT));
-function line(s,t,n,c,b=false,mono=false){const x=s.addText(String(t));x.font=mono?Font.mediumMonospacedSystemFont(n):b?Font.semiboldSystemFont(n):Font.systemFont(n);x.textColor=new Color(c);x.lineLimit=1;x.minimumScaleFactor=0.65;return x;}
+function line(s,t,n,c,b=false,mono=false){const x=s.addText(String(t));x.font=mono?Font.mediumMonospacedSystemFont(n):b?Font.semiboldSystemFont(n):Font.systemFont(n);x.textColor=new Color(c);x.lineLimit=1;x.minimumScaleFactor=0.82;return x;}
 function rule(s,c){const x=s.addStack();x.size=new Size(0,1);x.backgroundColor=new Color(c,0.45);}
 function field(s,label,value,c){const x=s.addStack();x.layoutVertically();x.spacing=1;line(x,label,10,c,false,true);line(x,value,12,"E5EDF3",true);return x;}
 function frame(image,c){
@@ -72,27 +72,27 @@ else{
  const [badge,portrait]=await Promise.all([asset(a.badge),asset(p.portrait)]);
  const header=w.addStack();header.centerAlignContent();
  if(badge){const im=header.addImage(badge);im.imageSize=new Size(22,22);header.addSpacer(5);}
- const h=header.addStack();h.layoutVertically();line(h,a.name,15,c,true);line(h,"INTELLIGENCE DIVISION",10,muted,false,true);
- header.addSpacer();line(header,"RESTRICTED",10,c,true,true);
+ const h=header.addStack();h.layoutVertically();line(h,a.name,18,c,true);
+ header.addSpacer();line(header,"RESTRICTED",12,c,true,true);
  w.addSpacer(3);rule(w,c);w.addSpacer(3);
- const row=w.addStack();row.centerAlignContent();
+ const row=w.addStack();row.topAlignContent();
  const left=row.addStack();left.layoutVertically();left.spacing=2;
  const im=left.addImage(frame(portrait,c));im.imageSize=new Size(82,88);
- line(left,portrait?"SUBJECT IMAGE":"IMAGE PENDING",9,c,false,true).centerAlignText();
+ 
  row.addSpacer(9);
- const col=row.addStack();col.layoutVertically();col.spacing=2;
- line(col,p.name.toUpperCase(),21,"FFFFFF",true);
- line(col,p.identity||"Identity unverified",12,muted);
- const fields=col.addStack();fields.centerAlignContent();
- field(fields,"CONTINUITY",p.continuity,c);fields.addSpacer(8);field(fields,"POWER TIER",p.power?.tier||"Unverified",c);
- line(col,"Affiliation: "+(p.affiliation||"Unverified"),11,muted);
- w.addSpacer(2);
- line(w,"Capabilities: "+(p.capabilities||"Pending verification"),11,"D4DFE8");
+ const col=row.addStack();col.layoutVertically();col.spacing=1;
+ line(col,p.name.toUpperCase(),26,"FFFFFF",true);
+ line(col,p.identity||"Identity unverified",16,muted);
+ line(col,p.continuity,15,"E5EDF3",true);
+ line(col,"Power tier: "+(p.power?.tier||"Unverified"),15,c,true);
+ line(col,"Affiliation: "+(p.affiliation||"Unverified"),14,muted);
+ w.addSpacer(3);
+ line(w,"Capabilities: "+(p.capabilities||"Pending verification"),14,"D4DFE8");
  w.addSpacer(2);rule(w,c);w.addSpacer(2);
  const footer=w.addStack();footer.centerAlignContent();
- line(footer,"PERSONNEL ARCHIVE",10,muted,false,true);footer.addSpacer();
+ line(footer,"PERSONNEL ARCHIVE",11,muted,false,true);footer.addSpacer();
  const num=String(data.characters.indexOf(p)+1).padStart(3,"0");
- line(footer,num+" / "+String(data.characters.length).padStart(3,"0"),10,c,true,true);
+ line(footer,num+" / "+String(data.characters.length).padStart(3,"0"),11,c,true,true);
  const url=p.sources?.find(s=>s.kind==="official")?.url;if(typeof url==="string"&&url.startsWith("https://"))w.url=url;
 }
 Script.setWidget(w);if(!config.runsInWidget)await w.presentMedium();Script.complete();
