@@ -1,0 +1,29 @@
+name: Personnel catalog
+on:
+  workflow_dispatch:
+    inputs:
+      probe:
+        description: Check candidate wiki identities (read-only)
+        type: boolean
+        default: false
+  pull_request:
+    branches: [main, production]
+    paths:
+      - 'personnel/**'
+      - 'tools/personnel_catalog.py'
+      - 'scriptable/Multiversal-Intelligence-HUD.js'
+      - '.github/workflows/personnel.yml'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m tools.personnel_catalog
+      - run: cp scriptable/Multiversal-Intelligence-HUD.js /tmp/personnel.mjs && node --check /tmp/personnel.mjs
+      - if: github.event_name == 'workflow_dispatch' && inputs.probe
+        run: python3 -m tools.personnel_catalog --probe
