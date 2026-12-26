@@ -77,19 +77,24 @@ else{
  const h=header.addStack();h.layoutVertically();line(h,a.name,18,c,true);
  header.addSpacer();line(header,"RESTRICTED",12,c,true,true);
  w.addSpacer(3);rule(w,c);w.addSpacer(3);
- const row=w.addStack();row.topAlignContent();
- const left=row.addStack();left.layoutVertically();left.spacing=2;
- const im=left.addImage(frame(portrait,c));im.imageSize=new Size(82,88);
- 
- row.addSpacer(9);
- const col=row.addStack();col.layoutVertically();col.spacing=1;
- line(col,p.name.toUpperCase(),26,"FFFFFF",true);
- line(col,p.identity||"Identity unverified",16,muted);
- line(col,p.continuity,15,"E5EDF3",true);
- line(col,"Power tier: "+(p.power?.tier||"Unverified"),15,c,true);
- line(col,"Affiliation: "+(p.affiliation||"Unverified"),14,muted);
+ const row=w.addStack();row.centerAlignContent();
+ const im=row.addImage(frame(portrait,c));im.imageSize=new Size(68,86);
+ row.addSpacer(7);
+ const col=row.addStack();col.layoutVertically();col.spacing=2;
+ line(col,p.name.toUpperCase(),22,"FFFFFF",true);
+ line(col,p.identity||"Identity unverified",15,muted);
+ line(col,p.continuity,12,"E5EDF3",true);
+ line(col,"Affiliation: "+(p.affiliation||"Unverified"),12,muted);
+ row.addSpacer();
+ const tier=row.addStack();tier.layoutVertically();tier.centerAlignContent();tier.size=new Size(76,86);tier.setPadding(5,3,5,3);tier.cornerRadius=4;tier.borderWidth=1;tier.borderColor=new Color(c,0.65);tier.backgroundColor=new Color("101D28");
+ line(tier,"POWER TIER",10,c,true,true).centerAlignText();
+ tier.addSpacer();
+ const rating=typeof p.power?.tier==="string"&&p.power.tier.trim()&&!/^(unknown|unverified|pending)$/i.test(p.power.tier.trim())?p.power.tier.trim():null;
+ if(rating){const t=line(tier,rating,rating.length<=5?27:13,"FFFFFF",true,true);t.lineLimit=3;t.centerAlignText();}
+ else{line(tier,"—",29,"E5EDF3",true,true).centerAlignText();line(tier,"Unverified",10,muted).centerAlignText();}
+ tier.addSpacer();line(tier,"VS Battles",10,c).centerAlignText();
  w.addSpacer(3);
- line(w,"Capabilities: "+(p.capabilities||"Pending verification"),14,"D4DFE8");
+ line(w,"Capabilities: "+(p.capabilities||"Pending verification"),13,"D4DFE8");
  w.addSpacer(2);rule(w,c);w.addSpacer(2);
  const footer=w.addStack();footer.centerAlignContent();
  line(footer,"PERSONNEL ARCHIVE",11,muted,false,true);footer.addSpacer();
