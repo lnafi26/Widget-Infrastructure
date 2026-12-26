@@ -1,30 +1,30 @@
 {
   "schemaVersion": 1,
-  "revision": "2026-12-26-preview-1",
+  "revision": "2026-12-26-preview-6",
   "agencies": {
     "shield": {
       "name": "S.H.I.E.L.D.",
       "accent": "86BCD6",
       "background": "08141E",
-      "badge": "assets/shield.png"
+      "badge": null
     },
     "argus": {
       "name": "A.R.G.U.S.",
       "accent": "A8BC8D",
       "background": "111B17",
-      "badge": "assets/argus.png"
+      "badge": null
     },
     "fbsa": {
       "name": "FBSA",
       "accent": "D58282",
       "background": "1D1018",
-      "badge": "assets/fbsa.png"
+      "badge": null
     },
     "gda": {
       "name": "GDA",
       "accent": "80C5BF",
       "background": "071B20",
-      "badge": "assets/gda.png"
+      "badge": null
     }
   },
   "characters": [
@@ -35,7 +35,7 @@
       "identity": "Robert Reynolds",
       "continuity": "Marvel • MCU",
       "affiliation": null,
-      "capabilities": "Enhanced abilities; Void alter ego",
+      "capabilities": null,
       "sources": [
         {
           "kind": "official",
@@ -60,7 +60,8 @@
         "durability": null,
         "forms": []
       },
-      "status": "curated-seed"
+      "status": "curated-seed",
+      "aliases": []
     },
     {
       "id": "superman-dcu",
@@ -94,7 +95,8 @@
         "durability": null,
         "forms": []
       },
-      "status": "curated-seed"
+      "status": "curated-seed",
+      "aliases": []
     },
     {
       "id": "homelander-tv",
@@ -103,7 +105,7 @@
       "identity": null,
       "continuity": "The Boys • Television",
       "affiliation": "The Seven",
-      "capabilities": "Flight, strength, heat vision",
+      "capabilities": null,
       "sources": [
         {
           "kind": "official",
@@ -128,7 +130,8 @@
         "durability": null,
         "forms": []
       },
-      "status": "curated-seed"
+      "status": "curated-seed",
+      "aliases": []
     },
     {
       "id": "invincible-tv",
@@ -137,7 +140,7 @@
       "identity": "Mark Grayson",
       "continuity": "Invincible • Animation",
       "affiliation": null,
-      "capabilities": "Inherited superhuman abilities",
+      "capabilities": null,
       "sources": [
         {
           "kind": "official",
@@ -162,7 +165,8 @@
         "durability": null,
         "forms": []
       },
-      "status": "curated-seed"
+      "status": "curated-seed",
+      "aliases": []
     }
   ]
 }

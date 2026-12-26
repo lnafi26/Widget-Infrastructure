@@ -1,6 +1,6 @@
 // Variables used by Scriptable.
 // icon-color: deep-blue; icon-glyph: star;
-// Multiversal Intelligence HUD — personnel preview 3
+// Multiversal Intelligence HUD — personnel preview 6
 const BASE="https://raw.githubusercontent.com/lnafi26/Widget-Infrastructure/personnel-preview/personnel/";
 const MIN=60000,HOUR=60*MIN,now=Date.now(),SLOT=3*HOUR;
 const fm=FileManager.local(),root=fm.joinPath(fm.documentsDirectory(),"multiversal-personnel-v1");
@@ -19,7 +19,7 @@ async function request(url,kind){
 }
 let cache=read("catalog.json"),data=valid(cache?.data)?cache.data:null;
 const attempt=read("attempt.json")?.at||0;
-if(!data||now-(cache?.at||0)>=24*HOUR){
+if(!data||cache?.data?.revision!=="2026-12-26-preview-6"||now-(cache?.at||0)>=24*HOUR){
   if(!config.runsInWidget||now-attempt>=30*MIN){
     try{
       fm.writeString(path("attempt.json"),JSON.stringify({at:now}));
@@ -59,7 +59,7 @@ function frame(image,c){
  for(let i=12;i<156;i+=16){const p=new Path();p.move(new Point(i,0));p.addLine(new Point(i,168));d.addPath(p);d.strokePath();}
  for(let i=12;i<168;i+=16){const p=new Path();p.move(new Point(0,i));p.addLine(new Point(156,i));d.addPath(p);d.strokePath();}
  if(image){const s=image.size,k=Math.min(144/s.width,156/s.height);d.drawImageInRect(image,new Rect((156-s.width*k)/2,(168-s.height*k)/2,s.width*k,s.height*k));}
- else{const sym=SFSymbol.named("person.crop.circle").image;d.drawImageInRect(sym,new Rect(45,45,66,66));}
+ else{const sym=SFSymbol.named("person.crop.rectangle").image;d.drawImageInRect(sym,new Rect(45,45,66,66));}
  d.setStrokeColor(new Color(c,0.85));d.setLineWidth(2);
  for(const [x,y,dx,dy] of [[3,3,1,1],[153,3,-1,1],[3,165,1,-1],[153,165,-1,-1]]){const p=new Path();p.move(new Point(x+dx*16,y));p.addLine(new Point(x,y));p.addLine(new Point(x,y+dy*16));d.addPath(p);d.strokePath();}
  return d.getImage();
@@ -69,35 +69,36 @@ else{
  const p=data.characters.find(r=>r.id===args.widgetParameter)||data.characters[Math.floor(now/SLOT)%data.characters.length];
  const a=data.agencies[p.agency],c=a.accent,muted="A2B2C0";
  const g=new LinearGradient();g.colors=[new Color(a.background),new Color("080D14")];g.locations=[0,1];w.backgroundGradient=g;
- const [badge,portrait]=await Promise.all([asset(a.badge),asset(p.portrait)]);
+ const [badge,portrait]=await Promise.all([asset(a.officialBadge),asset(p.officialPortrait)]);
  const header=w.addStack();header.centerAlignContent();
  if(badge){const im=header.addImage(badge);im.imageSize=new Size(22,22);header.addSpacer(5);}
  const h=header.addStack();h.layoutVertically();line(h,a.name,18,c,true);
  header.addSpacer();line(header,"RESTRICTED",12,c,true,true);
  w.addSpacer(3);rule(w,c);w.addSpacer(3);
  const row=w.addStack();row.centerAlignContent();
- const im=row.addImage(frame(portrait,c));im.imageSize=new Size(68,86);
+ const im=row.addImage(frame(portrait,c));im.imageSize=new Size(76,86);
  row.addSpacer(7);
  const col=row.addStack();col.layoutVertically();col.spacing=2;
  line(col,p.name.toUpperCase(),22,"FFFFFF",true);
  line(col,p.identity||"Identity unverified",15,muted);
- line(col,p.continuity,12,"E5EDF3",true);
- line(col,"Affiliation: "+(p.affiliation||"Unverified"),12,muted);
+ line(col,p.continuity.split(" • ")[0],12,"E5EDF3",true);
+ line(col,"Alias(es): "+(p.aliases?.length?p.aliases.join(", "):"Unverified"),12,muted);
+ 
  row.addSpacer();
  const tier=row.addStack();tier.layoutVertically();tier.centerAlignContent();tier.size=new Size(76,86);tier.setPadding(5,3,5,3);tier.cornerRadius=4;tier.borderWidth=1;tier.borderColor=new Color(c,0.65);tier.backgroundColor=new Color("101D28");
- line(tier,"POWER TIER",10,c,true,true).centerAlignText();
+ function centered(t,n,color,b=false){const r=tier.addStack();r.addSpacer();line(r,t,n,color,b).centerAlignText();r.addSpacer();}
+ centered("POWER TIER",10,c,true);
  tier.addSpacer();
  const rating=typeof p.power?.tier==="string"&&p.power.tier.trim()&&!/^(unknown|unverified|pending)$/i.test(p.power.tier.trim())?p.power.tier.trim():null;
  if(rating){const t=line(tier,rating,rating.length<=5?27:13,"FFFFFF",true,true);t.lineLimit=3;t.centerAlignText();}
- else{line(tier,"—",29,"E5EDF3",true,true).centerAlignText();line(tier,"Unverified",10,muted).centerAlignText();}
- tier.addSpacer();line(tier,"VS Battles",10,c).centerAlignText();
+ else{centered("—",29,"E5EDF3",true);centered("Unverified",10,muted);}
+ tier.addSpacer();
  w.addSpacer(3);
- line(w,"Capabilities: "+(p.capabilities||"Pending verification"),13,"D4DFE8");
+ line(w,"Capabilities: "+(p.capabilitySource&&p.capabilities?p.capabilities:"Pending verification"),13,"D4DFE8");
  w.addSpacer(2);rule(w,c);w.addSpacer(2);
  const footer=w.addStack();footer.centerAlignContent();
  line(footer,"PERSONNEL ARCHIVE",11,muted,false,true);footer.addSpacer();
- const num=String(data.characters.indexOf(p)+1).padStart(3,"0");
- line(footer,num+" / "+String(data.characters.length).padStart(3,"0"),11,c,true,true);
+
  const url=p.sources?.find(s=>s.kind==="official")?.url;if(typeof url==="string"&&url.startsWith("https://"))w.url=url;
 }
 Script.setWidget(w);if(!config.runsInWidget)await w.presentMedium();Script.complete();
