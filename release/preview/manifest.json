@@ -1,0 +1,16 @@
+{
+  "bundle": {
+    "bytes": 35465,
+    "path": "release/preview/widget-bundle.js",
+    "sha256": "86f78636578f04cd6b7aff4465732e52075a63198b8c019d1e09b37c9d114502"
+  },
+  "channel": "preview",
+  "entries": {
+    "dynamic-weather": "widget",
+    "refresh": "refresh",
+    "tactical-weather": "widget",
+    "tide": "widget"
+  },
+  "schema": 1,
+  "version": "preview-1"
+}
