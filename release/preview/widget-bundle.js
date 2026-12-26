@@ -4846,21 +4846,21 @@ const w=new ListWidget();
   }
 
   w.addSpacer();
-  label("Tide Graph",13,"FFFFFF",true);
+  label("TIDE CYCLE",12,"B8BCC5",true);
   if (c.station && covers(c.tides,end)) {
     const tides=c.tides,current=heightAt(t,tides);
     const before=heightAt(t-10*60000,tides),after=heightAt(t+10*60000,tides);
     const delta=before!==null&&after!==null?after-before:0;
     const direction=delta>0.02?"Rising":delta < -0.02?"Falling":"Steady";
-    label(c.station.name+(c.location?.gps?"":" · fallback"),10,"C9C9C9");
     if(current!==null) {
       try {
         const im=w.addImage(graph(tides,current));
         im.imageSize=new Size(132,50);im.centerAlignImage();
       } catch(e) { console.log("Graph: "+e); label("Graph unavailable",10,"C9C9C9"); }
-      label("Est. "+current.toFixed(1)+" ft · "+direction,12,"E9C58C",true);
-      label("↑ High "+timeLabel(tides.find(p=>p.type==="H"&&p.time>t)),10);
-      label("↓ Low "+timeLabel(tides.find(p=>p.type==="L"&&p.time>t)),10);
+      label("Est. "+current.toFixed(1)+" ft · "+direction,14,"FFFFFF",true);
+      label(c.station.name+(c.location?.gps?"":" · fallback"),10,"B8BCC5");
+      label("↑ High "+timeLabel(tides.find(p=>p.type==="H"&&p.time>t)),11,"E9C58C",true);
+      label("↓ Low "+timeLabel(tides.find(p=>p.type==="L"&&p.time>t)),11,"E9C58C",true);
       if(c.error) label("Last saved station",8,"C9C9C9");
     } else label("Run shared data refresh",10);
   } else {
