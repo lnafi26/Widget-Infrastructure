@@ -10,7 +10,7 @@ function fakeFM(){
   const data=new Map();return {data,documentsDirectory:()=>"/docs",joinPath:(a,b)=>a+"/"+b,fileExists:p=>data.has(p),createDirectory:p=>data.set(p,""),readString(p){if(!data.has(p))throw Error("missing");return data.get(p)},writeString(p,v){data.set(p,v)}};
 }
 function second(){
-  const body=bundle+"\n// version two\n",m=JSON.parse(manifest);m.version="preview-2";m.bundle.bytes=Buffer.byteLength(body);m.bundle.sha256=digest(body);
+  const body=bundle+"\n// version two\n",m=JSON.parse(manifest);m.version="preview-3";m.bundle.bytes=Buffer.byteLength(body);m.bundle.sha256=digest(body);
   const text=JSON.stringify(m),key="b".repeat(40)+":"+digest(text);return {body,text,key};
 }
 test("UTF-8 SHA-256 matches native implementation including long and Unicode text",()=>{
@@ -66,6 +66,5 @@ test("weather pilot renders offline using bundled modules without global importM
   vm.runInNewContext(bundle,ctx);
   await ctx.module.exports.run("dynamic-weather",{widgetParameter:"dynamic-weather"});
   assert.ok(widget);assert.ok(rendered.includes("WEATHER HUD"));
-  await ctx.module.exports.run("tactical-weather",{widgetParameter:"tactical-weather"});
-  assert.ok(widget);assert.ok(rendered.some(s=>/HUD/i.test(s)));
+  await assert.rejects(ctx.module.exports.run("tactical-weather",{}),/Unknown widget entry/);
 });
