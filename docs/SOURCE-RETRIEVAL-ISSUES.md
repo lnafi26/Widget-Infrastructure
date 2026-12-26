@@ -38,3 +38,11 @@ Updated 2026-12-26 UTC. Development only; no schedules, device changes, release,
 - Hugging Face sample rows and truncation: https://huggingface.co/docs/dataset-viewer/first_rows
 
 No source policy or license clearance is implied by this research.
+
+## Resilience batch (development)
+
+- SRC-01/11: per-run bounded retrieval, classified failures, retry/backoff for transient HTTP/transport errors, host serialization, cooldown, and in-memory exact-URL caching. CelesTrak no immediate retry; one fetch per run, 15-minute in-process cooldown on transient failure. This is not a persistent cross-run rate limit or conditional-request cache; avoid frequent workflow dispatches.
+- SRC-01/11: astronomy preview consumes successful diagnostic metadata without a second network request, preserves local checksum-verified snapshots across failed refreshes and rejects regressing epochs. Content-addressed metadata files avoid replacing the previous snapshot before manifest update. GitHub runners are ephemeral, so durable last-good publication and inter-run rate control remain gated.
+- SRC-02: extracted UTC frame registry; 2027 first and last frames included in live diagnostic checks, leap year and rollover logic tested offline. JPEG dimensions checked at SOF header, not full image decoding.
+- SRC-06/07: explicit eight-person crosswalk, strict title matching, conservative tier/Key grouping that preserves conditional markup internally; output contains only structure counts and state. Matching counts are candidate alignment, not proof of semantic mapping. Marvel infobox extraction and approved persistent personnel data are still pending.
+- Operations HUD: independent read-only data-health status, unavailable on missing publication, cached reports age based on source timestamp. Device rendering and authenticated/private-repo access have not been tested. No raw source content, portraits, schedules or remote dataset publication enabled.
