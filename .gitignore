@@ -221,3 +221,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Widget infrastructure private files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+local/
+private/
+.cache/
+.DS_Store
