@@ -67,3 +67,6 @@ Full run [51884039955](https://github.com/lnafi26/Widget-Infrastructure/actions/
 
 ### Preview 11 handset evidence
 - Phone reports tide data fresh but Home Screen rendering differs from app preview; public repository missing/cooldown and lunar cooldown. Public feed JPEG independently decoded in full (730×730), so its image payload was not corrupt. Added compact local tide display record, hour-scoped lunar retry, original 256×256 cache sizing, alternate public read endpoint and persistent error classification. Specific device-side transport/decode failure still needs a new device status report.
+
+### Dec 26 refresh audit
+Observed a nearly seven-hour gap between live data runs. Next scheduled success contained NOAA and NASA records; ISS returned a valid but older epoch. Phone refresh suppression was compounded by the 30-minute GPS cutoff, lack of automatic alternate feed endpoint in ordinary widgets, and renderer dependency on scheduled ISS publication. Preview 14 adds bounded recovery and truthful saved-location indicators. The schedule adds a second hourly opportunity, preserving provider-specific attempt clocks. Actual handset wakeups remain unverified.

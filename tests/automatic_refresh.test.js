@@ -36,7 +36,8 @@ test("auto refresh uses targeted requests, shared location and one repository sn
   assert.equal(calls.filter(x=>x===pub.URL).length,1);
   assert.equal(calls.filter(x=>x.startsWith("https://api.open-meteo.com")).length,1);
   assert.equal(calls.filter(x=>x.startsWith("https://api.weather.gov")).length,1);
-  assert.equal(calls.length,4);
+  assert.equal(calls.filter(x=>x===geo.urls.iss).length,1);
+  assert.equal(calls.length,5);
 });
 test("public ISS accepts rounded real-world epoch and usable older elements",()=>{
   function check(s){s=s.padEnd(68," ").slice(0,68);return s+([...s].reduce((a,x)=>a+(/\d/.test(x)?Number(x):x==="-"?1:0),0)%10);}
@@ -105,7 +106,7 @@ test("explicit repository refresh tries authenticated-free GitHub API raw media 
   if(url===pub.API)return {schema:1,publishedAt:now,datasets:{}};
   throw Error("unexpected");
  }};
- const r=await service.run("iss-tracker",opts);assert.deepEqual(urls,[pub.URL,pub.API]);assert.match(r.repository,/fresh/);
+ const r=await service.run("iss-tracker",opts);assert.deepEqual(urls,[pub.URL,pub.API,geo.urls.iss]);assert.match(r.repository,/fresh/);
 });
 test("lunar cooldown is scoped to the frame and retains the actual failure reason",async()=>{
  const service=bundle(),f=fm();let now=Date.now(),attempts=0;
@@ -122,4 +123,38 @@ test("manual recovery respects HTTP 429 and preserves earlier diagnostic",()=>{
  assert.equal(s.attemptInfo("repo").reason,"HTTP 429");
  const b=s.claim("moon",now,5*MIN);s.finish("moon",b,now,false,"HTTP 503");
  assert.ok(s.claim("moon",now+MIN,5*MIN,true,true));
+});
+
+test("expired GPS does not block fresh weather for a labeled saved observer; a new fix changes scope",async()=>{
+ const service=bundle(),f=fm(),store=createStore(f);let now=Date.now(),p={lat:10,lon:20},calls=[];
+ const clock=()=>now;
+ await core.makeHub(store,clock).refresh("observer.v1",core.policies.location,async()=>({value:p,sourceAt:now-2*H}));
+ const weather=()=>({timezone:"UTC",current:{time:Math.floor(now/1000),temperature_2m:41,weather_code:1,is_day:1},current_units:{temperature_2m:"°F"},daily_units:{temperature_2m_max:"°F",temperature_2m_min:"°F"},daily:{time:[Math.floor(now/1000)-3600,Math.floor(now/1000)+82800],temperature_2m_max:[45,46],temperature_2m_min:[30,31],sunrise:[null,null],sunset:[null,null]}});
+ const getJSON=async url=>{calls.push(url);return url.includes("open-meteo")?weather():{features:[]};};
+ const r=await service.run("dynamic-weather",{fm:f,clock,gps:async()=>{throw Error("GPS");},getJSON});
+ assert.match(r.weather,/fresh.*saved GPS/);assert.equal(calls.length,2);
+ const hub=core.makeHub(store,clock);
+ assert.equal(hub.read(core.weatherKey(p),core.policies.weather).status,"fresh");
+ assert.equal(geo.observer(core,hub,now).saved,true);
+ now+=2*MIN;
+ const newP={lat:30,lon:40};
+ const next=await service.run("dynamic-weather",{fm:f,clock,manual:true,gps:async()=>newP,getJSON});
+ assert.match(next.weather,/fresh/);assert.equal(hub.read(core.weatherKey(newP),core.policies.weather).status,"fresh");
+ assert.equal(geo.observer(core,hub,now).saved,false);
+});
+test("ISS recovers from an unavailable publication with bounded direct provider requests",async()=>{
+ const service=bundle(),f=fm(),store=createStore(f);let now=Date.now(),direct=0;
+ const date=new Date(now-H),year=date.getUTCFullYear(),day=(date-Date.UTC(year,0,1))/86400000+1;
+ const check=s=>{s=s.padEnd(68," ").slice(0,68);return s+[...s].reduce((a,x)=>a+(/\d/.test(x)?Number(x):x==="-"?1:0),0)%10;};
+ const l1=check("1 25544U 98067A   "+String(year%100).padStart(2,"0")+day.toFixed(8).padStart(12,"0")+"  .00000000  00000-0  00000-0 0  999");
+ const l2=check("2 25544  51.0000  10.0000 0001000  10.0000  10.0000 15.0000000000000");
+ const opts={fm:f,clock:()=>now,gps:async()=>({lat:10,lon:20}),getJSON:async url=>{if(url===geo.urls.iss){direct++;return l1+"\n"+l2;}throw Error("HTTP 503");}};
+ const r=await service.run("iss-tracker",opts);assert.match(r.iss,/fresh/);assert.equal(direct,1);
+ now+=20*MIN;await service.run("iss-tracker",opts);assert.equal(direct,1);
+ assert.equal(core.makeHub(store,()=>now).read(geo.keys.iss,geo.policies.iss).status,"fresh");
+});
+test("normal widget refresh uses alternate public endpoint and manual retry does not bypass throttling",async()=>{
+ const service=bundle(),f=fm(),now=Date.now(),urls=[];
+ const opts={fm:f,clock:()=>now,gps:async()=>({lat:10,lon:20}),getJSON:async url=>{urls.push(url);if(url===pub.URL)throw Error("HTTP 503");if(url===pub.API)return {schema:1,publishedAt:now,datasets:{}};throw Error("HTTP 429");}};
+ const r=await service.run("iss-tracker",opts);assert.match(r.repository,/fresh/);assert.deepEqual(urls,[pub.URL,pub.API,geo.urls.iss]);
 });

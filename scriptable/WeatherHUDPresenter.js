@@ -67,7 +67,7 @@ function bestAlert(views,now){
 }
 function present(views,now=Date.now(),tactical=false){
   const result={location:views?.location||"missing",weather:"missing",alertStatus:"unavailable",alert:null,rain:null,solar:null,hl:null,main:null,refreshAt:now+5*MIN};
-  if(result.location!=="fresh")return result;
+  if(!["fresh","saved"].includes(result.location))return result;
   result.alertStatus=views.alerts?.status==="fresh"&&Array.isArray(views.alerts.value)?"available":"unavailable";
   const alert=bestAlert(views,now);
   if(alert){result.alert={event:alert.event,until:alert.until,label:null};
@@ -82,7 +82,7 @@ function present(views,now=Date.now(),tactical=false){
   const stale=w.status!=="fresh";
   const day=!stale&&daily&&Number.isFinite(daily.sunrise)&&Number.isFinite(daily.sunset)?sec>=daily.sunrise&&sec<daily.sunset:d.current.isDay===1;
   result.weather=w.status;
-  result.main=temp(d.current.temperature)+"F · "+condition(d.current.code,day,tactical)+(stale?"*":"");
+  result.main=temp(d.current.temperature)+"F · "+condition(d.current.code,day,tactical)+(stale||result.location==="saved"?"*":"");
   if(daily)result.hl="H "+temp(daily.high)+(tactical?"  L ":" · L ")+temp(daily.low);
   if(alert){
     const expiry=alert.until/1000;

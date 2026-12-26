@@ -119,9 +119,9 @@ async function refreshGeo(core,hub,store,loc,getJSON,getText,clock=Date.now,publ
   report.tides=tide.status+" / "+tide.execution;
   return report;
 }
-function observer(core,hub){
+function observer(core,hub,now=null){
   const r=hub.read("observer.v1",core.policies.location);
-  return r.status==="fresh"?{...r.value,at:r.sourceAt}:null;
+  return r.status==="fresh"||(now!==null&&core.usableObserver(r,now))?{...r.value,at:r.sourceAt,saved:r.status!=="fresh"}:null;
 }
 function readTideView(core,hub,start,end,now=Date.now()){
   const r=hub.read(keys.tideView,policies.tideView);

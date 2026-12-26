@@ -8,7 +8,7 @@ function parse(doc,now,geo){
   const iss=record("iss");
   if(iss)try{
     const x=geo.normalizeISS(iss.value.l1+"\n"+iss.value.l2,now);
-    if(Number.isFinite(iss.value.epoch)&&Math.abs(x.value.epoch-iss.value.epoch)<=1&&x.sourceAt<=iss.fetchedAt&&now-iss.fetchedAt<=48*H)result.iss=x;
+    if(Number.isFinite(iss.value.epoch)&&Math.abs(x.value.epoch-iss.value.epoch)<=1&&x.sourceAt<=iss.fetchedAt&&now-iss.fetchedAt<=48*H){result.iss=x;result.issCheckedAt=iss.fetchedAt;}
   }catch(_){}
   const stations=record("stations");
   if(stations&&now-stations.fetchedAt<=30*24*H)try{result.stations=geo.normalizeStations({stations:stations.value},stations.fetchedAt);}catch(_){}
@@ -31,6 +31,14 @@ function parse(doc,now,geo){
     }
   }
   return result;
+}
+async function retrieveWithFallback(geo,clock,get,decode=s=>Data.fromBase64String(s).toRawString()){
+  function unwrap(raw){
+    const doc=raw?.encoding==="base64"&&typeof raw.content==="string"&&raw.content.length<=2700000?JSON.parse(decode(raw.content.replace(/\s/g,""))):raw;
+    parse(doc,clock(),geo);return doc;
+  }
+  try{return unwrap(await get(URL,{"Cache-Control":"no-cache"}));}
+  catch(e){if(["HTTP 429","HTTP 403"].includes(String(e?.message)))throw e;return unwrap(await get(API,{"Accept":"application/vnd.github.raw+json","User-Agent":"WidgetInfrastructure/1.4","Cache-Control":"no-cache"}));}
 }
 async function retrieve(){
   const r=new Request(URL);r.timeoutInterval=4;r.onRedirect=()=>null;
@@ -55,4 +63,4 @@ async function lunarSync(cache,record,now,decode=s=>Image.fromData(Data.fromBase
     return record.frameAt===Math.floor(now/H)*H?status:"stale / repository";
   }catch(e){console.log("Repository lunar image: "+String(e));return "unavailable / cached if valid";}
 }
-module.exports={parse,sync,lunarSync,URL,API};
+module.exports={parse,sync,lunarSync,retrieveWithFallback,URL,API};

@@ -31,7 +31,7 @@ function validRun(v){
     (Number.isSafeInteger(v.run.id)&&v.run.id>0&&Number.isSafeInteger(v.run.at)&&v.run.at>0&&
      typeof v.run.branch==="string"&&v.run.branch.length<=80&&STATES.includes(v.run.state)));
 }
-const runPolicy={interval:5*MIN,retryInterval:H,maxCacheAge:24*H,maxSourceAge:24*H,validate:validRun};
+const runPolicy={interval:5*MIN,retryInterval:5*MIN,maxCacheAge:24*H,maxSourceAge:24*H,validate:validRun};
 function workflowView(w,r,now){
   const run=r.value?.run;
   const stale=!stamp(r.fetchedAt,now)||now-r.fetchedAt>30*MIN;
@@ -79,14 +79,14 @@ function localViews(core,hub,geo,lunar,fm,now){
   const views=[["GPS",loc.status]];
   for(const [label,key,policy] of [["WX",core.weatherKey,core.policies.weather],["NWS",core.alertsKey,core.policies.alerts]]){
     const status=loc.value?hub.read(key(loc.value),policy).status:"missing";
-    views.push([label,loc.status!=="fresh"&&status==="fresh"?"stale":status]);
+    views.push([label,loc.status!=="fresh"&&status==="fresh"?(core.usableObserver(loc,now)?"saved":"stale"):status]);
   }
   const tide=geo.readTideView(core,hub,now,now+H,now);
   views.push(["TIDE",tide?(tide.location.gps?"fresh":"stale"):"missing"]);
   const image=lunar.createCache(fm).readDisplay(now);
   views.push(["MOON",image?.status||"missing"]);
   views.push(["ISS",hub.read(geo.keys.iss,geo.policies.iss).status]);
-  return views.map(([label,status])=>({label,status,tone:status==="fresh"?"green":status==="stale"?"amber":"gray"}));
+  return views.map(([label,status])=>({label,status,tone:status==="fresh"?"green":["stale","saved"].includes(status)?"amber":"gray"}));
 }
 function summary(workflows,publicRows,local){
   const rows=[...workflows,...publicRows,...local];
@@ -123,29 +123,13 @@ async function collect(core,hub,geo,source,lunar,fm,options={}){
   const jobs=WORKFLOWS.map(async w=>{
     const key="operations.workflow.v1."+w.id;
     const url=API+w.id+"/runs?per_page=1"+(w.branch?"&branch="+w.branch:"");
-    const r=await hub.refresh(key,runPolicy,async()=>({value:normalizeRuns(await get(url,headers),w,now()),sourceAt:now()}));
+    const r=await hub.refresh(key,options.manual?{...runPolicy,force:true,recover:true}:runPolicy,async()=>({value:normalizeRuns(await get(url,headers),w,now()),sourceAt:now()}));
     return workflowView(w,r,now());
   });
   // Recover the shared public snapshot through two documented public endpoints.
   // Check schema inside the fetch attempt so an HTML/object/error response can
   // actually trigger the alternate endpoint instead of poisoning the shared cache.
-  const parseResponse=raw=>{
-    let doc=raw;
-    if(raw?.encoding==="base64"&&typeof raw.content==="string"&&raw.content.length<=2700000){
-      const b64=raw.content.replace(/\s/g,"");
-      const decode=options.decodeText||((s)=>Data.fromBase64String(s).toRawString());
-      doc=JSON.parse(decode(b64));
-    }
-    source.parse(doc,now(),geo);
-    return doc;
-  };
-  const retrieve=async()=>{
-    try{return parseResponse(await get(source.URL,{"Cache-Control":"no-cache"},options.manual?7:2));}
-    catch(e){
-      if(String(e?.message)==="HTTP 429")throw e;
-      return parseResponse(await get(source.API,{"Accept":"application/vnd.github.raw+json","User-Agent":"WidgetInfrastructure/1.3"},options.manual?10:3));
-    }
-  };
+  const retrieve=()=>source.retrieveWithFallback(geo,now,(url,headers)=>get(url,headers,url===source.URL?(options.manual?7:2):(options.manual?10:3)),options.decodeText);
   const publicJob=(async()=>{
     const initial=await source.sync(core,hub,geo,now(),retrieve,false);
     // An existing failed shared-cache attempt may have been made by a different

@@ -39,7 +39,7 @@ function makeHub(store,clock=Date.now){
   async function refresh(key,policy,load){
     if(pending.has(key))return pending.get(key);
     const prior=snapshot(key,policy);
-    if(prior.status==="fresh"&&clock()-prior.fetchedAt<policy.interval) return {...prior,execution:"cache"};
+    if(!policy.force&&prior.status==="fresh"&&clock()-prior.fetchedAt<policy.interval) return {...prior,execution:"cache"};
     if(clock()<(cooldowns.get(key)||0))return {...prior,execution:"cooldown"};
     const task=(async()=>{
       let token=null,success=false,reason;
@@ -80,6 +80,8 @@ function makeHub(store,clock=Date.now){
   }
   return {read:snapshot,refresh};
 }
+// A saved observer is usable for six hours, but is never relabeled as live GPS.
+function usableObserver(r,now){return !!r?.value&&locationValid(r.value)&&finite(r.sourceAt)&&r.sourceAt<=now&&now-r.sourceAt<=6*60*MIN;}
 function validTimezone(tz){
   try{if(typeof tz!=="string"||!tz)return false;new Intl.DateTimeFormat("en-US",{timeZone:tz}).format(0);return true;}catch(_){return false;}
 }
@@ -141,4 +143,4 @@ function weatherURL(p){
     "&minutely_15=precipitation&forecast_days=2&temperature_unit=fahrenheit&precipitation_unit=mm&timezone=auto&timeformat=unixtime";
 }
 function alertsURL(p){const {lat,lon}=normalizeLocation(p);return "https://api.weather.gov/alerts/active?point="+lat+","+lon;}
-module.exports={makeHub,policies,normalizeLocation,locationKey,weatherKey,alertsKey,normalizeWeather,normalizeAlerts,activeAlerts,nextSolar,weatherURL,alertsURL};
+module.exports={makeHub,usableObserver,policies,normalizeLocation,locationKey,weatherKey,alertsKey,normalizeWeather,normalizeAlerts,activeAlerts,nextSolar,weatherURL,alertsURL};

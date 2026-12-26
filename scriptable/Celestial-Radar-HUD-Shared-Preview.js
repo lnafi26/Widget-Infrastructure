@@ -18,7 +18,7 @@ async function library(){
 }
 async function gps(){
   const core=importModule("WidgetDataCore"),geo=importModule("WidgetGeoData"),{createStore}=importModule("WidgetDataLocalStore");
-  return geo.observer(core,core.makeHub(createStore(fm)));
+  return geo.observer(core,core.makeHub(createStore(fm)),Date.now());
 }
 async function catalog(){return importModule("WidgetCelestialCatalog").get(fm,!config.runsInWidget);}
 function text(stack,s,size,color=WHITE,bold=false){
@@ -164,7 +164,7 @@ async function main(){
       w.addSpacer(2);
       centered(planetSummary(planets),13,WHITE,true);
       centered(planets.length+" planet"+(planets.length===1?"":"s")+" above horizon",10,GRAY);
-      centered(daylight(data.sunAlt),11,AMBER,true);
+      centered(daylight(data.sunAlt)+(loc.saved?" · Saved GPS":""),11,AMBER,true);
       if(!cat.stars.length&&mode!=="day")centered("Run in app to load stars",8,WARN);
       w.addSpacer();return;
     }
@@ -184,7 +184,7 @@ async function main(){
     text(col,daylight(data.sunAlt),11,AMBER,true);
     text(col,"Sun "+Math.round(data.sunAlt)+"° altitude",10,GRAY);
     const f=w.addStack();
-    text(f,!cat.stars.length&&mode!=="day"?"Run in app to load stars":"Sky projection · "+(now-loc.at>2*HOUR?"Saved GPS":"GPS"),9,!cat.stars.length&&mode!=="day"?WARN:GRAY);
+    text(f,!cat.stars.length&&mode!=="day"?"Run in app to load stars":"Sky projection · "+(loc.saved?"Saved GPS":"GPS"),9,!cat.stars.length&&mode!=="day"?WARN:GRAY);
     f.addSpacer();text(f,date.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}),9,GRAY);
     w.addSpacer();
   }catch(e){

@@ -27,6 +27,7 @@ try{
     line(model.hl||"H/L unavailable",13);
     line(model.solar||"Next sun event unavailable",model.solar?12:11);
     if(model.weather==="stale")line("* Cached weather",9);
+    if(model.location==="saved")line("* Saved GPS",9);
   }
 }catch(_){line("WEATHER HUD",14,true);line("Run shared data refresh",11);}
 Script.setWidget(widget);

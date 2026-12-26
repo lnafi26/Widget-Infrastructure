@@ -44,7 +44,7 @@ function render(){
   line(model.main,14,true);
   const hl=model.hl||"H/L unavailable",sun=model.solar||"Sun time unavailable";
   if(model.alert){
-    line("⚠ "+model.alert.event,12,true);
+    line("⚠ "+model.alert.event+(model.location==="saved"?" · Saved GPS":""),12,true);
     line(model.alert.label||"See weather alerts",10);
     line(hl+" · "+sun,10);
     // Match original: open local NWS forecast only on tap; never send coordinates to GitHub.
@@ -57,7 +57,7 @@ function render(){
       row.addSpacer(4);line(model.rain.label,10,false,row);
     }
     line(sun,11);
-    const note=[model.weather==="stale"?"* Cached weather":null,model.alertStatus==="unavailable"?"Alerts unavailable":null].filter(Boolean).join(" · ");
+    const note=[model.weather==="stale"?"* Cached weather":null,model.location==="saved"?"* Saved GPS":null,model.alertStatus==="unavailable"?"Alerts unavailable":null].filter(Boolean).join(" · ");
     if(note)line(note,9);
   }
   return w;

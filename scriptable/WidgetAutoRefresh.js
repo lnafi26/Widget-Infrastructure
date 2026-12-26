@@ -23,7 +23,7 @@ async function run(name,options={}){
     return ms;
   }
   async function get(url,headers={},text=false,limit=2000000){
-    const ms=remaining(manual?10000:3000),r=new Request(url);
+    const ms=remaining(url===source.URL||url===source.API?(manual?7000:1500):(manual?10000:3000)),r=new Request(url);
     r.timeoutInterval=ms/1000;r.headers=headers;r.onRedirect=()=>null;
     let s;
     try{s=await bounded(r.loadString(),ms);}catch(e){if(String(e?.message)==="timeout")throw e;throw Error("network unavailable");}
@@ -48,7 +48,8 @@ async function run(name,options={}){
   if(compact&&now-compact.sourceAt<D&&now-compact.observedAt<30*MIN){
     return {tides:"fresh / compact cache",location:"fresh / cache"};
   }
-  const locate=()=>hub.refresh("observer.v1",core.policies.location,async()=>({value:await gps(),sourceAt:clock()}));
+  const manualPolicy=p=>manual?{...p,force:true,recover:true}:p;
+  const locate=()=>hub.refresh("observer.v1",manualPolicy(core.policies.location),async()=>({value:await gps(),sourceAt:clock()}));
   if(compact){
     const loc=await locate(),view=geo.readTideView(core,hub,now-D,now+2*D,clock());
     if(view){
@@ -63,22 +64,18 @@ async function run(name,options={}){
   }
   const locTask=location?locate():Promise.resolve(null);
   const publicTask=tide||iss||moon?source.sync(core,hub,geo,clock(),async()=>{
-    try{return await getJSON(source.URL,{"Cache-Control":"no-cache"});}
-    catch(e){
-      if(!manual||String(e?.message)==="HTTP 429")throw e;
-      return getJSON(source.API,{"Accept":"application/vnd.github.raw+json","User-Agent":"WidgetInfrastructure/1.1","Cache-Control":"no-cache"});
-    }
+    return source.retrieveWithFallback(geo,clock,getJSON);
   },manual):Promise.resolve(null);
   const weatherTask=async()=>{
     if(!weather)return;
     const loc=await locTask;
-    if(loc.status!=="fresh")return;
+    if(!core.usableObserver(loc,clock())){report.weather="unavailable / location";report.alerts="unavailable / location";return;}
     const p=loc.value;
     const [w,a]=await Promise.all([
-      hub.refresh(core.weatherKey(p),core.policies.weather,async()=>core.normalizeWeather(await getJSON(core.weatherURL(p)))),
-      hub.refresh(core.alertsKey(p),core.policies.alerts,async()=>core.normalizeAlerts(await getJSON(core.alertsURL(p),{"User-Agent":"WidgetInfrastructure/0.1 personal device","Accept":"application/geo+json"}),clock()))
+      hub.refresh(core.weatherKey(p),manualPolicy(core.policies.weather),async()=>core.normalizeWeather(await getJSON(core.weatherURL(p)))),
+      hub.refresh(core.alertsKey(p),manualPolicy(core.policies.alerts),async()=>core.normalizeAlerts(await getJSON(core.alertsURL(p),{"User-Agent":"WidgetInfrastructure/0.1 personal device","Accept":"application/geo+json"}),clock()))
     ]);
-    report.weather=status(w);report.alerts=status(a);
+    report.weather=status(w)+(loc.status==="fresh"?"":" / saved GPS");report.alerts=status(a)+(loc.status==="fresh"?"":" / saved GPS");
   };
   const tideTask=async()=>{
     if(!tide)return;
@@ -116,9 +113,17 @@ async function run(name,options={}){
   const issTask=async()=>{
     if(!iss)return;
     const shared=await publicTask;
-    report.iss=status(await hub.refresh(geo.keys.iss,geo.policies.iss,async()=>{
-      if(!shared?.iss)throw Error("Repository orbit unavailable");
-      return shared.iss;
+    report.iss=status(await hub.refresh(geo.keys.iss,manualPolicy(geo.policies.iss),async()=>{
+      const prior=hub.read(geo.keys.iss,geo.policies.iss);
+      // Prefer repository elements, but recover directly if the publisher is unavailable.
+      // Keep actual epoch and throttle all direct attempts to once per two hours.
+      if(shared?.iss&&shared.status==="fresh"&&clock()-(shared.issCheckedAt||0)<3*H&&(!prior.value||shared.iss.sourceAt>=prior.sourceAt))return shared.iss;
+      if(geo.reserveISS(store,clock())){
+        try{return geo.normalizeISS(await getJSON(geo.urls.iss,{},true,8192),clock());}
+        catch(e){if(!shared?.iss)throw e;}
+      }
+      if(shared?.iss&&(!prior.value||shared.iss.sourceAt>=prior.sourceAt))return shared.iss;
+      throw Error("Repository orbit unavailable");
     }));
   };
   const lunarTask=async()=>{
@@ -131,7 +136,7 @@ async function run(name,options={}){
     let success=false,reason;
     try{
       if(token&&!store.owns(key,token,clock()))return;
-      if(shared?.lunar){
+      if(shared?.lunar&&shared.lunar.frameAt===Math.floor(now/H)*H){
         report.lunar=await source.lunarSync(cache,shared.lunar,now,options.decode);
       }
       // GitHub schedules run after the hour boundary and may be delayed.
@@ -147,10 +152,20 @@ async function run(name,options={}){
           report.lunar=(cache.readDisplay(clock())?"stale / cached image":"unavailable")+" / "+reason;
         }
       }
+      if(!cache.readDisplay(clock())&&shared?.lunar){
+        await source.lunarSync(cache,shared.lunar,now,options.decode);
+        if(cache.readDisplay(clock()))report.lunar="stale / repository recovery";
+      }
       success=cache.readDisplay(clock())?.status==="fresh";
     }finally{if(token)store.finish(key,token,clock(),success,reason);}
   };
-  const tasks=[["weather",weatherTask()],["tides",tideTask()],["iss",issTask()],["lunar",lunarTask()]];
+  const operationsTask=async()=>{
+    if(!all||!manual)return;
+    const ops=importModule("WidgetOperations");
+    const d=await ops.collect(core,hub,geo,source,lunar,fm,{clock,manual:true,getJSON:(url,headers)=>getJSON(url,headers)});
+    report.operations=d.workflows.map(w=>w.label+": "+w.status).join(" / ");
+  };
+  const tasks=[["weather",weatherTask()],["tides",tideTask()],["iss",issTask()],["lunar",lunarTask()],["operations",operationsTask()]];
   const results=await Promise.allSettled(tasks.map(x=>x[1]));
   results.forEach((x,i)=>{if(x.status==="rejected")report[tasks[i][0]]="failure / refresh exception";});
   const [loc,shared]=await Promise.all([locTask,publicTask]);

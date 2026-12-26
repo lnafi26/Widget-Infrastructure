@@ -19,7 +19,7 @@ async function library(){
 }
 async function gps(){
   const core=importModule("WidgetDataCore"),geo=importModule("WidgetGeoData"),{createStore}=importModule("WidgetDataLocalStore");
-  return geo.observer(core,core.makeHub(createStore(fm)));
+  return geo.observer(core,core.makeHub(createStore(fm)),Date.now());
 }
 async function elements(sat){
   const core=importModule("WidgetDataCore"),geo=importModule("WidgetGeoData"),{createStore}=importModule("WidgetDataLocalStore");
@@ -253,7 +253,7 @@ async function main(){
       w.addSpacer(2);
       text(w,Math.round(p.height*0.621371)+" mi altitude",13,WHITE,true).centerAlignText();
       text(w,Math.round(p.speed*0.621371).toLocaleString("en-US")+" mph",10,GRAY).centerAlignText();
-      text(w,status,11,old||!loc?WARN:AMBER,true).centerAlignText();
+      text(w,status+(loc?.saved?" · Saved GPS":""),11,old||!loc?WARN:AMBER,true).centerAlignText();
       if(!graphic.realistic)text(w,"Run in app for Earth",8,WARN).centerAlignText();
       w.addSpacer();return;
     }
@@ -273,7 +273,7 @@ async function main(){
     text(col,Math.round(p.speed*0.621371).toLocaleString("en-US")+" mph",10,GRAY);
     text(col,p.lat.toFixed(1)+"° "+(p.lon>=0?"+":"")+p.lon.toFixed(1)+"°",10,GRAY);
     const footer=w.addStack();footer.centerAlignContent();
-    text(footer,graphic.realistic?"NASA · "+(loc?(now-loc.at>2*HOUR?"Saved GPS":"GPS"):"No GPS"):"Run in app for Earth image",9,graphic.realistic?GRAY:WARN);
+    text(footer,graphic.realistic?"NASA · "+(loc?(loc.saved?"Saved GPS":"GPS"):"No GPS"):"Run in app for Earth image",9,graphic.realistic?GRAY:WARN);
     footer.addSpacer();
     text(footer,"Orbit "+Math.round(age)+"h old · "+new Date(now).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}),9,old||age>6?WARN:GRAY);
     w.addSpacer();

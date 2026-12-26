@@ -35,7 +35,7 @@ test("two independent consumers render from the same forecast generation without
   assert.equal(dm.rain.label,"Precip ~15m");
 });
 test("missing or expired observer never shows weather for an old location",async()=>{
- const a=await setup();a.setNow(start+31*60000);
+ const a=await setup();a.setNow(start+6*3600000+60000);
  const m=presenter.present(reader.readViews(core,a.hub,a.clock()),a.clock());
  assert.equal(m.location,"stale");assert.equal(m.main,null);
 });
@@ -97,4 +97,10 @@ test("both preview scripts render in mocked Scriptable without GPS, requests or 
    assert.ok(result.lines.includes("Sunset · 4:00p"));
    assert.equal(a.calls(),1);
  }
+});
+
+test("saved GPS keeps weather visible and explicitly marked within six hours",async()=>{
+ const a=await setup();a.setNow(start+31*60000);
+ const view=reader.readViews(core,a.hub,a.clock()),m=presenter.present(view,a.clock());
+ assert.equal(m.location,"saved");assert.match(m.main,/\*$/);
 });
