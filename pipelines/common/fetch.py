@@ -15,10 +15,14 @@ class FetchError(Exception):
         self.category, self.status = category, status
 
 
+def allowed_host(origin, target):
+    return target == origin or (origin in ("svs.gsfc.nasa.gov","science.nasa.gov") and target in ("science.nasa.gov","assets.science.nasa.gov"))
+
+
 class SafeRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         target = urlsplit(newurl)
-        if target.scheme != "https" or target.hostname != urlsplit(req.full_url).hostname or target.username or target.password:
+        if target.scheme != "https" or not allowed_host(urlsplit(req.full_url).hostname,target.hostname) or target.username or target.password:
             raise FetchError("redirect", "unapproved redirect", code)
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
@@ -81,7 +85,7 @@ class FetchClient:
                     req = urllib.request.Request(url, headers={"User-Agent":"Widget-Infrastructure/0.2", "Accept-Encoding":"identity"})
                     with self.opener(req, timeout=timeout) as response:
                         final = urlsplit(response.geturl())
-                        if final.scheme != "https" or final.hostname != host:
+                        if final.scheme != "https" or not allowed_host(host,final.hostname):
                             raise FetchError("redirect", "unapproved redirect")
                         body = response.read(limit+1)
                         if not body or len(body)>limit:
