@@ -1,4 +1,5 @@
 """Bounded, read-only source probes. No response bodies are published."""
+import argparse
 import concurrent.futures
 import datetime as dt
 import json
@@ -139,6 +140,9 @@ def probe(source, client=None):
     return result
 
 def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--nasa-only",action="store_true")
+    args=parser.parse_args()
     sources = json.loads((ROOT/"config/sources.json").read_text())["sources"]
     now=dt.datetime.now(dt.timezone.utc)
     dates = (now, now+dt.timedelta(hours=24),
@@ -157,6 +161,8 @@ def main():
             query=dict(action="query",format="json",redirects=1,prop="revisions|pageimages",rvprop="ids|content",rvslots="main",titles=expected)
             sources.append(dict(group="shield",name=host+" candidate "+title,kind="wiki",expected_title=expected,url="https://"+host+".fandom.com/api.php?"+urllib.parse.urlencode(query)))
     sources.append(dict(group="shield",name="EDITH sample rows candidate",kind="edith_rows",url="https://datasets-server.huggingface.co/first-rows?dataset=Tomionkkas%2Fedith-marvel-corpus&config=default&split=train"))
+    if args.nasa_only:
+        sources=[s for s in sources if s["name"].startswith("NASA ")]
     client=FetchClient()
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
         results = list(pool.map(lambda source: probe(source,client),sources))
@@ -166,7 +172,9 @@ def main():
     for item in results:
         print(item["status"],item["name"],item.get("error",""),json.dumps(item.get("details",{})))
     print("Format checks:",sum(x["status"]=="format_pass" for x in results),"/",len(results))
-    # Source failures are findings, not runner failures.
+    # Full diagnostics report source failures as findings; focused NASA migration gate fails closed.
+    if args.nasa_only and any(x["status"]!="format_pass" for x in results):
+        raise SystemExit(1)
 
 if __name__ == "__main__":
     main()
