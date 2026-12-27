@@ -16,6 +16,7 @@ def wiki_url(q):
 
 def validate(d, root=ROOT):
     assert d["schemaVersion"] == 2
+    assert d["profileSchemaVersion"] == 1
     assert d["revision"]
     ids = set()
     def asset(value):
@@ -23,7 +24,7 @@ def validate(d, root=ROOT):
             return
         assert value["kind"] == "official-media"
         url = value["url"]
-        assert url in {"https://cosmicbook.news/wp-content/uploads/2025/05/thunderbolts-sentry-concept-art1.jpg", "https://propstoreauction.com/images/lot/7496/749608_xl.jpg?ts=1759935253", "https://images.thedirect.com/media/photos/ARUGS_DCU.jpg", "https://cdn.ariseworlds.com/46118410-70fb-4ac4-925c-44e880ff736c/media/xi3M3rxeYR.webp"} or re.fullmatch(r"https://disney\.images\.edge\.bamgrid\.com/ripcut-delivery/v2/variant/disney/[A-F0-9]{64}/compose\?format=webp&width=2560", url) or re.fullmatch(r"https://(assets\.aboutamazon\.com|thewaltdisneycompany\.com)/[A-Za-z0-9_./%-]+\.(jpg|jpeg|png)", url, re.I)
+        assert url in {"https://cosmicbook.news/wp-content/uploads/2025/05/thunderbolts-sentry-concept-art1.jpg", "https://propstoreauction.com/images/lot/7496/749608_xl.jpg?ts=1759935253", "https://images.thedirect.com/media/photos/ARUGS_DCU.jpg", "https://cdn.ariseworlds.com/46118410-70fb-4ac4-925c-44e880ff736c/media/xi3M3rxeYR.webp"} or url in ["https://i0.wp.com/pocculture.com/wp-content/uploads/2025/06/SPRMAN_Character_Art_Guy_Instavert_1638x2048_DOM-min.jpg?resize=819%2C1024&ssl=1","https://i0.wp.com/pocculture.com/wp-content/uploads/2025/06/SPRMAN_Character_Art_Mr_Terrific_Instavert_1638x2048_DOM-min.jpg?resize=819%2C1024&ssl=1","https://i0.wp.com/pocculture.com/wp-content/uploads/2025/06/SPRMAN_Character_Art_Hawkgirl_Instavert_1638x2048_DOM-min.jpg?resize=819%2C1024&ssl=1","https://www.awn.com/sites/default/files/styles/original/public/image/attached/1061811-invis2fg00105818still1273000-1280.jpg?itok=SpO_6BPL"] or re.fullmatch(r"https://disney\.images\.edge\.bamgrid\.com/ripcut-delivery/v2/variant/disney/[A-F0-9]{64}/compose\?format=webp&width=2560", url) or re.fullmatch(r"https://(assets\.aboutamazon\.com|thewaltdisneycompany\.com)/[A-Za-z0-9_./%-]+\.(jpg|jpeg|png)", url, re.I)
         assert ".." not in url
         assert urllib.parse.urlsplit(value["source"]).scheme == "https"
         assert value["verifiedAt"]
@@ -44,6 +45,20 @@ def validate(d, root=ROOT):
         assert re.fullmatch("[a-z0-9-]+", c["id"]) and c["id"] not in ids
         ids.add(c["id"])
         assert c["agency"] in d["agencies"] and c["name"] and c["continuity"]
+        assert c["franchise"] in {"shield":{"Marvel (MCU)"},"argus":{"DC (DCU)"},"fbsa":{"The Boys (TV)","Gen V (TV)"},"gda":{"Invincible"}}[c["agency"]]
+        assert c["identity"] is None or isinstance(c["identity"],str) and c["identity"].strip()
+        for key in ("aliases","affiliations","capabilityList"):
+            values=c[key]
+            assert isinstance(values,list) and all(isinstance(v,str) and v.strip()==v and v for v in values)
+            assert len({v.casefold() for v in values})==len(values)
+        assert c["affiliations"] and c["capabilityList"]
+        assert c["affiliation"] == "; ".join(c["affiliations"])
+        assert c["capabilities"] == "; ".join(c["capabilityList"])
+        for evidence, values in (("aliasSources","aliases"),("capabilitySources","capabilityList"),("affiliationSources","affiliations")):
+            assert [x["value"] for x in c[evidence]] == c[values]
+            assert all(x["source"] in {s["url"] for s in c["sources"]} for x in c[evidence])
+        if c.get("identitySource"):
+            assert c["identitySource"] in {s["url"] for s in c["sources"]}
         assert c["sources"] and all(urllib.parse.urlsplit(s["url"]).scheme=="https" for s in c["sources"])
         asset(c["portrait"])
         assert c["capabilitySource"] in {s["url"] for s in c["sources"]}
@@ -59,7 +74,7 @@ def validate(d, root=ROOT):
             assert c["power"]["status"] == "unverified"
             assert fallback["status"] == "secondary"
             assert re.fullmatch(r"https://powerscale\.online/character\.html\?id=\d+", fallback["source"])
-            assert re.fullmatch(r"(?:High |Low )?\d{1,2}-[ABC](?:\+)?", fallback["tier"])
+            assert re.fullmatch(r"(?:High |Low )?\d{1,2}-[ABC](?:\+)?(?:, up to (?:High |Low )?\d{1,2}-[ABC](?:\+)?)?", fallback["tier"])
             assert all(fallback.get(k) for k in ("form","retrieved","attackPotency","speed","durability"))
         if c.get("appearance"):
             assert c["appearanceSource"] in {s["url"] for s in c["sources"]}

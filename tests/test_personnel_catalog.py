@@ -8,12 +8,32 @@ class PersonnelCatalogTest(unittest.TestCase):
         self.data = json.loads(FILE.read_text())
 
     def test_seed(self):
-        self.assertEqual(validate(self.data), 11)
+        self.assertEqual(validate(self.data), 22)
 
     def test_secondary_is_separate(self):
         record=next(c for c in self.data["characters"] if c["power"].get("fallback"))
         self.assertIsNone(record["power"]["tier"])
         record["power"]["fallback"]["source"]="https://example.com"
+        with self.assertRaises(AssertionError):
+            validate(self.data)
+
+    def test_normalized_profile(self):
+        k=next(c for c in self.data["characters"] if c["id"]=="kimiko-tv")
+        self.assertEqual(k["franchise"],"The Boys (TV)")
+        self.assertEqual(k["aliases"],["The Female"])
+        self.assertEqual(k["affiliations"],["The Boys"])
+        self.assertIn("limb regeneration",k["capabilityList"])
+        k["capabilityList"].append("unsupported")
+        with self.assertRaises(AssertionError):
+            validate(self.data)
+
+    def test_continuity_and_alias_provenance(self):
+        c=next(c for c in self.data["characters"] if c["id"]=="guy-gardner-dcu")
+        c["franchise"]="DC (Comics)"
+        with self.assertRaises(AssertionError):
+            validate(self.data)
+        c["franchise"]="DC (DCU)"
+        c["aliasSources"][0]["source"]="https://example.com"
         with self.assertRaises(AssertionError):
             validate(self.data)
 

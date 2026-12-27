@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "revision": "2026-12-26-main-3",
+  "revision": "2026-12-26-main-4",
   "agencies": {
     "shield": {
       "name": "S.H.I.E.L.D.",
@@ -145,7 +145,41 @@
         "revision": null
       },
       "appearance": "Thunderbolts*",
-      "appearanceSource": "https://www.disneyplus.com/en-sg/explore/articles/avengers-doomsday-cast-characters"
+      "appearanceSource": "https://www.disneyplus.com/en-sg/explore/articles/avengers-doomsday-cast-characters",
+      "franchise": "Marvel (MCU)",
+      "affiliations": [
+        "New Avengers"
+      ],
+      "capabilityList": [
+        "Enhanced strength (claimed)",
+        "Void manifestation"
+      ],
+      "aliasSources": [
+        {
+          "value": "Bob",
+          "source": "https://thewaltdisneycompany.com/news/bob-thunderbolts-lewis-pullman/"
+        },
+        {
+          "value": "The Void",
+          "source": "https://thewaltdisneycompany.com/news/bob-thunderbolts-lewis-pullman/"
+        }
+      ],
+      "capabilitySources": [
+        {
+          "value": "Enhanced strength (claimed)",
+          "source": "https://thewaltdisneycompany.com/news/bob-thunderbolts-lewis-pullman/"
+        },
+        {
+          "value": "Void manifestation",
+          "source": "https://thewaltdisneycompany.com/news/bob-thunderbolts-lewis-pullman/"
+        }
+      ],
+      "affiliationSources": [
+        {
+          "value": "New Avengers",
+          "source": "https://www.disneyplus.com/en-sg/explore/articles/avengers-doomsday-cast-characters"
+        }
+      ]
     },
     {
       "id": "superman-dcu",
@@ -154,7 +188,7 @@
       "identity": "Clark Kent",
       "continuity": "DC • DCU (2025)",
       "affiliation": "Daily Planet (reporter)",
-      "capabilities": "Flight, strength, durability, solar recovery",
+      "capabilities": "Flight; strength; durability; solar recovery",
       "sources": [
         {
           "kind": "official",
@@ -175,6 +209,10 @@
         {
           "kind": "official-media",
           "url": "https://www.aboutamazon.com/news/entertainment/superman-james-gunn-amazon-prime-video"
+        },
+        {
+          "kind": "official",
+          "url": "https://www.dc.com/blog/2025/07/23/in-superman-kal-el-brings-out-the-best-in-everyone"
         }
       ],
       "wiki": [
@@ -219,7 +257,47 @@
         "revision": null
       },
       "appearance": "Superman (2025)",
-      "appearanceSource": "https://www.dc.com/movies/superman-2025"
+      "appearanceSource": "https://www.dc.com/movies/superman-2025",
+      "franchise": "DC (DCU)",
+      "affiliations": [
+        "Daily Planet (reporter)"
+      ],
+      "capabilityList": [
+        "Flight",
+        "strength",
+        "durability",
+        "solar recovery"
+      ],
+      "aliasSources": [
+        {
+          "value": "Kal-El",
+          "source": "https://www.dc.com/blog/2025/07/23/in-superman-kal-el-brings-out-the-best-in-everyone"
+        }
+      ],
+      "capabilitySources": [
+        {
+          "value": "Flight",
+          "source": "https://www.dc.com/blog/2025/06/11/superman-the-solar-battery"
+        },
+        {
+          "value": "strength",
+          "source": "https://www.dc.com/blog/2025/06/11/superman-the-solar-battery"
+        },
+        {
+          "value": "durability",
+          "source": "https://www.dc.com/blog/2025/06/11/superman-the-solar-battery"
+        },
+        {
+          "value": "solar recovery",
+          "source": "https://www.dc.com/blog/2025/06/11/superman-the-solar-battery"
+        }
+      ],
+      "affiliationSources": [
+        {
+          "value": "Daily Planet (reporter)",
+          "source": "https://www.dc.com/blog/2025/07/18/why-journalism-had-to-be-at-the-heart-of-superman"
+        }
+      ]
     },
     {
       "id": "homelander-tv",
@@ -228,7 +306,7 @@
       "identity": null,
       "continuity": "The Boys • Television",
       "affiliation": "The Seven (leader)",
-      "capabilities": "Flight, enhanced strength, heat vision",
+      "capabilities": "Flight; enhanced strength; heat vision",
       "sources": [
         {
           "kind": "official",
@@ -283,7 +361,37 @@
         "reason": "Franchise wiki access blocked; displayed fields are supplementary official-source summaries.",
         "source": "https://the-boys.fandom.com/wiki/Homelander",
         "revision": null
-      }
+      },
+      "franchise": "The Boys (TV)",
+      "affiliations": [
+        "The Seven (leader)"
+      ],
+      "capabilityList": [
+        "Flight",
+        "enhanced strength",
+        "heat vision"
+      ],
+      "aliasSources": [],
+      "capabilitySources": [
+        {
+          "value": "Flight",
+          "source": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video"
+        },
+        {
+          "value": "enhanced strength",
+          "source": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video"
+        },
+        {
+          "value": "heat vision",
+          "source": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video"
+        }
+      ],
+      "affiliationSources": [
+        {
+          "value": "The Seven (leader)",
+          "source": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video"
+        }
+      ]
     },
     {
       "id": "invincible-tv",
@@ -292,7 +400,7 @@
       "identity": "Mark Grayson",
       "continuity": "Invincible • Animation",
       "affiliation": "GDA collaborator (S3 conflict)",
-      "capabilities": "Viltrumite powers, flight, enhanced strength",
+      "capabilities": "Viltrumite powers; flight; enhanced strength",
       "sources": [
         {
           "kind": "official",
@@ -347,7 +455,37 @@
         "reason": "Franchise wiki access blocked; displayed fields are supplementary official-source summaries.",
         "source": "https://invincible.fandom.com/wiki/Mark_Grayson_(TV)",
         "revision": null
-      }
+      },
+      "franchise": "Invincible",
+      "affiliations": [
+        "GDA collaborator (S3 conflict)"
+      ],
+      "capabilityList": [
+        "Viltrumite powers",
+        "flight",
+        "enhanced strength"
+      ],
+      "aliasSources": [],
+      "capabilitySources": [
+        {
+          "value": "Viltrumite powers",
+          "source": "https://www.aboutamazon.com/news/entertainment/invincible-season-3-prime-video"
+        },
+        {
+          "value": "flight",
+          "source": "https://www.aboutamazon.com/news/entertainment/invincible-season-3-prime-video"
+        },
+        {
+          "value": "enhanced strength",
+          "source": "https://www.aboutamazon.com/news/entertainment/invincible-season-3-prime-video"
+        }
+      ],
+      "affiliationSources": [
+        {
+          "value": "GDA collaborator (S3 conflict)",
+          "source": "https://www.aboutamazon.com/news/entertainment/invincible-season-3-prime-video"
+        }
+      ]
     },
     {
       "id": "ghost-mcu",
@@ -408,7 +546,32 @@
       },
       "notes": "Official cast guide, continuity-specific promotional still.",
       "appearance": "Ant-Man and the Wasp",
-      "appearanceSource": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
+      "appearanceSource": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters",
+      "franchise": "Marvel (MCU)",
+      "affiliations": [
+        "New Avengers"
+      ],
+      "capabilityList": [
+        "Quantum phasing",
+        "stealth operations"
+      ],
+      "aliasSources": [],
+      "capabilitySources": [
+        {
+          "value": "Quantum phasing",
+          "source": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
+        },
+        {
+          "value": "stealth operations",
+          "source": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
+        }
+      ],
+      "affiliationSources": [
+        {
+          "value": "New Avengers",
+          "source": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
+        }
+      ]
     },
     {
       "id": "yelena-mcu",
@@ -419,7 +582,7 @@
       "aliases": [
         "Black Widow"
       ],
-      "affiliation": "New Avengers; formerly Red Room",
+      "affiliation": "New Avengers; Red Room (formerly)",
       "capabilities": "Assassin training; hand-to-hand combat",
       "sources": [
         {
@@ -471,7 +634,42 @@
       },
       "notes": "Official cast guide, continuity-specific promotional still.",
       "appearance": "Black Widow",
-      "appearanceSource": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
+      "appearanceSource": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters",
+      "franchise": "Marvel (MCU)",
+      "affiliations": [
+        "New Avengers",
+        "Red Room (formerly)"
+      ],
+      "capabilityList": [
+        "Assassin training",
+        "hand-to-hand combat"
+      ],
+      "aliasSources": [
+        {
+          "value": "Black Widow",
+          "source": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
+        }
+      ],
+      "capabilitySources": [
+        {
+          "value": "Assassin training",
+          "source": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
+        },
+        {
+          "value": "hand-to-hand combat",
+          "source": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
+        }
+      ],
+      "affiliationSources": [
+        {
+          "value": "New Avengers",
+          "source": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
+        },
+        {
+          "value": "Red Room (formerly)",
+          "source": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
+        }
+      ]
     },
     {
       "id": "red-guardian-mcu",
@@ -532,7 +730,27 @@
       },
       "notes": "Official cast guide, continuity-specific promotional still.",
       "appearance": "Black Widow",
-      "appearanceSource": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
+      "appearanceSource": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters",
+      "franchise": "Marvel (MCU)",
+      "affiliations": [
+        "New Avengers"
+      ],
+      "capabilityList": [
+        "Superhuman strength"
+      ],
+      "aliasSources": [],
+      "capabilitySources": [
+        {
+          "value": "Superhuman strength",
+          "source": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
+        }
+      ],
+      "affiliationSources": [
+        {
+          "value": "New Avengers",
+          "source": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
+        }
+      ]
     },
     {
       "id": "starlight-tv",
@@ -541,7 +759,7 @@
       "identity": "Annie January",
       "continuity": "The Boys • Television",
       "aliases": [],
-      "affiliation": "The Boys; formerly the Seven",
+      "affiliation": "The Boys; the Seven (formerly)",
       "capabilities": "Light-based powers",
       "sources": [
         {
@@ -591,7 +809,32 @@
         "source": "https://the-boys.fandom.com/wiki/Starlight",
         "revision": null
       },
-      "notes": "Official cast guide, continuity-specific promotional still."
+      "notes": "Official cast guide, continuity-specific promotional still.",
+      "franchise": "The Boys (TV)",
+      "affiliations": [
+        "The Boys",
+        "the Seven (formerly)"
+      ],
+      "capabilityList": [
+        "Light-based powers"
+      ],
+      "aliasSources": [],
+      "capabilitySources": [
+        {
+          "value": "Light-based powers",
+          "source": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video"
+        }
+      ],
+      "affiliationSources": [
+        {
+          "value": "The Boys",
+          "source": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video"
+        },
+        {
+          "value": "the Seven (formerly)",
+          "source": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video"
+        }
+      ]
     },
     {
       "id": "a-train-tv",
@@ -639,7 +882,17 @@
         "forms": [],
         "status": "unverified",
         "source": "https://vsbattles.fandom.com/wiki/A-Train_(TV_Series)",
-        "reason": "Exact profile candidate and form require direct review."
+        "reason": "Exact profile candidate and form require direct review.",
+        "fallback": {
+          "status": "secondary",
+          "source": "https://powerscale.online/character.html?id=7007",
+          "retrieved": "2026-12-26",
+          "form": "TV profile",
+          "tier": "8-C",
+          "attackPotency": "Building",
+          "speed": "Subsonic to Supersonic",
+          "durability": "Building"
+        }
       },
       "status": "supplementary-official-only",
       "capabilitySource": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video",
@@ -650,21 +903,51 @@
         "source": "https://the-boys.fandom.com/wiki/A-Train",
         "revision": null
       },
-      "notes": "Official cast guide, continuity-specific promotional still."
+      "notes": "Official cast guide, continuity-specific promotional still.",
+      "franchise": "The Boys (TV)",
+      "affiliations": [
+        "The Seven (former loyalty questioned)"
+      ],
+      "capabilityList": [
+        "Superhuman speed"
+      ],
+      "aliasSources": [],
+      "capabilitySources": [
+        {
+          "value": "Superhuman speed",
+          "source": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video"
+        }
+      ],
+      "affiliationSources": [
+        {
+          "value": "The Seven (former loyalty questioned)",
+          "source": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video"
+        }
+      ]
     },
     {
       "id": "kimiko-tv",
       "agency": "fbsa",
       "name": "Kimiko",
-      "identity": null,
+      "identity": "Kimiko Miyashiro",
       "continuity": "The Boys • Television",
-      "aliases": [],
+      "aliases": [
+        "The Female"
+      ],
       "affiliation": "The Boys",
       "capabilities": "Enhanced strength; limb regeneration; resurrection",
       "sources": [
         {
           "kind": "official",
           "url": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video"
+        },
+        {
+          "kind": "participant",
+          "url": "https://www.youtube.com/watch?v=YzGudDDBePg"
+        },
+        {
+          "kind": "secondary",
+          "url": "https://people.com/the-boys-cast-everything-to-know-7556119"
         }
       ],
       "wiki": [
@@ -698,7 +981,17 @@
         "forms": [],
         "status": "unverified",
         "source": "https://vsbattles.fandom.com/wiki/Kimiko_(TV_Series)",
-        "reason": "Exact profile candidate and form require direct review."
+        "reason": "Exact profile candidate and form require direct review.",
+        "fallback": {
+          "status": "secondary",
+          "source": "https://powerscale.online/character.html?id=7031",
+          "retrieved": "2026-12-26",
+          "form": "TV profile",
+          "tier": "8-C, up to High 8-C",
+          "attackPotency": "Building to Large Building",
+          "speed": "Athletic Human to Subsonic",
+          "durability": "Building to Large Building"
+        }
       },
       "status": "supplementary-official-only",
       "capabilitySource": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video",
@@ -709,7 +1002,43 @@
         "source": "https://the-boys.fandom.com/wiki/Kimiko",
         "revision": null
       },
-      "notes": "Official cast guide, continuity-specific promotional still."
+      "notes": "Official cast guide, continuity-specific promotional still. Full identity corroborated by People; alias explicitly used by actor Karen Fukuhara.",
+      "franchise": "The Boys (TV)",
+      "affiliations": [
+        "The Boys"
+      ],
+      "capabilityList": [
+        "Enhanced strength",
+        "limb regeneration",
+        "resurrection"
+      ],
+      "aliasSources": [
+        {
+          "value": "The Female",
+          "source": "https://www.youtube.com/watch?v=YzGudDDBePg"
+        }
+      ],
+      "identitySource": "https://people.com/the-boys-cast-everything-to-know-7556119",
+      "capabilitySources": [
+        {
+          "value": "Enhanced strength",
+          "source": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video"
+        },
+        {
+          "value": "limb regeneration",
+          "source": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video"
+        },
+        {
+          "value": "resurrection",
+          "source": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video"
+        }
+      ],
+      "affiliationSources": [
+        {
+          "value": "The Boys",
+          "source": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video"
+        }
+      ]
     },
     {
       "id": "omni-man-tv",
@@ -780,7 +1109,1107 @@
         "source": "https://invincible.fandom.com/wiki/Nolan_Grayson_(TV)",
         "revision": null
       },
-      "notes": "Prime Video recap identifies Nolan, Viltrumite origin, aerial battle and former heroic role."
+      "notes": "Prime Video recap identifies Nolan, Viltrumite origin, aerial battle and former heroic role.",
+      "franchise": "Invincible",
+      "affiliations": [
+        "Viltrumite",
+        "former Earth protector"
+      ],
+      "capabilityList": [
+        "Viltrumite superhuman abilities",
+        "flight"
+      ],
+      "aliasSources": [
+        {
+          "value": "Nolan",
+          "source": "https://www.aboutamazon.com/news/entertainment/invincible-season-3-prime-video"
+        }
+      ],
+      "capabilitySources": [
+        {
+          "value": "Viltrumite superhuman abilities",
+          "source": "https://www.aboutamazon.com/news/entertainment/invincible-season-3-prime-video"
+        },
+        {
+          "value": "flight",
+          "source": "https://www.aboutamazon.com/news/entertainment/invincible-season-3-prime-video"
+        }
+      ],
+      "affiliationSources": [
+        {
+          "value": "Viltrumite",
+          "source": "https://www.aboutamazon.com/news/entertainment/invincible-season-3-prime-video"
+        },
+        {
+          "value": "former Earth protector",
+          "source": "https://www.aboutamazon.com/news/entertainment/invincible-season-3-prime-video"
+        }
+      ]
+    },
+    {
+      "id": "winter-soldier-mcu",
+      "agency": "shield",
+      "name": "Winter Soldier",
+      "identity": "Bucky Barnes",
+      "continuity": "Marvel • MCU",
+      "franchise": "Marvel (MCU)",
+      "aliases": [
+        "Bucky"
+      ],
+      "aliasSources": [
+        {
+          "value": "Bucky",
+          "source": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
+        }
+      ],
+      "affiliations": [
+        "New Avengers",
+        "HYDRA (formerly, coerced)"
+      ],
+      "capabilityList": [
+        "Super Soldier abilities",
+        "Cybernetic arm"
+      ],
+      "affiliation": "New Avengers; HYDRA (formerly, coerced)",
+      "capabilities": "Super Soldier abilities; Cybernetic arm",
+      "sources": [
+        {
+          "kind": "official",
+          "url": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
+        }
+      ],
+      "wiki": [
+        {
+          "host": "marvelcinematicuniverse.fandom.com",
+          "title": "Bucky Barnes",
+          "role": "lore"
+        },
+        {
+          "host": "vsbattles.fandom.com",
+          "title": "Winter Soldier (Marvel Cinematic Universe)",
+          "role": "power"
+        }
+      ],
+      "portrait": {
+        "url": "https://disney.images.edge.bamgrid.com/ripcut-delivery/v2/variant/disney/F02F3652A77D52E49455491AC136668988D3D9E91D8AB5FBC0D081F440811D04/compose?format=webp&width=2560",
+        "source": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters",
+        "kind": "official-media",
+        "verifiedAt": "2026-12-26",
+        "focus": [
+          0.55,
+          0.3
+        ],
+        "zoom": 1,
+        "credit": "Studio promotional still"
+      },
+      "power": {
+        "tier": null,
+        "attackPotency": null,
+        "speed": null,
+        "durability": null,
+        "forms": [],
+        "status": "unverified",
+        "source": "https://vsbattles.fandom.com/wiki/Winter_Soldier_(Marvel_Cinematic_Universe)",
+        "reason": "Direct profile and form not yet verified."
+      },
+      "status": "supplementary-official-only",
+      "capabilitySource": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters",
+      "affiliationSource": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters",
+      "lore": {
+        "status": "unverified",
+        "reason": "Exact wiki profile candidate pending direct review; source-backed supplementary fields.",
+        "source": "https://marvelcinematicuniverse.fandom.com/wiki/Bucky_Barnes",
+        "revision": null
+      },
+      "notes": "Continuity-specific source review. Agency is archive perspective, not membership.",
+      "appearance": "Captain America: The First Avenger",
+      "appearanceSource": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters",
+      "capabilitySources": [
+        {
+          "value": "Super Soldier abilities",
+          "source": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
+        },
+        {
+          "value": "Cybernetic arm",
+          "source": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
+        }
+      ],
+      "affiliationSources": [
+        {
+          "value": "New Avengers",
+          "source": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
+        },
+        {
+          "value": "HYDRA (formerly, coerced)",
+          "source": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
+        }
+      ]
+    },
+    {
+      "id": "us-agent-mcu",
+      "agency": "shield",
+      "name": "U.S. Agent",
+      "identity": "John Walker",
+      "continuity": "Marvel • MCU",
+      "franchise": "Marvel (MCU)",
+      "aliases": [
+        "Captain America (formerly)"
+      ],
+      "aliasSources": [
+        {
+          "value": "Captain America (formerly)",
+          "source": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
+        }
+      ],
+      "affiliations": [
+        "New Avengers"
+      ],
+      "capabilityList": [
+        "Super Soldier Serum enhancement",
+        "Military combat training"
+      ],
+      "affiliation": "New Avengers",
+      "capabilities": "Super Soldier Serum enhancement; Military combat training",
+      "sources": [
+        {
+          "kind": "official",
+          "url": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
+        }
+      ],
+      "wiki": [
+        {
+          "host": "marvelcinematicuniverse.fandom.com",
+          "title": "John Walker",
+          "role": "lore"
+        },
+        {
+          "host": "vsbattles.fandom.com",
+          "title": "U.S. Agent (Marvel Cinematic Universe)",
+          "role": "power"
+        }
+      ],
+      "portrait": {
+        "url": "https://disney.images.edge.bamgrid.com/ripcut-delivery/v2/variant/disney/B4ADC09C83184A5D561CE95BD040D6B7B27030C9E181E4359E3BD3DD206521C6/compose?format=webp&width=2560",
+        "source": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters",
+        "kind": "official-media",
+        "verifiedAt": "2026-12-26",
+        "focus": [
+          0.48,
+          0.35
+        ],
+        "zoom": 1,
+        "credit": "Studio promotional still"
+      },
+      "power": {
+        "tier": null,
+        "attackPotency": null,
+        "speed": null,
+        "durability": null,
+        "forms": [],
+        "status": "unverified",
+        "source": "https://vsbattles.fandom.com/wiki/U.S._Agent_(Marvel_Cinematic_Universe)",
+        "reason": "Direct profile and form not yet verified."
+      },
+      "status": "supplementary-official-only",
+      "capabilitySource": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters",
+      "affiliationSource": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters",
+      "lore": {
+        "status": "unverified",
+        "reason": "Exact wiki profile candidate pending direct review; source-backed supplementary fields.",
+        "source": "https://marvelcinematicuniverse.fandom.com/wiki/John_Walker",
+        "revision": null
+      },
+      "notes": "Continuity-specific source review. Agency is archive perspective, not membership.",
+      "appearance": "The Falcon and the Winter Soldier",
+      "appearanceSource": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters",
+      "capabilitySources": [
+        {
+          "value": "Super Soldier Serum enhancement",
+          "source": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
+        },
+        {
+          "value": "Military combat training",
+          "source": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
+        }
+      ],
+      "affiliationSources": [
+        {
+          "value": "New Avengers",
+          "source": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
+        }
+      ]
+    },
+    {
+      "id": "shuri-mcu",
+      "agency": "shield",
+      "name": "Black Panther",
+      "identity": "Shuri",
+      "continuity": "Marvel • MCU",
+      "franchise": "Marvel (MCU)",
+      "aliases": [],
+      "aliasSources": [],
+      "affiliations": [
+        "Wakanda"
+      ],
+      "capabilityList": [
+        "Enhanced strength",
+        "Science and invention"
+      ],
+      "affiliation": "Wakanda",
+      "capabilities": "Enhanced strength; Science and invention",
+      "sources": [
+        {
+          "kind": "official",
+          "url": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
+        }
+      ],
+      "wiki": [
+        {
+          "host": "marvelcinematicuniverse.fandom.com",
+          "title": "Shuri",
+          "role": "lore"
+        },
+        {
+          "host": "vsbattles.fandom.com",
+          "title": "Shuri (Marvel Cinematic Universe)",
+          "role": "power"
+        }
+      ],
+      "portrait": {
+        "url": "https://disney.images.edge.bamgrid.com/ripcut-delivery/v2/variant/disney/F001B9527CD23258F964784EDA2337B7035F9F93F80F44F4A3C2E05D1114CFE5/compose?format=webp&width=2560",
+        "source": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters",
+        "kind": "official-media",
+        "verifiedAt": "2026-12-26",
+        "focus": [
+          0.5,
+          0.35
+        ],
+        "zoom": 1,
+        "credit": "Studio promotional still"
+      },
+      "power": {
+        "tier": null,
+        "attackPotency": null,
+        "speed": null,
+        "durability": null,
+        "forms": [],
+        "status": "unverified",
+        "source": "https://vsbattles.fandom.com/wiki/Shuri_(Marvel_Cinematic_Universe)",
+        "reason": "Direct profile and form not yet verified."
+      },
+      "status": "supplementary-official-only",
+      "capabilitySource": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters",
+      "affiliationSource": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters",
+      "lore": {
+        "status": "unverified",
+        "reason": "Exact wiki profile candidate pending direct review; source-backed supplementary fields.",
+        "source": "https://marvelcinematicuniverse.fandom.com/wiki/Shuri",
+        "revision": null
+      },
+      "notes": "Continuity-specific source review. Agency is archive perspective, not membership.",
+      "appearance": "Black Panther",
+      "appearanceSource": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters",
+      "capabilitySources": [
+        {
+          "value": "Enhanced strength",
+          "source": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
+        },
+        {
+          "value": "Science and invention",
+          "source": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
+        }
+      ],
+      "affiliationSources": [
+        {
+          "value": "Wakanda",
+          "source": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
+        }
+      ]
+    },
+    {
+      "id": "guy-gardner-dcu",
+      "agency": "argus",
+      "name": "Guy Gardner",
+      "identity": null,
+      "continuity": "DC • DCU (2025)",
+      "franchise": "DC (DCU)",
+      "aliases": [
+        "Green Lantern"
+      ],
+      "aliasSources": [
+        {
+          "value": "Green Lantern",
+          "source": "https://www.dc.com/blog/2025/07/23/in-superman-kal-el-brings-out-the-best-in-everyone"
+        }
+      ],
+      "affiliations": [
+        "Justice Gang"
+      ],
+      "capabilityList": [
+        "Green Lantern ring",
+        "Energy constructs"
+      ],
+      "affiliation": "Justice Gang",
+      "capabilities": "Green Lantern ring; Energy constructs",
+      "sources": [
+        {
+          "kind": "official",
+          "url": "https://www.dc.com/blog/2025/05/14/all-the-amazing-things-we-found-in-the-superman-trailer"
+        },
+        {
+          "kind": "official",
+          "url": "https://www.dc.com/blog/2025/07/23/in-superman-kal-el-brings-out-the-best-in-everyone"
+        },
+        {
+          "kind": "official-media",
+          "url": "https://pocculture.com/superman-character-posters-reveal-the-battle-of-good-and-evil/"
+        }
+      ],
+      "wiki": [
+        {
+          "host": "dc.fandom.com",
+          "title": "Guy Gardner (DC Universe)",
+          "role": "lore"
+        },
+        {
+          "host": "vsbattles.fandom.com",
+          "title": "Guy Gardner (DC Universe)",
+          "role": "power"
+        }
+      ],
+      "portrait": {
+        "url": "https://i0.wp.com/pocculture.com/wp-content/uploads/2025/06/SPRMAN_Character_Art_Guy_Instavert_1638x2048_DOM-min.jpg?resize=819%2C1024&ssl=1",
+        "source": "https://pocculture.com/superman-character-posters-reveal-the-battle-of-good-and-evil/",
+        "kind": "official-media",
+        "verifiedAt": "2026-12-26",
+        "focus": [
+          0.5,
+          0.32
+        ],
+        "zoom": 1.18,
+        "credit": "Warner Bros. / DC Studios official film poster, reproduced by POC Culture"
+      },
+      "power": {
+        "tier": null,
+        "attackPotency": null,
+        "speed": null,
+        "durability": null,
+        "forms": [],
+        "status": "unverified",
+        "source": "https://vsbattles.fandom.com/wiki/Guy_Gardner_(DC_Universe)",
+        "reason": "Direct profile and form not yet verified."
+      },
+      "status": "supplementary-official-only",
+      "capabilitySource": "https://www.dc.com/blog/2025/05/14/all-the-amazing-things-we-found-in-the-superman-trailer",
+      "affiliationSource": "https://www.dc.com/blog/2025/07/23/in-superman-kal-el-brings-out-the-best-in-everyone",
+      "lore": {
+        "status": "unverified",
+        "reason": "Exact wiki profile candidate pending direct review; source-backed supplementary fields.",
+        "source": "https://dc.fandom.com/wiki/Guy_Gardner_(DC_Universe)",
+        "revision": null
+      },
+      "notes": "Continuity-specific source review. Agency is archive perspective, not membership.",
+      "appearance": "Superman (2025)",
+      "appearanceSource": "https://www.dc.com/blog/2025/05/14/all-the-amazing-things-we-found-in-the-superman-trailer",
+      "capabilitySources": [
+        {
+          "value": "Green Lantern ring",
+          "source": "https://www.dc.com/blog/2025/05/14/all-the-amazing-things-we-found-in-the-superman-trailer"
+        },
+        {
+          "value": "Energy constructs",
+          "source": "https://www.dc.com/blog/2025/05/14/all-the-amazing-things-we-found-in-the-superman-trailer"
+        }
+      ],
+      "affiliationSources": [
+        {
+          "value": "Justice Gang",
+          "source": "https://www.dc.com/blog/2025/07/23/in-superman-kal-el-brings-out-the-best-in-everyone"
+        }
+      ]
+    },
+    {
+      "id": "mister-terrific-dcu",
+      "agency": "argus",
+      "name": "Mister Terrific",
+      "identity": null,
+      "continuity": "DC • DCU (2025)",
+      "franchise": "DC (DCU)",
+      "aliases": [],
+      "aliasSources": [],
+      "affiliations": [
+        "Justice Gang"
+      ],
+      "capabilityList": [
+        "T-Sphere technology",
+        "Defensive force fields",
+        "T-Sphere transport"
+      ],
+      "affiliation": "Justice Gang",
+      "capabilities": "T-Sphere technology; Defensive force fields; T-Sphere transport",
+      "sources": [
+        {
+          "kind": "official",
+          "url": "https://www.dc.com/blog/2025/05/14/all-the-amazing-things-we-found-in-the-superman-trailer"
+        },
+        {
+          "kind": "official",
+          "url": "https://www.dc.com/blog/2025/07/23/in-superman-kal-el-brings-out-the-best-in-everyone"
+        },
+        {
+          "kind": "official-media",
+          "url": "https://pocculture.com/superman-character-posters-reveal-the-battle-of-good-and-evil/"
+        },
+        {
+          "kind": "official",
+          "url": "https://www.dc.com/blog/2024/12/20/all-the-amazing-things-we-found-in-the-superman-teaser"
+        }
+      ],
+      "wiki": [
+        {
+          "host": "dc.fandom.com",
+          "title": "Michael Holt (DC Universe)",
+          "role": "lore"
+        },
+        {
+          "host": "vsbattles.fandom.com",
+          "title": "Mister Terrific (DC Universe)",
+          "role": "power"
+        }
+      ],
+      "portrait": {
+        "url": "https://i0.wp.com/pocculture.com/wp-content/uploads/2025/06/SPRMAN_Character_Art_Mr_Terrific_Instavert_1638x2048_DOM-min.jpg?resize=819%2C1024&ssl=1",
+        "source": "https://pocculture.com/superman-character-posters-reveal-the-battle-of-good-and-evil/",
+        "kind": "official-media",
+        "verifiedAt": "2026-12-26",
+        "focus": [
+          0.47,
+          0.32
+        ],
+        "zoom": 1.18,
+        "credit": "Warner Bros. / DC Studios official film poster, reproduced by POC Culture"
+      },
+      "power": {
+        "tier": null,
+        "attackPotency": null,
+        "speed": null,
+        "durability": null,
+        "forms": [],
+        "status": "unverified",
+        "source": "https://vsbattles.fandom.com/wiki/Mister_Terrific_(DC_Universe)",
+        "reason": "Direct profile and form not yet verified."
+      },
+      "status": "supplementary-official-only",
+      "capabilitySource": "https://www.dc.com/blog/2025/05/14/all-the-amazing-things-we-found-in-the-superman-trailer",
+      "affiliationSource": "https://www.dc.com/blog/2025/07/23/in-superman-kal-el-brings-out-the-best-in-everyone",
+      "lore": {
+        "status": "unverified",
+        "reason": "Exact wiki profile candidate pending direct review; source-backed supplementary fields.",
+        "source": "https://dc.fandom.com/wiki/Michael_Holt_(DC_Universe)",
+        "revision": null
+      },
+      "notes": "Capabilities from DC's December teaser (defense) and May trailer (transport and T-Spheres).",
+      "appearance": "Superman (2025)",
+      "appearanceSource": "https://www.dc.com/blog/2025/05/14/all-the-amazing-things-we-found-in-the-superman-trailer",
+      "capabilitySources": [
+        {
+          "value": "T-Sphere technology",
+          "source": "https://www.dc.com/blog/2025/05/14/all-the-amazing-things-we-found-in-the-superman-trailer"
+        },
+        {
+          "value": "Defensive force fields",
+          "source": "https://www.dc.com/blog/2024/12/20/all-the-amazing-things-we-found-in-the-superman-teaser"
+        },
+        {
+          "value": "T-Sphere transport",
+          "source": "https://www.dc.com/blog/2025/05/14/all-the-amazing-things-we-found-in-the-superman-trailer"
+        }
+      ],
+      "affiliationSources": [
+        {
+          "value": "Justice Gang",
+          "source": "https://www.dc.com/blog/2025/07/23/in-superman-kal-el-brings-out-the-best-in-everyone"
+        }
+      ]
+    },
+    {
+      "id": "hawkgirl-dcu",
+      "agency": "argus",
+      "name": "Hawkgirl",
+      "identity": null,
+      "continuity": "DC • DCU (2025)",
+      "franchise": "DC (DCU)",
+      "aliases": [],
+      "aliasSources": [],
+      "affiliations": [
+        "Justice Gang"
+      ],
+      "capabilityList": [
+        "Winged flight",
+        "Mace combat"
+      ],
+      "affiliation": "Justice Gang",
+      "capabilities": "Winged flight; Mace combat",
+      "sources": [
+        {
+          "kind": "official",
+          "url": "https://www.dc.com/blog/2024/12/20/all-the-amazing-things-we-found-in-the-superman-teaser"
+        },
+        {
+          "kind": "official",
+          "url": "https://www.dc.com/blog/2025/07/23/in-superman-kal-el-brings-out-the-best-in-everyone"
+        },
+        {
+          "kind": "official-media",
+          "url": "https://pocculture.com/superman-character-posters-reveal-the-battle-of-good-and-evil/"
+        }
+      ],
+      "wiki": [
+        {
+          "host": "dc.fandom.com",
+          "title": "Kendra Saunders (DC Universe)",
+          "role": "lore"
+        },
+        {
+          "host": "vsbattles.fandom.com",
+          "title": "Hawkgirl (DC Universe)",
+          "role": "power"
+        }
+      ],
+      "portrait": {
+        "url": "https://i0.wp.com/pocculture.com/wp-content/uploads/2025/06/SPRMAN_Character_Art_Hawkgirl_Instavert_1638x2048_DOM-min.jpg?resize=819%2C1024&ssl=1",
+        "source": "https://pocculture.com/superman-character-posters-reveal-the-battle-of-good-and-evil/",
+        "kind": "official-media",
+        "verifiedAt": "2026-12-26",
+        "focus": [
+          0.51,
+          0.32
+        ],
+        "zoom": 1.18,
+        "credit": "Warner Bros. / DC Studios official film poster, reproduced by POC Culture"
+      },
+      "power": {
+        "tier": null,
+        "attackPotency": null,
+        "speed": null,
+        "durability": null,
+        "forms": [],
+        "status": "unverified",
+        "source": "https://vsbattles.fandom.com/wiki/Hawkgirl_(DC_Universe)",
+        "reason": "Direct profile and form not yet verified."
+      },
+      "status": "supplementary-official-only",
+      "capabilitySource": "https://www.dc.com/blog/2024/12/20/all-the-amazing-things-we-found-in-the-superman-teaser",
+      "affiliationSource": "https://www.dc.com/blog/2025/07/23/in-superman-kal-el-brings-out-the-best-in-everyone",
+      "lore": {
+        "status": "unverified",
+        "reason": "Exact wiki profile candidate pending direct review; source-backed supplementary fields.",
+        "source": "https://dc.fandom.com/wiki/Kendra_Saunders_(DC_Universe)",
+        "revision": null
+      },
+      "notes": "Continuity-specific source review. Agency is archive perspective, not membership.",
+      "appearance": "Superman (2025)",
+      "appearanceSource": "https://www.dc.com/blog/2024/12/20/all-the-amazing-things-we-found-in-the-superman-teaser",
+      "capabilitySources": [
+        {
+          "value": "Winged flight",
+          "source": "https://www.dc.com/blog/2024/12/20/all-the-amazing-things-we-found-in-the-superman-teaser"
+        },
+        {
+          "value": "Mace combat",
+          "source": "https://www.dc.com/blog/2024/12/20/all-the-amazing-things-we-found-in-the-superman-teaser"
+        }
+      ],
+      "affiliationSources": [
+        {
+          "value": "Justice Gang",
+          "source": "https://www.dc.com/blog/2025/07/23/in-superman-kal-el-brings-out-the-best-in-everyone"
+        }
+      ]
+    },
+    {
+      "id": "the-deep-tv",
+      "agency": "fbsa",
+      "name": "The Deep",
+      "identity": null,
+      "continuity": "The Boys • Television",
+      "franchise": "The Boys (TV)",
+      "aliases": [],
+      "aliasSources": [],
+      "affiliations": [
+        "The Seven"
+      ],
+      "capabilityList": [
+        "Aquatic abilities",
+        "Communication with marine life"
+      ],
+      "affiliation": "The Seven",
+      "capabilities": "Aquatic abilities; Communication with marine life",
+      "sources": [
+        {
+          "kind": "official",
+          "url": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video"
+        }
+      ],
+      "wiki": [
+        {
+          "host": "the-boys.fandom.com",
+          "title": "The Deep",
+          "role": "lore"
+        },
+        {
+          "host": "vsbattles.fandom.com",
+          "title": "The Deep",
+          "role": "power"
+        }
+      ],
+      "portrait": {
+        "url": "https://assets.aboutamazon.com/90/56/1be9a69c4ee08a2b4989ad3f88ef/thby-s4-ut-402-220926-savjas-01341-r1-3000.jpg",
+        "source": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video",
+        "kind": "official-media",
+        "verifiedAt": "2026-12-26",
+        "focus": [
+          0.62,
+          0.36
+        ],
+        "zoom": 1.3,
+        "credit": "Studio promotional still"
+      },
+      "power": {
+        "tier": null,
+        "attackPotency": null,
+        "speed": null,
+        "durability": null,
+        "forms": [],
+        "status": "unverified",
+        "source": "https://vsbattles.fandom.com/wiki/The_Deep",
+        "reason": "Direct profile and form not yet verified."
+      },
+      "status": "supplementary-official-only",
+      "capabilitySource": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video",
+      "affiliationSource": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video",
+      "lore": {
+        "status": "unverified",
+        "reason": "Exact wiki profile candidate pending direct review; source-backed supplementary fields.",
+        "source": "https://the-boys.fandom.com/wiki/The_Deep",
+        "revision": null
+      },
+      "notes": "Continuity-specific source review. Agency is archive perspective, not membership.",
+      "capabilitySources": [
+        {
+          "value": "Aquatic abilities",
+          "source": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video"
+        },
+        {
+          "value": "Communication with marine life",
+          "source": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video"
+        }
+      ],
+      "affiliationSources": [
+        {
+          "value": "The Seven",
+          "source": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video"
+        }
+      ]
+    },
+    {
+      "id": "black-noir-ii-tv",
+      "agency": "fbsa",
+      "name": "Black Noir II",
+      "identity": null,
+      "continuity": "The Boys • Television",
+      "franchise": "The Boys (TV)",
+      "aliases": [],
+      "aliasSources": [],
+      "affiliations": [
+        "The Seven"
+      ],
+      "capabilityList": [
+        "Flight"
+      ],
+      "affiliation": "The Seven",
+      "capabilities": "Flight",
+      "sources": [
+        {
+          "kind": "official",
+          "url": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video"
+        }
+      ],
+      "wiki": [
+        {
+          "host": "the-boys.fandom.com",
+          "title": "Black Noir II",
+          "role": "lore"
+        },
+        {
+          "host": "vsbattles.fandom.com",
+          "title": "Black Noir II",
+          "role": "power"
+        }
+      ],
+      "portrait": {
+        "url": "https://assets.aboutamazon.com/21/fc/71ea6ed64fe2bac0b2b0c986d89f/noir.jpg",
+        "source": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video",
+        "kind": "official-media",
+        "verifiedAt": "2026-12-26",
+        "focus": [
+          0.75,
+          0.28
+        ],
+        "zoom": 1.25,
+        "credit": "Studio promotional still"
+      },
+      "power": {
+        "tier": null,
+        "attackPotency": null,
+        "speed": null,
+        "durability": null,
+        "forms": [],
+        "status": "unverified",
+        "source": "https://vsbattles.fandom.com/wiki/Black_Noir_II",
+        "reason": "Direct profile and form not yet verified."
+      },
+      "status": "supplementary-official-only",
+      "capabilitySource": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video",
+      "affiliationSource": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video",
+      "lore": {
+        "status": "unverified",
+        "reason": "Exact wiki profile candidate pending direct review; source-backed supplementary fields.",
+        "source": "https://the-boys.fandom.com/wiki/Black_Noir_II",
+        "revision": null
+      },
+      "notes": "Continuity-specific source review. Agency is archive perspective, not membership.",
+      "capabilitySources": [
+        {
+          "value": "Flight",
+          "source": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video"
+        }
+      ],
+      "affiliationSources": [
+        {
+          "value": "The Seven",
+          "source": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video"
+        }
+      ]
+    },
+    {
+      "id": "marie-moreau-tv",
+      "agency": "fbsa",
+      "name": "Marie Moreau",
+      "identity": null,
+      "continuity": "The Boys • Television",
+      "franchise": "Gen V (TV)",
+      "aliases": [],
+      "aliasSources": [],
+      "affiliations": [
+        "Godolkin University"
+      ],
+      "capabilityList": [
+        "Blood manipulation",
+        "Healing via blood control"
+      ],
+      "affiliation": "Godolkin University",
+      "capabilities": "Blood manipulation; Healing via blood control",
+      "sources": [
+        {
+          "kind": "official",
+          "url": "https://www.youtube.com/watch?v=jaBpjd5EZJ0"
+        },
+        {
+          "kind": "official",
+          "url": "https://www.aboutamazon.com/news/entertainment/gen-v-the-boys-prime-video"
+        },
+        {
+          "kind": "official",
+          "url": "https://www.aboutamazon.com/news/entertainment/cast-gen-v-the-boys-spinoff"
+        }
+      ],
+      "wiki": [
+        {
+          "host": "the-boys.fandom.com",
+          "title": "Marie Moreau",
+          "role": "lore"
+        },
+        {
+          "host": "vsbattles.fandom.com",
+          "title": "Marie Moreau",
+          "role": "power"
+        }
+      ],
+      "portrait": {
+        "url": "https://assets.aboutamazon.com/ad/a1/f25f775d4ee9ad9c33ef18ad5cf5/about-amazon-carousel-byso-s1-ut-105-220707-palbro-00116rc-f-3000.jpg",
+        "source": "https://www.aboutamazon.com/news/entertainment/cast-gen-v-the-boys-spinoff",
+        "kind": "official-media",
+        "verifiedAt": "2026-12-26",
+        "focus": [
+          0.65,
+          0.33
+        ],
+        "zoom": 1.3,
+        "credit": "Studio promotional still"
+      },
+      "power": {
+        "tier": null,
+        "attackPotency": null,
+        "speed": null,
+        "durability": null,
+        "forms": [],
+        "status": "unverified",
+        "source": "https://vsbattles.fandom.com/wiki/Marie_Moreau",
+        "reason": "Direct profile and form not yet verified.",
+        "fallback": {
+          "status": "secondary",
+          "source": "https://powerscale.online/character.html?id=7034",
+          "retrieved": "2026-12-26",
+          "form": "Post Level-Up",
+          "tier": "High 8-C",
+          "attackPotency": "Building to Large Building",
+          "speed": "Athletic Human to Subsonic",
+          "durability": "Building"
+        }
+      },
+      "status": "supplementary-official-only",
+      "capabilitySource": "https://www.youtube.com/watch?v=jaBpjd5EZJ0",
+      "affiliationSource": "https://www.aboutamazon.com/news/entertainment/gen-v-the-boys-prime-video",
+      "lore": {
+        "status": "unverified",
+        "reason": "Exact wiki profile candidate pending direct review; source-backed supplementary fields.",
+        "source": "https://the-boys.fandom.com/wiki/Marie_Moreau",
+        "revision": null
+      },
+      "notes": "Continuity-specific source review. Agency is archive perspective, not membership.",
+      "appearance": "Gen V",
+      "appearanceSource": "https://www.aboutamazon.com/news/entertainment/cast-gen-v-the-boys-spinoff",
+      "capabilitySources": [
+        {
+          "value": "Blood manipulation",
+          "source": "https://www.youtube.com/watch?v=jaBpjd5EZJ0"
+        },
+        {
+          "value": "Healing via blood control",
+          "source": "https://www.youtube.com/watch?v=jaBpjd5EZJ0"
+        }
+      ],
+      "affiliationSources": [
+        {
+          "value": "Godolkin University",
+          "source": "https://www.aboutamazon.com/news/entertainment/gen-v-the-boys-prime-video"
+        }
+      ]
+    },
+    {
+      "id": "emma-meyer-tv",
+      "agency": "fbsa",
+      "name": "Emma Meyer",
+      "identity": null,
+      "continuity": "The Boys • Television",
+      "franchise": "Gen V (TV)",
+      "aliases": [
+        "Little Cricket"
+      ],
+      "aliasSources": [
+        {
+          "value": "Little Cricket",
+          "source": "https://www.gamesradar.com/gen-v-character-descriptions-jaz-sinclair/"
+        }
+      ],
+      "affiliations": [
+        "Godolkin University"
+      ],
+      "capabilityList": [
+        "Size reduction"
+      ],
+      "affiliation": "Godolkin University",
+      "capabilities": "Size reduction",
+      "sources": [
+        {
+          "kind": "studio-press-reprint",
+          "url": "https://www.gamesradar.com/gen-v-character-descriptions-jaz-sinclair/"
+        },
+        {
+          "kind": "official",
+          "url": "https://www.aboutamazon.com/news/entertainment/gen-v-the-boys-prime-video"
+        },
+        {
+          "kind": "official",
+          "url": "https://www.aboutamazon.com/news/entertainment/cast-gen-v-the-boys-spinoff"
+        }
+      ],
+      "wiki": [
+        {
+          "host": "the-boys.fandom.com",
+          "title": "Emma Meyer",
+          "role": "lore"
+        },
+        {
+          "host": "vsbattles.fandom.com",
+          "title": "Emma Meyer",
+          "role": "power"
+        }
+      ],
+      "portrait": {
+        "url": "https://assets.aboutamazon.com/eb/5a/0a9e16d741d4a8e0b24c0664a829/about-amazon-carousel-byso-s1-ut-101-220503-palbro-00018rc3-f-3000.jpg",
+        "source": "https://www.aboutamazon.com/news/entertainment/cast-gen-v-the-boys-spinoff",
+        "kind": "official-media",
+        "verifiedAt": "2026-12-26",
+        "focus": [
+          0.69,
+          0.39
+        ],
+        "zoom": 1.24,
+        "credit": "Prime Video still (right); power and alias from published Prime Video character descriptions"
+      },
+      "power": {
+        "tier": null,
+        "attackPotency": null,
+        "speed": null,
+        "durability": null,
+        "forms": [],
+        "status": "unverified",
+        "source": "https://vsbattles.fandom.com/wiki/Emma_Meyer",
+        "reason": "Direct profile and form not yet verified."
+      },
+      "status": "supplementary-official-only",
+      "capabilitySource": "https://www.gamesradar.com/gen-v-character-descriptions-jaz-sinclair/",
+      "affiliationSource": "https://www.aboutamazon.com/news/entertainment/gen-v-the-boys-prime-video",
+      "lore": {
+        "status": "unverified",
+        "reason": "Exact wiki profile candidate pending direct review; source-backed supplementary fields.",
+        "source": "https://the-boys.fandom.com/wiki/Emma_Meyer",
+        "revision": null
+      },
+      "notes": "Continuity-specific source review. Agency is archive perspective, not membership.",
+      "appearance": "Gen V",
+      "appearanceSource": "https://www.aboutamazon.com/news/entertainment/cast-gen-v-the-boys-spinoff",
+      "capabilitySources": [
+        {
+          "value": "Size reduction",
+          "source": "https://www.gamesradar.com/gen-v-character-descriptions-jaz-sinclair/"
+        }
+      ],
+      "affiliationSources": [
+        {
+          "value": "Godolkin University",
+          "source": "https://www.aboutamazon.com/news/entertainment/gen-v-the-boys-prime-video"
+        }
+      ]
+    },
+    {
+      "id": "atom-eve-tv",
+      "agency": "gda",
+      "name": "Atom Eve",
+      "identity": "Samantha Eve Wilkins",
+      "continuity": "Invincible",
+      "franchise": "Invincible",
+      "aliases": [],
+      "aliasSources": [],
+      "affiliations": [
+        "Teen Team (season 1)",
+        "Invincible (ally)"
+      ],
+      "capabilityList": [
+        "Matter manipulation",
+        "Energy constructs"
+      ],
+      "affiliation": "Teen Team (season 1); Invincible (ally)",
+      "capabilities": "Matter manipulation; Energy constructs",
+      "sources": [
+        {
+          "kind": "official",
+          "url": "https://www.skybound.com/article/skybound-animations-invincible-team-answers-fans-questions"
+        },
+        {
+          "kind": "secondary",
+          "url": "https://aiptcomics.com/2021/03/27/invincible-episode-2-recap-review/"
+        },
+        {
+          "kind": "official-media",
+          "url": "https://www.awn.com/animationworld/invincible-atom-eve-special-episode-actions-have-consequences"
+        },
+        {
+          "kind": "official",
+          "url": "https://www.aboutamazon.com/news/entertainment/invincible-season-3-prime-video"
+        },
+        {
+          "kind": "official",
+          "url": "https://www.primevideo.com/detail/0O9QQKFZNXT71V3Y7XX9EUQ1JP"
+        }
+      ],
+      "wiki": [
+        {
+          "host": "invincible.fandom.com",
+          "title": "Samantha Eve Wilkins (TV)",
+          "role": "lore"
+        },
+        {
+          "host": "vsbattles.fandom.com",
+          "title": "Atom Eve (TV Series)",
+          "role": "power"
+        }
+      ],
+      "portrait": {
+        "url": "https://www.awn.com/sites/default/files/styles/original/public/image/attached/1061811-invis2fg00105818still1273000-1280.jpg?itok=SpO_6BPL",
+        "source": "https://www.awn.com/animationworld/invincible-atom-eve-special-episode-actions-have-consequences",
+        "kind": "official-media",
+        "verifiedAt": "2026-12-26",
+        "focus": [
+          0.5,
+          0.45
+        ],
+        "zoom": 1,
+        "credit": "Prime Video animated special still reproduced in production-team interview; teen-era portrait"
+      },
+      "power": {
+        "tier": null,
+        "attackPotency": null,
+        "speed": null,
+        "durability": null,
+        "forms": [],
+        "status": "unverified",
+        "source": "https://vsbattles.fandom.com/wiki/Atom_Eve_(TV_Series)",
+        "reason": "Direct profile and form not yet verified.",
+        "fallback": {
+          "status": "secondary",
+          "source": "https://powerscale.online/character.html?id=5414",
+          "retrieved": "2026-12-26",
+          "form": "Season 3",
+          "tier": "High 6-A",
+          "attackPotency": "Human to Multi-Continent",
+          "speed": "Supersonic+",
+          "durability": "Human to Multi-Continent"
+        }
+      },
+      "status": "supplementary-official-only",
+      "capabilitySource": "https://www.skybound.com/article/skybound-animations-invincible-team-answers-fans-questions",
+      "affiliationSource": "https://aiptcomics.com/2021/03/27/invincible-episode-2-recap-review/",
+      "lore": {
+        "status": "unverified",
+        "reason": "Exact wiki profile candidate pending direct review; source-backed supplementary fields.",
+        "source": "https://invincible.fandom.com/wiki/Samantha_Eve_Wilkins_(TV)",
+        "revision": null
+      },
+      "notes": "Continuity-specific source review. Agency is archive perspective, not membership.",
+      "capabilitySources": [
+        {
+          "value": "Matter manipulation",
+          "source": "https://www.skybound.com/article/skybound-animations-invincible-team-answers-fans-questions"
+        },
+        {
+          "value": "Energy constructs",
+          "source": "https://www.awn.com/animationworld/invincible-atom-eve-special-episode-actions-have-consequences"
+        }
+      ],
+      "affiliationSources": [
+        {
+          "value": "Teen Team (season 1)",
+          "source": "https://aiptcomics.com/2021/03/27/invincible-episode-2-recap-review/"
+        },
+        {
+          "value": "Invincible (ally)",
+          "source": "https://www.aboutamazon.com/news/entertainment/invincible-season-3-prime-video"
+        }
+      ]
     }
-  ]
+  ],
+  "profileSchemaVersion": 1
 }
