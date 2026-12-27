@@ -2,7 +2,7 @@ module.exports.run=async function(key,params){
 if(key!=="personnel")throw Error("Unknown entry");
 // Variables used by Scriptable.
 // icon-color: deep-blue; icon-glyph: star;
-// Multiversal Intelligence HUD — personnel main 5
+// Multiversal Intelligence HUD — personnel main 6
 const BASE="https://raw.githubusercontent.com/lnafi26/Widget-Infrastructure/main/personnel/";
 const MIN=60000,HOUR=60*MIN,now=Date.now(),SLOT=3*HOUR;
 const fm=FileManager.local(),root=fm.joinPath(fm.documentsDirectory(),"multiversal-personnel-v6");
@@ -100,9 +100,9 @@ const large=!config.runsInWidget||config.widgetFamily==="large";
 // Wide panels use conservative point widths derived from the phone's short side.
 let screenWidth=430;
 try{const dims=Device.screenSize();screenWidth=Math.min(dims.width,dims.height);}catch(_){}
-const contentWidth=Math.max(260,Math.min(340,Math.floor(screenWidth-90)));
+const contentWidth=2*Math.floor(Math.max(260,Math.min(340,screenWidth-90))/2);
 const cardWidth=Math.floor((contentWidth-10)/2);
-const w=new ListWidget();w.setPadding(large?12:8,11,large?12:8,11);w.spacing=0;
+const w=new ListWidget();w.setPadding(8,11,8,11);w.spacing=0;
 w.refreshAfterDate=new Date(Math.min(now+15*MIN,(Math.floor(now/SLOT)+1)*SLOT));
 function line(s,t,n,c,b=false,mono=false,maxLines=1){const x=s.addText(String(t));x.font=mono?Font.mediumMonospacedSystemFont(n):b?Font.semiboldSystemFont(n):Font.systemFont(n);x.textColor=new Color(c);x.lineLimit=maxLines;x.minimumScaleFactor=0.82;return x;}
 function rule(s,c){
@@ -134,11 +134,21 @@ else{
  const a=data.agencies[p.agency],c=a.accent,muted="A2B2C0";
  const g=new LinearGradient();g.colors=[new Color(a.background),new Color("080D14")];g.locations=[0,1];w.backgroundGradient=g;
  const [badge,portrait]=await Promise.all([asset(a.badge,"badge-"+p.agency),asset(p.portrait,"portrait-"+p.id)]);
- const header=w.addStack();header.centerAlignContent();
- if(badge){const im=header.addImage(badge);im.imageSize=new Size(large?28:22,large?28:22);header.addSpacer(5);}
- const h=header.addStack();h.layoutVertically();line(h,a.name,large?21:18,c,true);
- header.addSpacer();line(header,"RESTRICTED",large?14:12,c,true,true);
- w.addSpacer(3);rule(w,c);w.addSpacer(3);
+ // A single centered rail controls EVERY large-widget section, including the header.
+ // Width zero in the other axis lets native WidgetStack determine its natural height.
+ let body=w;
+ if(large){
+   w.addSpacer();
+   const shell=w.addStack();shell.centerAlignContent();shell.spacing=0;shell.addSpacer();
+   body=shell.addStack();body.layoutVertically();body.size=new Size(contentWidth,0);body.spacing=0;
+   shell.addSpacer();
+ }
+ function fullRow(parent){const row=parent.addStack();row.size=new Size(contentWidth,0);row.spacing=0;row.centerAlignContent();return row;}
+ const header=large?fullRow(body):w.addStack();header.centerAlignContent();
+ if(badge){const im=header.addImage(badge);im.imageSize=new Size(22,22);header.addSpacer(5);}
+ const h=header.addStack();h.layoutVertically();line(h,a.name,18,c,true);
+ header.addSpacer();line(header,"RESTRICTED",12,c,true,true);
+ body.addSpacer(3);rule(body,c);body.addSpacer(3);
  const power=p.power||{},fallback=power.fallback;
  const verified=power.status==="verified"&&typeof power.tier==="string"&&power.tier.trim()&&!/^(unknown|unverified|pending)$/i.test(power.tier.trim());
  const secondary=!verified&&fallback?.status==="secondary"&&typeof fallback.tier==="string"&&(/^https:\/\/powerscale\.online\/character\.html\?id=\d+$/.test(fallback.source)||(fallback.method==="comparison-raw"&&/^https:\/\/powerscale\.online\/compare\.html\?a=\d+&b=\d+$/.test(fallback.source)))&&fallback.form;
@@ -148,13 +158,13 @@ else{
  const affiliation=p.affiliationSource&&(p.affiliations?.length||p.affiliation)?(p.affiliations?.join("; ")||p.affiliation):"Pending verification";
  const capabilities=p.capabilitySource&&(p.capabilityList?.length||p.capabilities)?(p.capabilityList?.join("; ")||p.capabilities):"Pending verification";
  function tierBox(row,size,height=86){
-   const tier=row.addStack();tier.layoutVertically();tier.centerAlignContent();tier.size=new Size(size,height);tier.setPadding(5,3,5,3);tier.cornerRadius=5;tier.borderWidth=1;tier.borderColor=new Color(c,0.65);tier.backgroundColor=new Color("101D28");
+   const tier=row.addStack();tier.layoutVertically();tier.centerAlignContent();tier.spacing=0;tier.size=new Size(size,height);tier.setPadding(5,3,5,3);tier.cornerRadius=5;tier.borderWidth=1;tier.borderColor=new Color(c,0.65);tier.backgroundColor=new Color("101D28");
    function centered(t,n,color,b=false,m=1){const r=tier.addStack();r.addSpacer();line(r,t,n,color,b,false,m).centerAlignText();r.addSpacer();}
-   centered("POWER TIER",large?13:10,c,true);tier.addSpacer();
+   centered("POWER TIER",large?12:10,c,true);tier.addSpacer();
    if(rating){
      const shown=scale.displayTier||rating.replace(", up to ","\nup to ");
-     centered(shown,large?(shown.length>12?18:34):15,"FFFFFF",true,2);
-     if(scale.form)centered(scale.form,large?11:9,muted,false,1);
+     centered(shown,large?(shown.length>12?16:32):15,"FFFFFF",true,2);
+     if(scale.form)centered(scale.form,large?10:9,muted,false,1);
      if(scale.tierQualifier)centered(scale.tierQualifier,large?10:8,muted,false,1);
      centered(secondary?"Secondary":"Verified",large?10:8,muted);
    }
@@ -163,35 +173,51 @@ else{
  }
  if(large){
    const compact=contentWidth<300;
-   line(w,p.name.toUpperCase(),compact?23:26,"FFFFFF",true,false,1);
-   const idrow=w.addStack();idrow.centerAlignContent();
-   line(idrow,continuity,15,c,true);idrow.addSpacer(7);
-   if(p.identity&&p.identity!==p.name){idrow.addSpacer();line(idrow,p.identity,14,muted,false,false,1);}
-   w.addSpacer(7);
-   const height=scale?(compact?100:112):(compact?126:148);
-   const row=w.addStack();row.centerAlignContent();
+   // Center identity as a unit; a missing or duplicate identity does not leave a gap.
+   const nameRow=fullRow(body);nameRow.addSpacer();
+   line(nameRow,p.name.toUpperCase(),compact?22:25,"FFFFFF",true,false,1).centerAlignText();
+   nameRow.addSpacer();
+   const idrow=fullRow(body);idrow.addSpacer();
+   line(idrow,continuity,compact?12:14,c,true);
+   if(p.identity&&p.identity!==p.name){
+     line(idrow," · ",12,muted);line(idrow,p.identity,compact?12:14,muted);
+   }
+   idrow.addSpacer();
+   body.addSpacer(4);
+   const complex=scale&&(!!scale.form&&!!scale.tierQualifier||(scale.displayTier||rating).length>12);
+   const height=complex?(compact?98:104):(compact?88:94);
+   const row=fullRow(body);
    const im=row.addImage(frame(portrait,c,cardWidth,height));im.imageSize=new Size(cardWidth,height);
    row.addSpacer(10);tierBox(row,cardWidth,height);
-   w.addSpacer(7);rule(w,c);w.addSpacer(5);
-   function profileField(parent,title,value,width,size=16,lines=2){
+   body.addSpacer(4);rule(body,c);body.addSpacer(4);
+   function profileField(parent,title,value,width,size=14,lines=2){
      const box=parent.addStack();box.layoutVertically();if(width)box.size=new Size(width,0);box.spacing=1;
-     line(box,title,12,c,true);line(box,value,size,"E5EDF3",false,false,lines);
+     line(box,title,11,c,true);line(box,value,size,"E5EDF3",false,false,lines);
    }
-   const meta=w.addStack();meta.topAlignContent();
-   profileField(meta,"Alias(es):",aliases,cardWidth,compact?14:16);meta.addSpacer(10);
-   profileField(meta,"Affiliation(s):",affiliation,cardWidth,compact?14:16);
-   w.addSpacer(5);
-   profileField(w,"Capabilities:",capabilities.replace(/; /g," · "),0,compact?14:16,2);
-   if(p.appearance&&p.appearanceSource){w.addSpacer(3);line(w,"First appearance: "+p.appearance,12,muted,false,false,1);}
+   const meta=fullRow(body);meta.topAlignContent();
+   profileField(meta,"Alias(es):",aliases,cardWidth,compact?13:14);meta.addSpacer(10);
+   profileField(meta,"Affiliation(s):",affiliation,cardWidth,compact?13:14);
+   body.addSpacer(4);
+   profileField(body,"Capabilities:",capabilities.replace(/; /g," · "),contentWidth,compact?13:14,2);
+   if(p.appearance&&p.appearanceSource){body.addSpacer(2);line(body,"First appearance: "+p.appearance,11,muted,false,false,1);}
    if(scale){
-     w.addSpacer(6);rule(w,c);w.addSpacer(4);
-     const stats=w.addStack();stats.topAlignContent();
-     const sw=Math.floor((contentWidth-12)/3);
-     profileField(stats,"Attack potency",scale.attackPotency||"Unverified",sw,compact?11:13,3);
-     stats.addSpacer(6);profileField(stats,"Speed",scale.speed||"Unverified",sw,compact?11:13,3);
-     stats.addSpacer(6);profileField(stats,"Durability",scale.durability||"Unverified",sw,compact?11:13,3);
+     body.addSpacer(4);rule(body,c);body.addSpacer(3);
+     // Full-width stat rows have a common value origin, not three narrow columns.
+     // Keep the exact sourced value, with up to two lines and extra room for long qualifiers.
+     const labelWidth=compact?79:88,valueWidth=contentWidth-labelWidth-6;
+     function stat(title,value){
+       const r=fullRow(body);r.topAlignContent();
+       const label=r.addStack();label.layoutVertically();label.size=new Size(labelWidth,0);
+       line(label,title,compact?10:11,c,true);
+       r.addSpacer(6);
+       const detail=r.addStack();detail.layoutVertically();detail.size=new Size(valueWidth,0);
+       const txt=line(detail,value||"Unverified",compact?11:12,"E5EDF3",false,false,2);txt.minimumScaleFactor=0.85;
+     }
+     stat("Attack potency",scale.attackPotency);
+     body.addSpacer(1);stat("Speed",scale.speed);
+     body.addSpacer(1);stat("Durability",scale.durability);
    }
-   w.addSpacer(3);
+   body.addSpacer(4);
  }else{
    const row=w.addStack();row.centerAlignContent();
    const im=row.addImage(frame(portrait,c));im.imageSize=new Size(76,86);
@@ -207,8 +233,9 @@ else{
    line(w,"Capabilities: "+capabilities,11,"D4DFE8");
    w.addSpacer(2);rule(w,c);w.addSpacer(2);
  }
- const footer=w.addStack();footer.centerAlignContent();
- line(footer,p.lore?.status==="verified"?"PERSONNEL ARCHIVE":"PERSONNEL ARCHIVE · SOURCE REVIEW",large?9:9,muted,false,true);footer.addSpacer();if(large)w.addSpacer();
+ const footer=large?fullRow(body):w.addStack();footer.centerAlignContent();
+ if(large)footer.addSpacer();
+ line(footer,p.lore?.status==="verified"?"PERSONNEL ARCHIVE":"PERSONNEL ARCHIVE · SOURCE REVIEW",9,muted,false,true).centerAlignText();footer.addSpacer();if(large)w.addSpacer();
  const url=p.lore?.status==="verified"?p.lore.source:p.sources?.find(s=>s.kind==="official")?.url;if(typeof url==="string"&&url.startsWith("https://"))w.url=url;
 }
 Script.setWidget(w);if(!config.runsInWidget)await w.presentLarge();Script.complete();

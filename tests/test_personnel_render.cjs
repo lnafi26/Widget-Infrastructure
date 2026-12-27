@@ -5,21 +5,62 @@ const source=fs.readFileSync("scriptable/Multiversal-Intelligence-HUD.js","utf8"
 assert.equal(bundle,"module.exports.run=async function(key,params){\nif(key!==\"personnel\")throw Error(\"Unknown entry\");\n"+source.replace("args.widgetParameter","params?.widgetParameter")+"\n};\n");
 async function render(id,fail=false,family="large",screenWidth=430){
  const strings=[],images=[],network=[],sizes=[],lines=[],store=new Map();
- const blank=()=>({centerAlignText(){}});class Stack{addText(t){strings.push(t);return blank();}addStack(){return new Stack();}addImage(i){images.push(i);return {set imageSize(v){sizes.push(v)},centerAlignImage(){}};}addSpacer(){}setPadding(){}layoutVertically(){}centerAlignContent(){}topAlignContent(){}set size(v){sizes.push(v);}}
+ let rendered;
+ class Stack{
+  constructor(){this.children=[];}
+  addText(t){strings.push(t);const n={type:"text",value:t,centerAlignText(){this.centered=true}};this.children.push(n);return n;}
+  addStack(){const n=new Stack();this.children.push(n);return n;}
+  addImage(i){images.push(i);const n={type:"image",set imageSize(v){sizes.push(v);this.dim=v},centerAlignImage(){this.centered=true}};this.children.push(n);return n;}
+  addSpacer(n){this.children.push({type:"spacer",length:n});}
+  setPadding(){}layoutVertically(){this.vertical=true;}centerAlignContent(){}topAlignContent(){}
+  set size(v){sizes.push(v);this.dim=v;}
+ }
  class Widget extends Stack{};class Size{constructor(width,height){Object.assign(this,{width,height})}}
  class Draw{setFillColor(){}fillRect(){}setStrokeColor(){}setLineWidth(){}addPath(){}strokePath(){}drawImageInRect(){}getImage(){return {size:this.size||new Size(192,192)}}}
  class Request{constructor(url){this.url=url;network.push(url);this.response={statusCode:200,url};}async loadJSON(){return catalog;}async loadImage(){if(fail)throw Error("offline");return {size:new Size(300,400)}}}
  const fm={documentsDirectory:()=>"/",joinPath:(a,b)=>a+"/"+b,fileExists:p=>store.has(p),createDirectory(){},readString:p=>store.get(p),writeString:(p,s)=>store.set(p,s),writeImage:(p,s)=>store.set(p,s),readImage:p=>store.get(p)};
- const ctx={module:{exports:{}},FileManager:{local:()=>fm},config:{runsInWidget:true,widgetFamily:family},Device:{screenSize:()=>({width:screenWidth,height:932})},Request,DrawContext:Draw,Size,Rect:class{},Point:class{},Path:class{move(){}addLine(){}},ListWidget:Widget,Color:class{},LinearGradient:class{},Font:new Proxy({},{get:()=>()=>null}),SFSymbol:{named:()=>({image:{size:new Size(10,10)}})},Script:{setWidget(w){assert(w)},complete(){}},console:{log(){}},Date,Set};
+ const ctx={module:{exports:{}},FileManager:{local:()=>fm},config:{runsInWidget:true,widgetFamily:family},Device:{screenSize:()=>({width:screenWidth,height:932})},Request,DrawContext:Draw,Size,Rect:class{},Point:class{},Path:class{move(){}addLine(){}},ListWidget:Widget,Color:class{},LinearGradient:class{},Font:new Proxy({},{get:()=>()=>null}),SFSymbol:{named:()=>({image:{size:new Size(10,10)}})},Script:{setWidget(w){assert(w);rendered=w},complete(){}},console:{log(){}},Date,Set};
  vm.runInNewContext(bundle,ctx);await ctx.module.exports.run("personnel",{widgetParameter:id});
  const p=catalog.characters.find(x=>x.id===id);
  assert(strings.includes(p.name.toUpperCase()));assert(strings.includes("POWER TIER"));assert(strings.includes(p.power.status==="verified"?"Verified":p.power.fallback?"Secondary":"Unverified"));assert(strings.includes(p.franchise));
- const isLarge=family==="large",width=Math.max(260,Math.min(340,screenWidth-90)),card=Math.floor((width-10)/2),compact=width<300,hasPower=p.power.status==="verified"||!!p.power.fallback;
+ const isLarge=family==="large",width=2*Math.floor(Math.max(260,Math.min(340,screenWidth-90))/2),card=Math.floor((width-10)/2),compact=width<300,hasPower=p.power.status==="verified"||!!p.power.fallback;
  if(isLarge){
    assert(strings.includes("Alias(es):")&&strings.includes(p.aliases.length?p.aliases.join(", "):"Not verified"));
    assert(strings.includes("Affiliation(s):")&&strings.includes(p.affiliation));
    assert(strings.includes("Capabilities:")&&strings.includes(p.capabilities.replace(/; /g," · ")));
-   const height=hasPower?(compact?100:112):(compact?126:148);
+   const scale=hasPower?(p.power.status==="verified"?p.power:p.power.fallback):null;
+   const complex=scale&&(!!scale.form&&!!scale.tierQualifier||(scale.displayTier||scale.tier).length>12);
+   const height=complex?(compact?98:104):(compact?88:94);
+   // Assert one rail centered by equal flexible spacers in both axes.
+   const isFlex=n=>n.type==="spacer"&&n.length===undefined;
+   assert.equal(rendered.children.length,3);
+   const [upper,shell,lower]=rendered.children;
+   assert(isFlex(upper)&&isFlex(lower));
+   assert.equal(shell.children.length,3);
+   assert(isFlex(shell.children[0])&&isFlex(shell.children[2]));
+   const rail=shell.children[1];
+   assert(rail.vertical&&rail.dim.width===width);
+   const rows=rail.children.filter(n=>n instanceof Stack&&!n.vertical);
+   assert(rows.every(n=>n.dim.width===width));
+   const [header,name,identity,cards,meta]=rows;
+   assert(isFlex(name.children[0])&&isFlex(name.children.at(-1))&&name.children[1].centered);
+   assert(isFlex(identity.children[0])&&isFlex(identity.children.at(-1)));
+   assert.equal(cards.children[0].dim.width+cards.children[1].length+cards.children[2].dim.width,width);
+   assert.equal(cards.children[0].dim.height,cards.children[2].dim.height);
+   assert.equal(meta.children[0].dim.width+meta.children[1].length+meta.children[2].dim.width,width);
+   const footer=rows.at(-1);
+   assert(isFlex(footer.children[0])&&isFlex(footer.children.at(-1))&&footer.children[1].centered);
+   if(hasPower){
+     const statRows=rows.slice(5,-1);
+     assert.equal(statRows.length,3);
+     for(const [i,k] of ["attackPotency","speed","durability"].entries()){
+       const [label,gap,value]=statRows[i].children;
+       assert.equal(label.dim.width+gap.length+value.dim.width,width);
+       assert(value.dim.width>width/2);
+       assert.equal(value.children[0].value,scale[k]||"Unverified");
+       assert.equal(value.children[0].lineLimit,2);
+     }
+   }
    assert.equal(sizes.filter(s=>s.width===card&&s.height===height).length,2);
    assert.equal(sizes.filter(s=>s.width===width&&s.height===2).length,hasPower?3:2);
    if(hasPower){const scale=p.power.status==="verified"?p.power:p.power.fallback;for(const k of ["attackPotency","speed","durability"])assert(strings.includes(scale[k]||"Unverified"));assert(strings.includes(scale.displayTier||scale.tier.replace(", up to ","\nup to ")));if(scale.form)assert(strings.includes(scale.form));if(scale.tierQualifier)assert(strings.includes(scale.tierQualifier));}
@@ -49,4 +90,4 @@ for(const [a,ids] of bags){
  for(let i=0;i<ids.length;i+=n)assert.equal(new Set(ids.slice(i,i+n)).size,ids.slice(i,i+n).length);
  if(n>1)for(let i=1;i<ids.length;i++)assert.notEqual(ids[i],ids[i-1]);
 }
-(async()=>{for(const p of catalog.characters){await render(p.id);await render(p.id,false,"medium");await render(p.id,false,"large",375);}await render(catalog.characters[0].id,true);console.log("67 render smoke cases passed; rotation, bundle parity and hash passed");})().catch(e=>{console.error(e);process.exitCode=1;});
+(async()=>{for(const p of catalog.characters){await render(p.id);await render(p.id,false,"medium");await render(p.id,false,"large",375);await render(p.id,false,"large",390);await render(p.id,false,"large",320);}await render(catalog.characters[0].id,true);console.log("111 render smoke cases passed; centered geometry, stat widths, rotation, bundle parity and hash passed");})().catch(e=>{console.error(e);process.exitCode=1;});
