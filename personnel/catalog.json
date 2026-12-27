@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "revision": "2026-12-26-main-5",
+  "revision": "2026-12-26-main-8",
   "agencies": {
     "shield": {
       "name": "S.H.I.E.L.D.",
@@ -94,6 +94,14 @@
         {
           "kind": "official",
           "url": "https://www.disneyplus.com/en-sg/explore/articles/avengers-doomsday-cast-characters"
+        },
+        {
+          "kind": "official",
+          "url": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
+        },
+        {
+          "kind": "official",
+          "url": "https://www.disneyplus.com/whats-on/entity-f51dce23-7d8f-490a-9f0c-be1b5432c2a9"
         }
       ],
       "wiki": [
@@ -162,8 +170,8 @@
         "source": "https://marvelcinematicuniverse.fandom.com/wiki/Sentry",
         "revision": null
       },
-      "appearance": "Thunderbolts*",
-      "appearanceSource": "https://www.disneyplus.com/en-sg/explore/articles/avengers-doomsday-cast-characters",
+      "appearance": "Thunderbolts* (2025)",
+      "appearanceSource": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters",
       "franchise": "Marvel (MCU)",
       "affiliations": [
         "New Avengers"
@@ -197,7 +205,13 @@
           "value": "New Avengers",
           "source": "https://www.disneyplus.com/en-sg/explore/articles/avengers-doomsday-cast-characters"
         }
-      ]
+      ],
+      "appearanceTitle": "Thunderbolts*",
+      "appearanceYear": 2025,
+      "appearanceSeason": null,
+      "appearanceYearSource": "https://www.disneyplus.com/whats-on/entity-f51dce23-7d8f-490a-9f0c-be1b5432c2a9",
+      "appearanceReviewedAt": "2026-12-26",
+      "appearanceStatus": "official-supported"
     },
     {
       "id": "superman-dcu",
@@ -319,7 +333,13 @@
           "value": "Daily Planet (reporter)",
           "source": "https://www.dc.com/blog/2025/07/18/why-journalism-had-to-be-at-the-heart-of-superman"
         }
-      ]
+      ],
+      "appearanceTitle": "Superman",
+      "appearanceYear": 2025,
+      "appearanceSeason": null,
+      "appearanceYearSource": "https://www.dc.com/movies/superman-2025",
+      "appearanceReviewedAt": "2026-12-26",
+      "appearanceStatus": "official-supported"
     },
     {
       "id": "homelander-tv",
@@ -333,6 +353,10 @@
         {
           "kind": "official",
           "url": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video"
+        },
+        {
+          "kind": "official",
+          "url": "https://www.primevideo.com/detail/0MONG4YRJDK54UB3LA01OHV79J"
         }
       ],
       "wiki": [
@@ -413,7 +437,15 @@
           "value": "The Seven (leader)",
           "source": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video"
         }
-      ]
+      ],
+      "appearanceTitle": "The Boys",
+      "appearanceYear": 2019,
+      "appearanceSeason": 1,
+      "appearanceSource": "https://www.primevideo.com/detail/0MONG4YRJDK54UB3LA01OHV79J",
+      "appearanceYearSource": "https://www.primevideo.com/detail/0MONG4YRJDK54UB3LA01OHV79J",
+      "appearanceReviewedAt": "2026-12-26",
+      "appearanceStatus": "official-supported",
+      "appearance": "The Boys (2019)"
     },
     {
       "id": "invincible-tv",
@@ -427,6 +459,10 @@
         {
           "kind": "official",
           "url": "https://www.aboutamazon.com/news/entertainment/invincible-season-3-prime-video"
+        },
+        {
+          "kind": "official",
+          "url": "https://www.primevideo.com/detail/0K677J96WQ96K6UY6BL15O70CO?tr=st"
         }
       ],
       "wiki": [
@@ -507,7 +543,15 @@
           "value": "GDA collaborator (S3 conflict)",
           "source": "https://www.aboutamazon.com/news/entertainment/invincible-season-3-prime-video"
         }
-      ]
+      ],
+      "appearanceTitle": "Invincible",
+      "appearanceYear": 2021,
+      "appearanceSeason": 1,
+      "appearanceSource": "https://www.aboutamazon.com/news/entertainment/invincible-season-3-prime-video",
+      "appearanceYearSource": "https://www.primevideo.com/detail/0K677J96WQ96K6UY6BL15O70CO?tr=st",
+      "appearanceReviewedAt": "2026-12-26",
+      "appearanceStatus": "official-supported",
+      "appearance": "Invincible (2021)"
     },
     {
       "id": "ghost-mcu",
@@ -522,6 +566,10 @@
         {
           "kind": "official",
           "url": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
+        },
+        {
+          "kind": "official",
+          "url": "https://movies.disney.com/ant-man-and-the-wasp"
         }
       ],
       "wiki": [
@@ -579,7 +627,7 @@
         "revision": null
       },
       "notes": "Official cast guide, continuity-specific promotional still.",
-      "appearance": "Ant-Man and the Wasp",
+      "appearance": "Ant-Man and the Wasp (2018)",
       "appearanceSource": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters",
       "franchise": "Marvel (MCU)",
       "affiliations": [
@@ -605,7 +653,13 @@
           "value": "New Avengers",
           "source": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
         }
-      ]
+      ],
+      "appearanceTitle": "Ant-Man and the Wasp",
+      "appearanceYear": 2018,
+      "appearanceSeason": null,
+      "appearanceYearSource": "https://movies.disney.com/ant-man-and-the-wasp",
+      "appearanceReviewedAt": "2026-12-26",
+      "appearanceStatus": "official-supported"
     },
     {
       "id": "yelena-mcu",
@@ -622,6 +676,10 @@
         {
           "kind": "official",
           "url": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
+        },
+        {
+          "kind": "official",
+          "url": "https://www.disneyplus.com/browse/entity-d9cd6bd1-bcf8-4a3b-8f92-0fdd4f79ac08?cid=DTCI-OrganicSocial-DisneyNews-Blog-NA-NA-US-Marvel-NA-EN-ArticleLink-black-widow-NA"
         }
       ],
       "wiki": [
@@ -671,7 +729,7 @@
         "revision": null
       },
       "notes": "Official cast guide, continuity-specific promotional still.",
-      "appearance": "Black Widow",
+      "appearance": "Black Widow (2021)",
       "appearanceSource": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters",
       "franchise": "Marvel (MCU)",
       "affiliations": [
@@ -707,7 +765,13 @@
           "value": "Red Room (formerly)",
           "source": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
         }
-      ]
+      ],
+      "appearanceTitle": "Black Widow",
+      "appearanceYear": 2021,
+      "appearanceSeason": null,
+      "appearanceYearSource": "https://www.disneyplus.com/browse/entity-d9cd6bd1-bcf8-4a3b-8f92-0fdd4f79ac08?cid=DTCI-OrganicSocial-DisneyNews-Blog-NA-NA-US-Marvel-NA-EN-ArticleLink-black-widow-NA",
+      "appearanceReviewedAt": "2026-12-26",
+      "appearanceStatus": "official-supported"
     },
     {
       "id": "red-guardian-mcu",
@@ -722,6 +786,10 @@
         {
           "kind": "official",
           "url": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
+        },
+        {
+          "kind": "official",
+          "url": "https://www.disneyplus.com/browse/entity-d9cd6bd1-bcf8-4a3b-8f92-0fdd4f79ac08?cid=DTCI-OrganicSocial-DisneyNews-Blog-NA-NA-US-Marvel-NA-EN-ArticleLink-black-widow-NA"
         }
       ],
       "wiki": [
@@ -769,7 +837,7 @@
         "revision": null
       },
       "notes": "Official cast guide, continuity-specific promotional still.",
-      "appearance": "Black Widow",
+      "appearance": "Black Widow (2021)",
       "appearanceSource": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters",
       "franchise": "Marvel (MCU)",
       "affiliations": [
@@ -790,7 +858,13 @@
           "value": "New Avengers",
           "source": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
         }
-      ]
+      ],
+      "appearanceTitle": "Black Widow",
+      "appearanceYear": 2021,
+      "appearanceSeason": null,
+      "appearanceYearSource": "https://www.disneyplus.com/browse/entity-d9cd6bd1-bcf8-4a3b-8f92-0fdd4f79ac08?cid=DTCI-OrganicSocial-DisneyNews-Blog-NA-NA-US-Marvel-NA-EN-ArticleLink-black-widow-NA",
+      "appearanceReviewedAt": "2026-12-26",
+      "appearanceStatus": "official-supported"
     },
     {
       "id": "starlight-tv",
@@ -805,6 +879,10 @@
         {
           "kind": "official",
           "url": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video"
+        },
+        {
+          "kind": "official",
+          "url": "https://www.primevideo.com/detail/0MONG4YRJDK54UB3LA01OHV79J"
         }
       ],
       "wiki": [
@@ -884,7 +962,15 @@
           "value": "the Seven (formerly)",
           "source": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video"
         }
-      ]
+      ],
+      "appearanceTitle": "The Boys",
+      "appearanceYear": 2019,
+      "appearanceSeason": 1,
+      "appearanceSource": "https://www.primevideo.com/detail/0MONG4YRJDK54UB3LA01OHV79J",
+      "appearanceYearSource": "https://www.primevideo.com/detail/0MONG4YRJDK54UB3LA01OHV79J",
+      "appearanceReviewedAt": "2026-12-26",
+      "appearanceStatus": "official-supported",
+      "appearance": "The Boys (2019)"
     },
     {
       "id": "a-train-tv",
@@ -899,6 +985,10 @@
         {
           "kind": "official",
           "url": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video"
+        },
+        {
+          "kind": "official",
+          "url": "https://www.primevideo.com/detail/0MONG4YRJDK54UB3LA01OHV79J"
         }
       ],
       "wiki": [
@@ -973,7 +1063,15 @@
           "value": "The Seven (former loyalty questioned)",
           "source": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video"
         }
-      ]
+      ],
+      "appearanceTitle": "The Boys",
+      "appearanceYear": 2019,
+      "appearanceSeason": 1,
+      "appearanceSource": "https://www.primevideo.com/detail/0MONG4YRJDK54UB3LA01OHV79J",
+      "appearanceYearSource": "https://www.primevideo.com/detail/0MONG4YRJDK54UB3LA01OHV79J",
+      "appearanceReviewedAt": "2026-12-26",
+      "appearanceStatus": "official-supported",
+      "appearance": "The Boys (2019)"
     },
     {
       "id": "kimiko-tv",
@@ -998,6 +1096,10 @@
         {
           "kind": "secondary",
           "url": "https://people.com/the-boys-cast-everything-to-know-7556119"
+        },
+        {
+          "kind": "official",
+          "url": "https://www.primevideo.com/detail/0MONG4YRJDK54UB3LA01OHV79J"
         }
       ],
       "wiki": [
@@ -1088,7 +1190,15 @@
           "value": "The Boys",
           "source": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video"
         }
-      ]
+      ],
+      "appearanceTitle": "The Boys",
+      "appearanceYear": 2019,
+      "appearanceSeason": 1,
+      "appearanceSource": "https://www.primevideo.com/detail/0MONG4YRJDK54UB3LA01OHV79J",
+      "appearanceYearSource": "https://www.primevideo.com/detail/0MONG4YRJDK54UB3LA01OHV79J",
+      "appearanceReviewedAt": "2026-12-26",
+      "appearanceStatus": "official-supported",
+      "appearance": "The Boys (2019)"
     },
     {
       "id": "omni-man-tv",
@@ -1105,6 +1215,10 @@
         {
           "kind": "official",
           "url": "https://www.aboutamazon.com/news/entertainment/invincible-season-3-prime-video"
+        },
+        {
+          "kind": "official",
+          "url": "https://www.primevideo.com/detail/0K677J96WQ96K6UY6BL15O70CO?tr=st"
         }
       ],
       "wiki": [
@@ -1194,7 +1308,15 @@
           "value": "former Earth protector",
           "source": "https://www.aboutamazon.com/news/entertainment/invincible-season-3-prime-video"
         }
-      ]
+      ],
+      "appearanceTitle": "Invincible",
+      "appearanceYear": 2021,
+      "appearanceSeason": 1,
+      "appearanceSource": "https://www.aboutamazon.com/news/entertainment/invincible-season-3-prime-video",
+      "appearanceYearSource": "https://www.primevideo.com/detail/0K677J96WQ96K6UY6BL15O70CO?tr=st",
+      "appearanceReviewedAt": "2026-12-26",
+      "appearanceStatus": "official-supported",
+      "appearance": "Invincible (2021)"
     },
     {
       "id": "winter-soldier-mcu",
@@ -1226,6 +1348,10 @@
         {
           "kind": "official",
           "url": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
+        },
+        {
+          "kind": "official",
+          "url": "https://www.disneyplus.com/browse/entity-8e68c43a-117c-4f4d-b217-0db106a1a614?msockid=00ff067f8e266fe60ed4109a8f526ed1"
         }
       ],
       "wiki": [
@@ -1276,7 +1402,7 @@
         "revision": null
       },
       "notes": "Continuity-specific source review. Agency is archive perspective, not membership.",
-      "appearance": "Captain America: The First Avenger",
+      "appearance": "Captain America: The First Avenger (2011)",
       "appearanceSource": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters",
       "capabilitySources": [
         {
@@ -1297,7 +1423,13 @@
           "value": "HYDRA (formerly, coerced)",
           "source": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
         }
-      ]
+      ],
+      "appearanceTitle": "Captain America: The First Avenger",
+      "appearanceYear": 2011,
+      "appearanceSeason": null,
+      "appearanceYearSource": "https://www.disneyplus.com/browse/entity-8e68c43a-117c-4f4d-b217-0db106a1a614?msockid=00ff067f8e266fe60ed4109a8f526ed1",
+      "appearanceReviewedAt": "2026-12-26",
+      "appearanceStatus": "official-supported"
     },
     {
       "id": "us-agent-mcu",
@@ -1328,6 +1460,10 @@
         {
           "kind": "official",
           "url": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
+        },
+        {
+          "kind": "official",
+          "url": "https://www.disneyplus.com/whats-on/entity-3c08a31a-2350-4aaf-90d0-88def4c551bf"
         }
       ],
       "wiki": [
@@ -1388,7 +1524,7 @@
         "revision": null
       },
       "notes": "Continuity-specific source review. Agency is archive perspective, not membership.",
-      "appearance": "The Falcon and the Winter Soldier",
+      "appearance": "The Falcon and the Winter Soldier (2021)",
       "appearanceSource": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters",
       "capabilitySources": [
         {
@@ -1405,7 +1541,13 @@
           "value": "New Avengers",
           "source": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
         }
-      ]
+      ],
+      "appearanceTitle": "The Falcon and the Winter Soldier",
+      "appearanceYear": 2021,
+      "appearanceSeason": 1,
+      "appearanceYearSource": "https://www.disneyplus.com/whats-on/entity-3c08a31a-2350-4aaf-90d0-88def4c551bf",
+      "appearanceReviewedAt": "2026-12-26",
+      "appearanceStatus": "official-supported"
     },
     {
       "id": "shuri-mcu",
@@ -1429,6 +1571,10 @@
         {
           "kind": "official",
           "url": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
+        },
+        {
+          "kind": "official",
+          "url": "https://movies.disney.com/black-panther"
         }
       ],
       "wiki": [
@@ -1489,7 +1635,7 @@
         "revision": null
       },
       "notes": "Continuity-specific source review. Agency is archive perspective, not membership.",
-      "appearance": "Black Panther",
+      "appearance": "Black Panther (2018)",
       "appearanceSource": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters",
       "capabilitySources": [
         {
@@ -1506,7 +1652,13 @@
           "value": "Wakanda",
           "source": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
         }
-      ]
+      ],
+      "appearanceTitle": "Black Panther",
+      "appearanceYear": 2018,
+      "appearanceSeason": null,
+      "appearanceYearSource": "https://movies.disney.com/black-panther",
+      "appearanceReviewedAt": "2026-12-26",
+      "appearanceStatus": "official-supported"
     },
     {
       "id": "guy-gardner-dcu",
@@ -1545,6 +1697,10 @@
         {
           "kind": "official-media",
           "url": "https://pocculture.com/superman-character-posters-reveal-the-battle-of-good-and-evil/"
+        },
+        {
+          "kind": "official",
+          "url": "https://www.dc.com/movies/superman-2025"
         }
       ],
       "wiki": [
@@ -1592,7 +1748,7 @@
       },
       "notes": "Continuity-specific source review. Agency is archive perspective, not membership.",
       "appearance": "Superman (2025)",
-      "appearanceSource": "https://www.dc.com/blog/2025/05/14/all-the-amazing-things-we-found-in-the-superman-trailer",
+      "appearanceSource": "https://www.dc.com/movies/superman-2025",
       "capabilitySources": [
         {
           "value": "Green Lantern ring",
@@ -1609,7 +1765,13 @@
           "source": "https://www.dc.com/blog/2025/07/23/in-superman-kal-el-brings-out-the-best-in-everyone"
         }
       ],
-      "identitySource": "https://www.dc.com/blog/2025/05/14/all-the-amazing-things-we-found-in-the-superman-trailer"
+      "identitySource": "https://www.dc.com/blog/2025/05/14/all-the-amazing-things-we-found-in-the-superman-trailer",
+      "appearanceTitle": "Superman",
+      "appearanceYear": 2025,
+      "appearanceSeason": null,
+      "appearanceYearSource": "https://www.dc.com/movies/superman-2025",
+      "appearanceReviewedAt": "2026-12-26",
+      "appearanceStatus": "official-supported"
     },
     {
       "id": "mister-terrific-dcu",
@@ -1646,6 +1808,10 @@
         {
           "kind": "official",
           "url": "https://www.dc.com/blog/2024/12/20/all-the-amazing-things-we-found-in-the-superman-teaser"
+        },
+        {
+          "kind": "official",
+          "url": "https://www.dc.com/movies/superman-2025"
         }
       ],
       "wiki": [
@@ -1693,7 +1859,7 @@
       },
       "notes": "Capabilities from DC's December teaser (defense) and May trailer (transport and T-Spheres).",
       "appearance": "Superman (2025)",
-      "appearanceSource": "https://www.dc.com/blog/2025/05/14/all-the-amazing-things-we-found-in-the-superman-trailer",
+      "appearanceSource": "https://www.dc.com/movies/superman-2025",
       "capabilitySources": [
         {
           "value": "T-Sphere technology",
@@ -1713,7 +1879,13 @@
           "value": "Justice Gang",
           "source": "https://www.dc.com/blog/2025/07/23/in-superman-kal-el-brings-out-the-best-in-everyone"
         }
-      ]
+      ],
+      "appearanceTitle": "Superman",
+      "appearanceYear": 2025,
+      "appearanceSeason": null,
+      "appearanceYearSource": "https://www.dc.com/movies/superman-2025",
+      "appearanceReviewedAt": "2026-12-26",
+      "appearanceStatus": "official-supported"
     },
     {
       "id": "hawkgirl-dcu",
@@ -1745,6 +1917,10 @@
         {
           "kind": "official-media",
           "url": "https://pocculture.com/superman-character-posters-reveal-the-battle-of-good-and-evil/"
+        },
+        {
+          "kind": "official",
+          "url": "https://www.dc.com/movies/superman-2025"
         }
       ],
       "wiki": [
@@ -1804,7 +1980,7 @@
       },
       "notes": "Continuity-specific source review. Agency is archive perspective, not membership.",
       "appearance": "Superman (2025)",
-      "appearanceSource": "https://www.dc.com/blog/2024/12/20/all-the-amazing-things-we-found-in-the-superman-teaser",
+      "appearanceSource": "https://www.dc.com/movies/superman-2025",
       "capabilitySources": [
         {
           "value": "Winged flight",
@@ -1820,7 +1996,13 @@
           "value": "Justice Gang",
           "source": "https://www.dc.com/blog/2025/07/23/in-superman-kal-el-brings-out-the-best-in-everyone"
         }
-      ]
+      ],
+      "appearanceTitle": "Superman",
+      "appearanceYear": 2025,
+      "appearanceSeason": null,
+      "appearanceYearSource": "https://www.dc.com/movies/superman-2025",
+      "appearanceReviewedAt": "2026-12-26",
+      "appearanceStatus": "official-supported"
     },
     {
       "id": "the-deep-tv",
@@ -1844,6 +2026,10 @@
         {
           "kind": "official",
           "url": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video"
+        },
+        {
+          "kind": "official",
+          "url": "https://www.primevideo.com/detail/0MONG4YRJDK54UB3LA01OHV79J"
         }
       ],
       "wiki": [
@@ -1915,7 +2101,15 @@
           "value": "The Seven",
           "source": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video"
         }
-      ]
+      ],
+      "appearanceTitle": "The Boys",
+      "appearanceYear": 2019,
+      "appearanceSeason": 1,
+      "appearanceSource": "https://www.primevideo.com/detail/0MONG4YRJDK54UB3LA01OHV79J",
+      "appearanceYearSource": "https://www.primevideo.com/detail/0MONG4YRJDK54UB3LA01OHV79J",
+      "appearanceReviewedAt": "2026-12-26",
+      "appearanceStatus": "official-supported",
+      "appearance": "The Boys (2019)"
     },
     {
       "id": "black-noir-ii-tv",
@@ -1938,6 +2132,14 @@
         {
           "kind": "official",
           "url": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video"
+        },
+        {
+          "kind": "editorial",
+          "url": "https://www.comingsoon.net/guides/news/1765018-the-boys-season-4-whos-new-black-noir"
+        },
+        {
+          "kind": "official",
+          "url": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-prime-video"
         }
       ],
       "wiki": [
@@ -2005,7 +2207,16 @@
           "value": "The Seven",
           "source": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video"
         }
-      ]
+      ],
+      "appearanceTitle": "The Boys",
+      "appearanceYear": 2024,
+      "appearanceSeason": 4,
+      "appearanceSource": "https://www.comingsoon.net/guides/news/1765018-the-boys-season-4-whos-new-black-noir",
+      "appearanceYearSource": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-prime-video",
+      "appearanceReviewedAt": "2026-12-26",
+      "appearanceStatus": "secondary-corroborated",
+      "appearance": "The Boys S4 (2024)",
+      "appearanceNote": "Replacement Black Noir, not the original; debut supported by contemporaneous reporting and official cast/season sources."
     },
     {
       "id": "marie-moreau-tv",
@@ -2037,6 +2248,10 @@
         {
           "kind": "official",
           "url": "https://www.aboutamazon.com/news/entertainment/cast-gen-v-the-boys-spinoff"
+        },
+        {
+          "kind": "official",
+          "url": "https://www.primevideo.com/detail/0QL016992N86EED5P1FO3ER0P5"
         }
       ],
       "wiki": [
@@ -2093,7 +2308,7 @@
         "revision": null
       },
       "notes": "Continuity-specific source review. Agency is archive perspective, not membership.",
-      "appearance": "Gen V",
+      "appearance": "Gen V (2023)",
       "appearanceSource": "https://www.aboutamazon.com/news/entertainment/cast-gen-v-the-boys-spinoff",
       "capabilitySources": [
         {
@@ -2110,7 +2325,13 @@
           "value": "Godolkin University",
           "source": "https://www.aboutamazon.com/news/entertainment/gen-v-the-boys-prime-video"
         }
-      ]
+      ],
+      "appearanceTitle": "Gen V",
+      "appearanceYear": 2023,
+      "appearanceSeason": 1,
+      "appearanceYearSource": "https://www.primevideo.com/detail/0QL016992N86EED5P1FO3ER0P5",
+      "appearanceReviewedAt": "2026-12-26",
+      "appearanceStatus": "official-supported"
     },
     {
       "id": "emma-meyer-tv",
@@ -2148,6 +2369,10 @@
         {
           "kind": "official",
           "url": "https://www.aboutamazon.com/news/entertainment/cast-gen-v-the-boys-spinoff"
+        },
+        {
+          "kind": "official",
+          "url": "https://www.primevideo.com/detail/0QL016992N86EED5P1FO3ER0P5"
         }
       ],
       "wiki": [
@@ -2204,7 +2429,7 @@
         "revision": null
       },
       "notes": "Continuity-specific source review. Agency is archive perspective, not membership.",
-      "appearance": "Gen V",
+      "appearance": "Gen V (2023)",
       "appearanceSource": "https://www.aboutamazon.com/news/entertainment/cast-gen-v-the-boys-spinoff",
       "capabilitySources": [
         {
@@ -2217,7 +2442,13 @@
           "value": "Godolkin University",
           "source": "https://www.aboutamazon.com/news/entertainment/gen-v-the-boys-prime-video"
         }
-      ]
+      ],
+      "appearanceTitle": "Gen V",
+      "appearanceYear": 2023,
+      "appearanceSeason": 1,
+      "appearanceYearSource": "https://www.primevideo.com/detail/0QL016992N86EED5P1FO3ER0P5",
+      "appearanceReviewedAt": "2026-12-26",
+      "appearanceStatus": "official-supported"
     },
     {
       "id": "atom-eve-tv",
@@ -2258,6 +2489,10 @@
         {
           "kind": "official",
           "url": "https://www.primevideo.com/detail/0O9QQKFZNXT71V3Y7XX9EUQ1JP"
+        },
+        {
+          "kind": "official",
+          "url": "https://www.primevideo.com/detail/0K677J96WQ96K6UY6BL15O70CO?tr=st"
         }
       ],
       "wiki": [
@@ -2333,8 +2568,16 @@
           "value": "Invincible (ally)",
           "source": "https://www.aboutamazon.com/news/entertainment/invincible-season-3-prime-video"
         }
-      ]
+      ],
+      "appearanceTitle": "Invincible",
+      "appearanceYear": 2021,
+      "appearanceSeason": 1,
+      "appearanceSource": "https://www.aboutamazon.com/news/entertainment/invincible-season-3-prime-video",
+      "appearanceYearSource": "https://www.primevideo.com/detail/0K677J96WQ96K6UY6BL15O70CO?tr=st",
+      "appearanceReviewedAt": "2026-12-26",
+      "appearanceStatus": "official-supported",
+      "appearance": "Invincible (2021)"
     }
   ],
-  "profileSchemaVersion": 1
+  "profileSchemaVersion": 2
 }

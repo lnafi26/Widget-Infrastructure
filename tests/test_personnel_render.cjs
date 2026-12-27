@@ -5,9 +5,16 @@ const source=fs.readFileSync("scriptable/Multiversal-Intelligence-HUD.js","utf8"
 assert.equal(bundle,"module.exports.run=async function(key,params){\nif(key!==\"personnel\")throw Error(\"Unknown entry\");\n"+source.replace("args.widgetParameter","params?.widgetParameter")+"\n};\n");
 const sampleTime=Date.UTC(2026,11,26,18);
 class FixedDate extends Date{static now(){return sampleTime;}}
-async function render(id,fail=false,family="large",screenWidth=430,parameter=id){
+async function render(id,fail=false,family="large",screenWidth=430,parameter=id,mode="normal"){
  const strings=[],images=[],network=[],sizes=[],lines=[],store=new Map();
  let rendered;
+ if(mode.startsWith("legacy")){
+   const legacy=JSON.parse(JSON.stringify(catalog));legacy.profileSchemaVersion=1;
+   for(const p of legacy.characters){p.appearance=p.appearanceTitle;delete p.appearanceTitle;delete p.appearanceYear;delete p.appearanceYearSource;}
+   store.set("//multiversal-personnel-v6/catalog.json",JSON.stringify({at:sampleTime,data:legacy}));
+   // A prior catalog attempt must not throttle the schema upgrade.
+   store.set("//multiversal-personnel-v6/attempt.json",JSON.stringify({at:sampleTime}));
+ }
  class Stack{
   constructor(){this.children=[];}
   addText(t){strings.push(t);const n={type:"text",value:t,centerAlignText(){this.centered=true}};this.children.push(n);return n;}
@@ -19,7 +26,7 @@ async function render(id,fail=false,family="large",screenWidth=430,parameter=id)
  }
  class Widget extends Stack{};class Size{constructor(width,height){Object.assign(this,{width,height})}}
  class Draw{setFillColor(){}fillRect(){}setStrokeColor(){}setLineWidth(){}addPath(){}strokePath(){}drawImageInRect(){}getImage(){return {size:this.size||new Size(192,192)}}}
- class Request{constructor(url){this.url=url;network.push(url);this.response={statusCode:200,url};}async loadJSON(){return catalog;}async loadImage(){if(fail)throw Error("offline");return {size:new Size(300,400)}}}
+ class Request{constructor(url){this.url=url;network.push(url);this.response={statusCode:200,url};}async loadJSON(){if(mode==="legacy-offline")throw Error("offline");if(mode==="legacy-malformed"){const bad=JSON.parse(JSON.stringify(catalog));delete bad.characters[0].appearanceYear;return bad;}return catalog;}async loadImage(){if(fail)throw Error("offline");return {size:new Size(300,400)}}}
  const fm={documentsDirectory:()=>"/",joinPath:(a,b)=>a+"/"+b,fileExists:p=>store.has(p),createDirectory(){},readString:p=>store.get(p),writeString:(p,s)=>store.set(p,s),writeImage:(p,s)=>store.set(p,s),readImage:p=>store.get(p)};
  const ctx={module:{exports:{}},FileManager:{local:()=>fm},config:{runsInWidget:true,widgetFamily:family},Device:{screenSize:()=>({width:screenWidth,height:932})},Request,DrawContext:Draw,Size,Rect:class{},Point:class{},Path:class{move(){}addLine(){}},ListWidget:Widget,Color:class{},LinearGradient:class{},Font:new Proxy({},{get:()=>()=>null}),SFSymbol:{named:()=>({image:{size:new Size(10,10)}})},Script:{setWidget(w){assert(w);rendered=w},complete(){}},console:{log(){}},Date:FixedDate,Set};
  vm.runInNewContext(bundle,ctx);await ctx.module.exports.run("personnel",{widgetParameter:parameter});
@@ -30,6 +37,9 @@ async function render(id,fail=false,family="large",screenWidth=430,parameter=id)
  assert(strings.includes(p.name.toUpperCase()));assert(strings.includes("POWER TIER"));assert(strings.includes(p.power.status==="verified"?"Verified":p.power.fallback?"Secondary":"Unverified"));assert(strings.includes(p.franchise));
  const isLarge=family==="large",width=2*Math.floor(Math.max(260,Math.min(340,screenWidth-90))/2),card=Math.floor((width-10)/2),compact=width<300,hasPower=p.power.status==="verified"||!!p.power.fallback;
  if(isLarge){
+   const pending=mode==="legacy-offline"||mode==="legacy-malformed";
+   assert(strings.includes("First appearance: "+(pending?"Pending verification":p.appearance)));
+   if(mode.startsWith("legacy"))assert(network.some(url=>url.endsWith("/catalog.json")));
    assert(strings.includes("Alias(es):")&&strings.includes(p.aliases.length?p.aliases.join(", "):"Not verified"));
    assert(strings.includes("Affiliation(s):")&&strings.includes(p.affiliation));
    assert(strings.includes("Capabilities:")&&strings.includes(p.capabilities.replace(/; /g," · ")));
@@ -123,4 +133,5 @@ for(const [parameter] of filters){
  await render(id,false,"large",430,parameter);
 }
 await render(null,false,"large",430,"bad-parameter");
-console.log("118 render smoke cases passed; franchise confinement, no-repeat cycles, individual IDs, error states, centered geometry, rotation and bundle hash passed");})().catch(e=>{console.error(e);process.exitCode=1;});
+for(const mode of ["legacy-online","legacy-offline","legacy-malformed"])await render("us-agent-mcu",false,"large",430,"us-agent-mcu",mode);
+console.log("121 render smoke cases passed; dated appearance migration,  franchise confinement, no-repeat cycles, individual IDs, error states, centered geometry, rotation and bundle hash passed");})().catch(e=>{console.error(e);process.exitCode=1;});

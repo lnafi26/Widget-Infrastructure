@@ -2,16 +2,22 @@ module.exports.run=async function(key,params){
 if(key!=="personnel")throw Error("Unknown entry");
 // Variables used by Scriptable.
 // icon-color: deep-blue; icon-glyph: star;
-// Multiversal Intelligence HUD — personnel main 7
+// Multiversal Intelligence HUD — personnel main 8
 const BASE="https://raw.githubusercontent.com/lnafi26/Widget-Infrastructure/main/personnel/";
 const MIN=60000,HOUR=60*MIN,now=Date.now(),SLOT=3*HOUR;
 const fm=FileManager.local(),root=fm.joinPath(fm.documentsDirectory(),"multiversal-personnel-v6");
 if(!fm.fileExists(root))fm.createDirectory(root,true);
 function path(n){return fm.joinPath(root,n);}
 function read(n){try{return JSON.parse(fm.readString(path(n)));}catch(_){return null;}}
+function formatAppearance(p){
+  const title=p.appearanceTitle,year=p.appearanceYear,season=p.appearanceSeason;
+  if(typeof title!=="string"||!title.trim()||!Number.isInteger(year)||year<1900||year>2100||!p.appearanceSource||!p.appearanceYearSource)return null;
+  if(season!==null&&(!Number.isInteger(season)||season<1))return null;
+  return title+(season>1?" S"+season:"")+" ("+year+")";
+}
 function valid(d){
   if(!d||d.schemaVersion!==2||!d.agencies||!Array.isArray(d.characters)||!d.characters.length||d.characters.length>2000)return false;
-  return new Set(d.characters.map(p=>p.id)).size===d.characters.length&&d.characters.every(p=>p&&/^[a-z0-9-]+$/.test(p.id)&&typeof p.name==="string"&&typeof p.continuity==="string"&&d.agencies[p.agency]&&/^[0-9a-f]{6}$/i.test(d.agencies[p.agency].accent)&&/^[0-9a-f]{6}$/i.test(d.agencies[p.agency].background));
+  return new Set(d.characters.map(p=>p.id)).size===d.characters.length&&d.characters.every(p=>p&&/^[a-z0-9-]+$/.test(p.id)&&typeof p.name==="string"&&typeof p.continuity==="string"&&d.agencies[p.agency]&&/^[0-9a-f]{6}$/i.test(d.agencies[p.agency].accent)&&/^[0-9a-f]{6}$/i.test(d.agencies[p.agency].background)&&(d.profileSchemaVersion!==2||(formatAppearance(p)!==null&&formatAppearance(p)===p.appearance)));
 }
 async function request(url,kind){
   const r=new Request(url);r.timeoutInterval=config.runsInWidget?3:10;r.onRedirect=()=>null;
@@ -20,13 +26,13 @@ async function request(url,kind){
   return v;
 }
 let cache=read("catalog.json"),data=valid(cache?.data)?cache.data:null;
-const attempt=read("attempt.json")?.at||0;
-if(!data||now-(cache?.at||0)>=24*HOUR){
+const attempt=read("attempt-profile-v2.json")?.at||0;
+if(!data||data.profileSchemaVersion!==2||now-(cache?.at||0)>=24*HOUR){
   if(!config.runsInWidget||now-attempt>=30*MIN){
     try{
-      fm.writeString(path("attempt.json"),JSON.stringify({at:now}));
+      fm.writeString(path("attempt-profile-v2.json"),JSON.stringify({at:now}));
       const next=await request(BASE+"catalog.json","json");
-      if(!valid(next))throw Error("Invalid catalog");
+      if(!valid(next)||next.profileSchemaVersion!==2)throw Error("Invalid or legacy catalog");
       // Preserve existing cache on a failed network request; two slots protect old data.
       const previous=read("catalog.json");
       if(valid(previous?.data))fm.writeString(path("backup.json"),JSON.stringify(previous));
@@ -228,7 +234,9 @@ else if(selection.error){
    profileField(meta,"Affiliation(s):",affiliation,cardWidth,compact?13:14);
    body.addSpacer(4);
    profileField(body,"Capabilities:",capabilities.replace(/; /g," · "),contentWidth,compact?13:14,2);
-   if(p.appearance&&p.appearanceSource){body.addSpacer(2);line(body,"First appearance: "+p.appearance,11,muted,false,false,1);}
+   // Keep the release year attached to its title; never present a bare legacy title as a dated debut.
+   const first=formatAppearance(p);
+   body.addSpacer(2);line(body,"First appearance: "+(first||"Pending verification"),11,muted,false,false,2);
    if(scale){
      body.addSpacer(4);rule(body,c);body.addSpacer(3);
      // Full-width stat rows have a common value origin, not three narrow columns.

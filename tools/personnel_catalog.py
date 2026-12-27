@@ -1,5 +1,6 @@
 """Validate deterministic personnel publication and probe wiki candidates without copying prose."""
 import argparse
+from datetime import date
 import json
 import pathlib
 import re
@@ -16,7 +17,7 @@ def wiki_url(q):
 
 def validate(d, root=ROOT):
     assert d["schemaVersion"] == 2
-    assert d["profileSchemaVersion"] == 1
+    assert d["profileSchemaVersion"] == 2
     assert d["revision"]
     ids = set()
     def asset(value):
@@ -93,8 +94,22 @@ def validate(d, root=ROOT):
                 assert re.fullmatch(r"https://powerscale\.online/character\.html\?id=\d+", fallback["source"])
             assert re.fullmatch(r"(?:High |Low )?\d{1,2}-[ABC](?:\+)?(?:, up to (?:at least |possibly )?(?:High |Low )?\d{1,2}-[ABC](?:\+)?)?", fallback["tier"])
             assert all(fallback.get(k) for k in ("form","retrieved","attackPotency","speed","durability"))
-        if c.get("appearance"):
-            assert c["appearanceSource"] in {s["url"] for s in c["sources"]}
+        # First appearance is a required normalized, independently sourced title/year pair.
+        title, year, season = c["appearanceTitle"], c["appearanceYear"], c["appearanceSeason"]
+        assert isinstance(title,str) and title.strip()==title and title and not re.search(r"\(\d{4}\)$",title)
+        reviewed = date.fromisoformat(c["appearanceReviewedAt"])
+        assert type(year) is int and 1900 <= year <= reviewed.year
+        assert season is None or type(season) is int and season >= 1
+        assert c["appearance"] == title + (f" S{season}" if season and season>1 else "") + f" ({year})"
+        sources = {s["url"]:s["kind"] for s in c["sources"]}
+        official_hosts = {"www.disneyplus.com","press.disneyplus.com","movies.disney.com","www.marvel.com","thewaltdisneycompany.com","www.dc.com","www.aboutamazon.com","www.primevideo.com"}
+        year_source = c["appearanceYearSource"]
+        assert sources.get(year_source) == "official" and urllib.parse.urlsplit(year_source).hostname in official_hosts
+        if c["appearanceStatus"] == "official-supported":
+            assert sources.get(c["appearanceSource"]) == "official"
+            assert urllib.parse.urlsplit(c["appearanceSource"]).hostname in official_hosts
+        else:
+            assert c["appearanceStatus"] == "secondary-corroborated" and sources.get(c["appearanceSource"]) == "editorial" and c.get("appearanceNote")
         assert all(k in c["power"] for k in ("tier","attackPotency","speed","durability","forms"))
         lore, power = c["wiki"]
         assert lore["role"] == "lore" and lore["host"] == LORE_HOSTS[c["agency"]] and lore["title"]
@@ -146,15 +161,42 @@ def probe(q, client):
     except Exception as e:
         return {"status":"unavailable","reason":getattr(e,"category",type(e).__name__),"http":getattr(e,"status",None)}
 
+def coverage(d):
+    """Read-only report; reviewed values are counted separately from unresolved fields."""
+    records=d["characters"]
+    return {
+        "revision":d["revision"],"records":len(records),
+        "appearance": {
+            "dated":sum(bool(c.get("appearanceYear")) for c in records),
+            "official_supported":sum(c["appearanceStatus"]=="official-supported" for c in records),
+            "secondary_corroborated":sum(c["appearanceStatus"]=="secondary-corroborated" for c in records)
+        },
+        "power": {
+            "direct":sum(c["power"]["status"]=="verified" for c in records),
+            "secondary":sum(bool(c["power"].get("fallback")) for c in records),
+            "pending":[c["id"] for c in records if c["power"]["status"]!="verified" and not c["power"].get("fallback")],
+            "missing_stats":{k:[c["id"] for c in records if not (c["power"].get("fallback") or c["power"]).get(k)] for k in ("attackPotency","speed","durability")}
+        },
+        "missing": {
+            "identity":[c["id"] for c in records if not c.get("identity")],
+            "aliases":[c["id"] for c in records if not c["aliases"]],
+            "portrait":[c["id"] for c in records if not c.get("portrait")],
+            "badge":[id for id,a in d["agencies"].items() if not a.get("badge")]
+        }
+    }
+
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--probe",action="store_true")
+    ap.add_argument("--audit",action="store_true",help="Report field coverage after validation; no network or writes")
     ap.add_argument("--review-file",type=pathlib.Path,help="Locally saved MediaWiki API JSON; never modifies catalog")
     ap.add_argument("--character",choices=[c["id"] for c in json.loads(FILE.read_text())["characters"]])
     ap.add_argument("--role",choices=["lore","power"])
     args=ap.parse_args()
     d=json.loads(FILE.read_text())
     print("Validated",validate(d),"records")
+    if args.audit:
+        print(json.dumps(coverage(d),indent=2))
     if args.review_file:
         if not args.character or not args.role: ap.error("--review-file requires --character and --role")
         if args.review_file.stat().st_size > 4*1024*1024: ap.error("Review file too large")

@@ -10,6 +10,32 @@ class PersonnelCatalogTest(unittest.TestCase):
     def test_seed(self):
         self.assertEqual(validate(self.data), 22)
 
+    def test_dated_appearance_required(self):
+        p=next(c for c in self.data["characters"] if c["id"]=="us-agent-mcu")
+        self.assertEqual(p["appearance"],"The Falcon and the Winter Soldier (2021)")
+        p["appearanceYear"]=None
+        with self.assertRaises(AssertionError):validate(self.data)
+
+    def test_appearance_source_required(self):
+        p=self.data["characters"][0]
+        p["appearanceYearSource"]="https://example.com"
+        with self.assertRaises(AssertionError):validate(self.data)
+
+    def test_appearance_projection_and_variant(self):
+        p=next(c for c in self.data["characters"] if c["id"]=="black-noir-ii-tv")
+        self.assertEqual(p["appearance"],"The Boys S4 (2024)")
+        self.assertEqual(p["appearanceStatus"],"secondary-corroborated")
+        p["appearance"]="The Boys (2019)"
+        with self.assertRaises(AssertionError):validate(self.data)
+
+    def test_coverage_report(self):
+        from tools.personnel_catalog import coverage
+        r=coverage(self.data)
+        self.assertEqual(r["appearance"]["dated"],22)
+        self.assertEqual(r["appearance"]["official_supported"],21)
+        self.assertEqual(r["appearance"]["secondary_corroborated"],1)
+        self.assertEqual(r["power"]["direct"],8)
+
     def test_secondary_is_separate(self):
         record=next(c for c in self.data["characters"] if c["power"].get("fallback"))
         self.assertIsNone(record["power"]["tier"])
