@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "revision": "2026-12-26-main-2",
+  "revision": "2026-12-26-main-3",
   "agencies": {
     "shield": {
       "name": "S.H.I.E.L.D.",
@@ -143,14 +143,16 @@
         "reason": "Franchise wiki access blocked; displayed fields are supplementary official-source summaries.",
         "source": "https://marvelcinematicuniverse.fandom.com/wiki/Sentry",
         "revision": null
-      }
+      },
+      "appearance": "Thunderbolts*",
+      "appearanceSource": "https://www.disneyplus.com/en-sg/explore/articles/avengers-doomsday-cast-characters"
     },
     {
       "id": "superman-dcu",
       "agency": "argus",
       "name": "Superman",
       "identity": "Clark Kent",
-      "continuity": "DC • 2025 film",
+      "continuity": "DC • DCU (2025)",
       "affiliation": "Daily Planet (reporter)",
       "capabilities": "Flight, strength, durability, solar recovery",
       "sources": [
@@ -215,7 +217,9 @@
         "reason": "Franchise wiki access blocked; displayed fields are supplementary official-source summaries.",
         "source": "https://dc.fandom.com/wiki/Kal-El_(DC_Universe)",
         "revision": null
-      }
+      },
+      "appearance": "Superman (2025)",
+      "appearanceSource": "https://www.dc.com/movies/superman-2025"
     },
     {
       "id": "homelander-tv",
@@ -257,7 +261,17 @@
         "forms": [],
         "status": "unverified",
         "source": "https://vsbattles.fandom.com/wiki/Homelander_(TV_Series)",
-        "reason": "Current VS Battles profile could not be accessed; exact revision and form not verified."
+        "reason": "Current VS Battles profile could not be accessed; exact revision and form not verified.",
+        "fallback": {
+          "status": "secondary",
+          "source": "https://powerscale.online/character.html?id=7027",
+          "retrieved": "2026-12-26",
+          "form": "Modern V",
+          "tier": "High 8-C",
+          "attackPotency": "Large Building",
+          "speed": "Up to Hypersonic+",
+          "durability": "Large Building"
+        }
       },
       "status": "supplementary-official-only",
       "aliases": [],
@@ -311,7 +325,17 @@
         "forms": [],
         "status": "unverified",
         "source": "https://vsbattles.fandom.com/wiki/Invincible_(TV_Series)",
-        "reason": "Current VS Battles profile could not be accessed; exact revision and form not verified."
+        "reason": "Current VS Battles profile could not be accessed; exact revision and form not verified.",
+        "fallback": {
+          "status": "secondary",
+          "source": "https://powerscale.online/character.html?id=5438",
+          "retrieved": "2026-12-26",
+          "form": "Season 3",
+          "tier": "High 6-A",
+          "attackPotency": "Multi-Continent",
+          "speed": "Massively FTL+",
+          "durability": "Multi-Continent"
+        }
       },
       "status": "supplementary-official-only",
       "aliases": [],
@@ -324,6 +348,439 @@
         "source": "https://invincible.fandom.com/wiki/Mark_Grayson_(TV)",
         "revision": null
       }
+    },
+    {
+      "id": "ghost-mcu",
+      "agency": "shield",
+      "name": "Ghost",
+      "identity": "Ava Starr",
+      "continuity": "Marvel • MCU",
+      "aliases": [],
+      "affiliation": "New Avengers",
+      "capabilities": "Quantum phasing; stealth operations",
+      "sources": [
+        {
+          "kind": "official",
+          "url": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
+        }
+      ],
+      "wiki": [
+        {
+          "host": "marvelcinematicuniverse.fandom.com",
+          "title": "Ghost",
+          "role": "lore"
+        },
+        {
+          "host": "vsbattles.fandom.com",
+          "title": "Ghost (Marvel Cinematic Universe)",
+          "role": "power"
+        }
+      ],
+      "portrait": {
+        "url": "https://disney.images.edge.bamgrid.com/ripcut-delivery/v2/variant/disney/386872E3E771AF98DC8193C461687EA9104CD9A48ADA6098FD25B0CBFFD7BBCC/compose?format=webp&width=2560",
+        "source": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters",
+        "kind": "official-media",
+        "verifiedAt": "2026-12-26",
+        "focus": [
+          0.37,
+          0.4
+        ],
+        "credit": "Marvel Studios / Disney+ promotional film still"
+      },
+      "power": {
+        "tier": null,
+        "attackPotency": null,
+        "speed": null,
+        "durability": null,
+        "forms": [],
+        "status": "unverified",
+        "source": "https://vsbattles.fandom.com/wiki/Ghost_(Marvel_Cinematic_Universe)",
+        "reason": "Exact profile candidate and form require direct review."
+      },
+      "status": "supplementary-official-only",
+      "capabilitySource": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters",
+      "affiliationSource": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters",
+      "lore": {
+        "status": "unverified",
+        "reason": "Exact wiki profile candidate pending direct review; official cast guide used.",
+        "source": "https://marvelcinematicuniverse.fandom.com/wiki/Ghost",
+        "revision": null
+      },
+      "notes": "Official cast guide, continuity-specific promotional still.",
+      "appearance": "Ant-Man and the Wasp",
+      "appearanceSource": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
+    },
+    {
+      "id": "yelena-mcu",
+      "agency": "shield",
+      "name": "Yelena Belova",
+      "identity": "Yelena Belova",
+      "continuity": "Marvel • MCU",
+      "aliases": [
+        "Black Widow"
+      ],
+      "affiliation": "New Avengers; formerly Red Room",
+      "capabilities": "Assassin training; hand-to-hand combat",
+      "sources": [
+        {
+          "kind": "official",
+          "url": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
+        }
+      ],
+      "wiki": [
+        {
+          "host": "marvelcinematicuniverse.fandom.com",
+          "title": "Yelena Belova",
+          "role": "lore"
+        },
+        {
+          "host": "vsbattles.fandom.com",
+          "title": "Yelena Belova (Marvel Cinematic Universe)",
+          "role": "power"
+        }
+      ],
+      "portrait": {
+        "url": "https://disney.images.edge.bamgrid.com/ripcut-delivery/v2/variant/disney/B07387F273DD2ED700F0B084455C90E3B45C7217787A68F9494DCA664A007480/compose?format=webp&width=2560",
+        "source": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters",
+        "kind": "official-media",
+        "verifiedAt": "2026-12-26",
+        "focus": [
+          0.51,
+          0.38
+        ],
+        "credit": "Marvel Studios / Disney+ promotional film still"
+      },
+      "power": {
+        "tier": null,
+        "attackPotency": null,
+        "speed": null,
+        "durability": null,
+        "forms": [],
+        "status": "unverified",
+        "source": "https://vsbattles.fandom.com/wiki/Yelena_Belova_(Marvel_Cinematic_Universe)",
+        "reason": "Exact profile candidate and form require direct review."
+      },
+      "status": "supplementary-official-only",
+      "capabilitySource": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters",
+      "affiliationSource": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters",
+      "lore": {
+        "status": "unverified",
+        "reason": "Exact wiki profile candidate pending direct review; official cast guide used.",
+        "source": "https://marvelcinematicuniverse.fandom.com/wiki/Yelena_Belova",
+        "revision": null
+      },
+      "notes": "Official cast guide, continuity-specific promotional still.",
+      "appearance": "Black Widow",
+      "appearanceSource": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
+    },
+    {
+      "id": "red-guardian-mcu",
+      "agency": "shield",
+      "name": "Red Guardian",
+      "identity": "Alexei Shostakov",
+      "continuity": "Marvel • MCU",
+      "aliases": [],
+      "affiliation": "New Avengers",
+      "capabilities": "Superhuman strength",
+      "sources": [
+        {
+          "kind": "official",
+          "url": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
+        }
+      ],
+      "wiki": [
+        {
+          "host": "marvelcinematicuniverse.fandom.com",
+          "title": "Red Guardian",
+          "role": "lore"
+        },
+        {
+          "host": "vsbattles.fandom.com",
+          "title": "Red Guardian (Marvel Cinematic Universe)",
+          "role": "power"
+        }
+      ],
+      "portrait": {
+        "url": "https://disney.images.edge.bamgrid.com/ripcut-delivery/v2/variant/disney/9095CA14DAD09504824FCBAB914F553BEB614CACCF4F9ED0408F930250DD6879/compose?format=webp&width=2560",
+        "source": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters",
+        "kind": "official-media",
+        "verifiedAt": "2026-12-26",
+        "focus": [
+          0.39,
+          0.29
+        ],
+        "credit": "Marvel Studios / Disney+ promotional film still"
+      },
+      "power": {
+        "tier": null,
+        "attackPotency": null,
+        "speed": null,
+        "durability": null,
+        "forms": [],
+        "status": "unverified",
+        "source": "https://vsbattles.fandom.com/wiki/Red_Guardian_(Marvel_Cinematic_Universe)",
+        "reason": "Exact profile candidate and form require direct review."
+      },
+      "status": "supplementary-official-only",
+      "capabilitySource": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters",
+      "affiliationSource": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters",
+      "lore": {
+        "status": "unverified",
+        "reason": "Exact wiki profile candidate pending direct review; official cast guide used.",
+        "source": "https://marvelcinematicuniverse.fandom.com/wiki/Red_Guardian",
+        "revision": null
+      },
+      "notes": "Official cast guide, continuity-specific promotional still.",
+      "appearance": "Black Widow",
+      "appearanceSource": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters"
+    },
+    {
+      "id": "starlight-tv",
+      "agency": "fbsa",
+      "name": "Starlight",
+      "identity": "Annie January",
+      "continuity": "The Boys • Television",
+      "aliases": [],
+      "affiliation": "The Boys; formerly the Seven",
+      "capabilities": "Light-based powers",
+      "sources": [
+        {
+          "kind": "official",
+          "url": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video"
+        }
+      ],
+      "wiki": [
+        {
+          "host": "the-boys.fandom.com",
+          "title": "Starlight",
+          "role": "lore"
+        },
+        {
+          "host": "vsbattles.fandom.com",
+          "title": "Starlight (TV Series)",
+          "role": "power"
+        }
+      ],
+      "portrait": {
+        "url": "https://assets.aboutamazon.com/2b/36/75ab2d56418398b9903ed7bc690c/thby-s4-fg-403-00315415-still442-3000.jpg",
+        "source": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video",
+        "kind": "official-media",
+        "verifiedAt": "2026-12-26",
+        "focus": [
+          0.47,
+          0.39
+        ],
+        "credit": "Prime Video / Amazon promotional show still"
+      },
+      "power": {
+        "tier": null,
+        "attackPotency": null,
+        "speed": null,
+        "durability": null,
+        "forms": [],
+        "status": "unverified",
+        "source": "https://vsbattles.fandom.com/wiki/Starlight_(TV_Series)",
+        "reason": "Exact profile candidate and form require direct review."
+      },
+      "status": "supplementary-official-only",
+      "capabilitySource": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video",
+      "affiliationSource": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video",
+      "lore": {
+        "status": "unverified",
+        "reason": "Exact wiki profile candidate pending direct review; official cast guide used.",
+        "source": "https://the-boys.fandom.com/wiki/Starlight",
+        "revision": null
+      },
+      "notes": "Official cast guide, continuity-specific promotional still."
+    },
+    {
+      "id": "a-train-tv",
+      "agency": "fbsa",
+      "name": "A-Train",
+      "identity": "Reggie",
+      "continuity": "The Boys • Television",
+      "aliases": [],
+      "affiliation": "The Seven (former loyalty questioned)",
+      "capabilities": "Superhuman speed",
+      "sources": [
+        {
+          "kind": "official",
+          "url": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video"
+        }
+      ],
+      "wiki": [
+        {
+          "host": "the-boys.fandom.com",
+          "title": "A-Train",
+          "role": "lore"
+        },
+        {
+          "host": "vsbattles.fandom.com",
+          "title": "A-Train (TV Series)",
+          "role": "power"
+        }
+      ],
+      "portrait": {
+        "url": "https://assets.aboutamazon.com/b3/00/d6f5bba049f992646de40a685d11/a-train.jpg",
+        "source": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video",
+        "kind": "official-media",
+        "verifiedAt": "2026-12-26",
+        "focus": [
+          0.6,
+          0.35
+        ],
+        "credit": "Prime Video / Amazon promotional show still"
+      },
+      "power": {
+        "tier": null,
+        "attackPotency": null,
+        "speed": null,
+        "durability": null,
+        "forms": [],
+        "status": "unverified",
+        "source": "https://vsbattles.fandom.com/wiki/A-Train_(TV_Series)",
+        "reason": "Exact profile candidate and form require direct review."
+      },
+      "status": "supplementary-official-only",
+      "capabilitySource": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video",
+      "affiliationSource": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video",
+      "lore": {
+        "status": "unverified",
+        "reason": "Exact wiki profile candidate pending direct review; official cast guide used.",
+        "source": "https://the-boys.fandom.com/wiki/A-Train",
+        "revision": null
+      },
+      "notes": "Official cast guide, continuity-specific promotional still."
+    },
+    {
+      "id": "kimiko-tv",
+      "agency": "fbsa",
+      "name": "Kimiko",
+      "identity": null,
+      "continuity": "The Boys • Television",
+      "aliases": [],
+      "affiliation": "The Boys",
+      "capabilities": "Enhanced strength; limb regeneration; resurrection",
+      "sources": [
+        {
+          "kind": "official",
+          "url": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video"
+        }
+      ],
+      "wiki": [
+        {
+          "host": "the-boys.fandom.com",
+          "title": "Kimiko",
+          "role": "lore"
+        },
+        {
+          "host": "vsbattles.fandom.com",
+          "title": "Kimiko (TV Series)",
+          "role": "power"
+        }
+      ],
+      "portrait": {
+        "url": "https://assets.aboutamazon.com/8b/1b/cadacb4549aaa7195b6ae6b1773f/thby-s4-ut-401-220907-thijan-00160-r1-crop-3000.jpg",
+        "source": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video",
+        "kind": "official-media",
+        "verifiedAt": "2026-12-26",
+        "focus": [
+          0.49,
+          0.36
+        ],
+        "credit": "Prime Video / Amazon promotional show still"
+      },
+      "power": {
+        "tier": null,
+        "attackPotency": null,
+        "speed": null,
+        "durability": null,
+        "forms": [],
+        "status": "unverified",
+        "source": "https://vsbattles.fandom.com/wiki/Kimiko_(TV_Series)",
+        "reason": "Exact profile candidate and form require direct review."
+      },
+      "status": "supplementary-official-only",
+      "capabilitySource": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video",
+      "affiliationSource": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video",
+      "lore": {
+        "status": "unverified",
+        "reason": "Exact wiki profile candidate pending direct review; official cast guide used.",
+        "source": "https://the-boys.fandom.com/wiki/Kimiko",
+        "revision": null
+      },
+      "notes": "Official cast guide, continuity-specific promotional still."
+    },
+    {
+      "id": "omni-man-tv",
+      "agency": "gda",
+      "name": "Omni-Man",
+      "identity": "Nolan Grayson",
+      "continuity": "Invincible",
+      "aliases": [
+        "Nolan"
+      ],
+      "affiliation": "Viltrumite; former Earth protector",
+      "capabilities": "Viltrumite superhuman abilities; flight",
+      "sources": [
+        {
+          "kind": "official",
+          "url": "https://www.aboutamazon.com/news/entertainment/invincible-season-3-prime-video"
+        }
+      ],
+      "wiki": [
+        {
+          "host": "invincible.fandom.com",
+          "title": "Nolan Grayson (TV)",
+          "role": "lore"
+        },
+        {
+          "host": "vsbattles.fandom.com",
+          "title": "Omni-Man (TV Series)",
+          "role": "power"
+        }
+      ],
+      "portrait": {
+        "url": "https://assets.aboutamazon.com/e3/4c/a30078dd40f393cb241ba1407d82/invi-s1-fg-101-00205322-still001.jpg",
+        "source": "https://www.aboutamazon.com/news/entertainment/invincible-season-3-prime-video",
+        "kind": "official-media",
+        "verifiedAt": "2026-12-26",
+        "focus": [
+          0.38,
+          0.39
+        ],
+        "credit": "Prime Video / Amazon still; crop toward Nolan"
+      },
+      "power": {
+        "tier": null,
+        "attackPotency": null,
+        "speed": null,
+        "durability": null,
+        "forms": [],
+        "status": "unverified",
+        "source": "https://vsbattles.fandom.com/wiki/Omni-Man_(TV_Series)",
+        "reason": "Exact profile and form require direct review.",
+        "fallback": {
+          "status": "secondary",
+          "source": "https://powerscale.online/character.html?id=5455",
+          "retrieved": "2026-12-26",
+          "form": "TV profile",
+          "tier": "High 6-A",
+          "attackPotency": "Multi-Continent",
+          "speed": "Massively FTL+",
+          "durability": "Multi-Continent"
+        }
+      },
+      "status": "supplementary-official-only",
+      "capabilitySource": "https://www.aboutamazon.com/news/entertainment/invincible-season-3-prime-video",
+      "affiliationSource": "https://www.aboutamazon.com/news/entertainment/invincible-season-3-prime-video",
+      "lore": {
+        "status": "unverified",
+        "reason": "Exact wiki profile pending review; official series recap used.",
+        "source": "https://invincible.fandom.com/wiki/Nolan_Grayson_(TV)",
+        "revision": null
+      },
+      "notes": "Prime Video recap identifies Nolan, Viltrumite origin, aerial battle and former heroic role."
     }
   ]
 }

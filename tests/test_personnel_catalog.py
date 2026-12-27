@@ -8,7 +8,14 @@ class PersonnelCatalogTest(unittest.TestCase):
         self.data = json.loads(FILE.read_text())
 
     def test_seed(self):
-        self.assertEqual(validate(self.data), 4)
+        self.assertEqual(validate(self.data), 11)
+
+    def test_secondary_is_separate(self):
+        record=next(c for c in self.data["characters"] if c["power"].get("fallback"))
+        self.assertIsNone(record["power"]["tier"])
+        record["power"]["fallback"]["source"]="https://example.com"
+        with self.assertRaises(AssertionError):
+            validate(self.data)
 
     def test_duplicate(self):
         self.data["characters"].append(copy.deepcopy(self.data["characters"][0]))

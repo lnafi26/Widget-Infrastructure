@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "channel": "preview",
-  "version": "personnel-main-2",
+  "version": "personnel-main-3",
   "bundle": {
     "path": "release/personnel/widget-bundle.js",
-    "bytes": 9960,
-    "sha256": "df5e337e97ff7298fd8e1e0376bfa650a564e034fe2e844c51649c631f1fe2bb"
+    "bytes": 12970,
+    "sha256": "3a9d0fb8e3b694ec8465f071dc8c34b9feb2e519df4236e06c3ef7280cf3e7d7"
   },
   "entries": {
     "personnel": "widget"

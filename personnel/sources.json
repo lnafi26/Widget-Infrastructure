@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "policy": "Discovery only. Do not publish API prose, images, fan ratings or unreviewed variants. Candidate IDs are source-local.",
+  "mcu": {
+    "url": "https://raw.githubusercontent.com/AugustoMarcelo/mcuapi/master/data/characters.json",
+    "snapshot": "https://github.com/AugustoMarcelo/mcuapi/blob/c25fd45bc0973e5546f510460a0457939c1e0b95/data/characters.json",
+    "blob": "b502727fdfd2ec8fc9dcb67938c2dceb1eb9555b",
+    "allowedContinuity": "MCU",
+    "allowedDesignation": "Earth-616",
+    "notes": "Community API, no license verified; local discovery report only. Other cinematic variants require individually approved continuity mapping."
+  },
+  "tvmaze": {
+    "docs": "https://www.tvmaze.com/api",
+    "license": "CC BY-SA; attribution and share-alike apply",
+    "shows": {
+      "15299": {
+        "name": "The Boys",
+        "agency": "fbsa",
+        "year": 2019,
+        "type": "Scripted"
+      },
+      "37196": {
+        "name": "Invincible",
+        "agency": "gda",
+        "year": 2021,
+        "type": "Animation"
+      },
+      "62998": {
+        "name": "Gen V",
+        "agency": "fbsa",
+        "year": 2023,
+        "type": "Scripted"
+      }
+    }
+  },
+  "dcu": {
+    "policy": "Only Gunn/Safran DCU. No general DC API or legacy DCEU/Arrowverse/comics.",
+    "candidates": [
+      {
+        "name": "Mister Terrific",
+        "source": "https://www.dc.com/blog/2025/05/14/all-the-amazing-things-we-found-in-the-superman-trailer",
+        "title": "Superman (2025)"
+      },
+      {
+        "name": "Guy Gardner",
+        "source": "https://www.dc.com/blog/2025/05/14/all-the-amazing-things-we-found-in-the-superman-trailer",
+        "title": "Superman (2025)"
+      },
+      {
+        "name": "Hawkgirl",
+        "source": "https://www.dc.com/blog/2024/12/20/all-the-amazing-things-we-found-in-the-superman-teaser",
+        "title": "Superman (2025)"
+      },
+      {
+        "name": "Rick Flag Sr.",
+        "source": "https://www.dc.com/blog/2025/05/14/all-the-amazing-things-we-found-in-the-superman-trailer",
+        "title": "Creature Commandos / Superman (2025)"
+      }
+    ]
+  }
+}

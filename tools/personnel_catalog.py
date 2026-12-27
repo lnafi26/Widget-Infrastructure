@@ -23,7 +23,7 @@ def validate(d, root=ROOT):
             return
         assert value["kind"] == "official-media"
         url = value["url"]
-        assert url in {"https://cosmicbook.news/wp-content/uploads/2025/05/thunderbolts-sentry-concept-art1.jpg", "https://propstoreauction.com/images/lot/7496/749608_xl.jpg?ts=1759935253", "https://images.thedirect.com/media/photos/ARUGS_DCU.jpg", "https://cdn.ariseworlds.com/46118410-70fb-4ac4-925c-44e880ff736c/media/xi3M3rxeYR.webp"} or re.fullmatch(r"https://(assets\.aboutamazon\.com|thewaltdisneycompany\.com)/[A-Za-z0-9_./%-]+\.(jpg|jpeg|png)", url, re.I)
+        assert url in {"https://cosmicbook.news/wp-content/uploads/2025/05/thunderbolts-sentry-concept-art1.jpg", "https://propstoreauction.com/images/lot/7496/749608_xl.jpg?ts=1759935253", "https://images.thedirect.com/media/photos/ARUGS_DCU.jpg", "https://cdn.ariseworlds.com/46118410-70fb-4ac4-925c-44e880ff736c/media/xi3M3rxeYR.webp"} or re.fullmatch(r"https://disney\.images\.edge\.bamgrid\.com/ripcut-delivery/v2/variant/disney/[A-F0-9]{64}/compose\?format=webp&width=2560", url) or re.fullmatch(r"https://(assets\.aboutamazon\.com|thewaltdisneycompany\.com)/[A-Za-z0-9_./%-]+\.(jpg|jpeg|png)", url, re.I)
         assert ".." not in url
         assert urllib.parse.urlsplit(value["source"]).scheme == "https"
         assert value["verifiedAt"]
@@ -54,6 +54,15 @@ def validate(d, root=ROOT):
             assert c["power"]["tier"] is None and c["power"]["reason"]
         else:
             assert c["power"]["tier"] and c["power"]["source"] and c["power"].get("revision")
+        fallback = c["power"].get("fallback")
+        if fallback:
+            assert c["power"]["status"] == "unverified"
+            assert fallback["status"] == "secondary"
+            assert re.fullmatch(r"https://powerscale\.online/character\.html\?id=\d+", fallback["source"])
+            assert re.fullmatch(r"(?:High |Low )?\d{1,2}-[ABC](?:\+)?", fallback["tier"])
+            assert all(fallback.get(k) for k in ("form","retrieved","attackPotency","speed","durability"))
+        if c.get("appearance"):
+            assert c["appearanceSource"] in {s["url"] for s in c["sources"]}
         assert all(k in c["power"] for k in ("tier","attackPotency","speed","durability","forms"))
         lore, power = c["wiki"]
         assert lore["role"] == "lore" and lore["host"] == LORE_HOSTS[c["agency"]] and lore["title"]
@@ -109,7 +118,7 @@ def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--probe",action="store_true")
     ap.add_argument("--review-file",type=pathlib.Path,help="Locally saved MediaWiki API JSON; never modifies catalog")
-    ap.add_argument("--character",choices=["sentry-mcu","superman-dcu","homelander-tv","invincible-tv"])
+    ap.add_argument("--character",choices=[c["id"] for c in json.loads(FILE.read_text())["characters"]])
     ap.add_argument("--role",choices=["lore","power"])
     args=ap.parse_args()
     d=json.loads(FILE.read_text())
