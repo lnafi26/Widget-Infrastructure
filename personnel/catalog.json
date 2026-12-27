@@ -1,0 +1,257 @@
+{
+  "schemaVersion": 2,
+  "revision": "2026-12-26-main-1",
+  "agencies": {
+    "shield": {
+      "name": "S.H.I.E.L.D.",
+      "accent": "86BCD6",
+      "background": "08141E",
+      "badge": null,
+      "badgeEvidence": {
+        "url": "https://marvel.propstoreauction.com/lot-details/index/catalog/270/lot/65843/Lot-141-Marvel-s-Agents-of-S-H-I-E-L-D-Set-of-Six-S-H-I-E-L-D-Patches",
+        "status": "pending-isolated-media",
+        "notes": "Studio-partner auction confirms six production-used patches; no isolated direct media verified."
+      }
+    },
+    "argus": {
+      "name": "A.R.G.U.S.",
+      "accent": "A8BC8D",
+      "background": "111B17",
+      "badge": null,
+      "badgeEvidence": {
+        "url": "https://heroichollywood.com/james-gunn-peacemaker-season-2-argus-logo-dc-universe/",
+        "status": "pending-isolated-media",
+        "notes": "Reports James Gunn's set photograph; original media not directly verified."
+      }
+    },
+    "fbsa": {
+      "name": "FBSA",
+      "accent": "D58282",
+      "background": "1D1018",
+      "badge": null,
+      "badgeEvidence": {
+        "url": "https://wolfpak.com/products/the-boys-fbsa-patch",
+        "status": "pending-isolated-media",
+        "notes": "Licensed Sony/Amazon patch; image endpoint inaccessible during verification."
+      }
+    },
+    "gda": {
+      "name": "GDA",
+      "accent": "80C5BF",
+      "background": "071B20",
+      "badge": null,
+      "badgeEvidence": {
+        "url": "https://www.target.com/p/-/A-1009033137",
+        "status": "pending-isolated-media",
+        "notes": "Licensed shirt with GDA emblem; not an isolated show insignia."
+      }
+    }
+  },
+  "characters": [
+    {
+      "id": "sentry-mcu",
+      "agency": "shield",
+      "name": "Sentry",
+      "identity": "Robert Reynolds",
+      "continuity": "Marvel • MCU",
+      "affiliation": "CIA experiment subject",
+      "capabilities": "Enhanced strength (claimed); Void manifestation",
+      "sources": [
+        {
+          "kind": "official",
+          "url": "https://thewaltdisneycompany.com/news/bob-thunderbolts-lewis-pullman/"
+        }
+      ],
+      "wiki": [
+        {
+          "host": "marvel.fandom.com",
+          "title": "Robert Reynolds (Earth-199999)"
+        },
+        {
+          "host": "vsbattles.fandom.com",
+          "title": "The Sentry (Marvel Cinematic Universe)"
+        }
+      ],
+      "portrait": {
+        "url": "https://thewaltdisneycompany.com/app/uploads/2025/05/800_OAB-03113_R-683x1024.jpg",
+        "source": "https://thewaltdisneycompany.com/news/bob-thunderbolts-lewis-pullman/",
+        "kind": "official-media",
+        "verifiedAt": "2026-12-26"
+      },
+      "power": {
+        "tier": null,
+        "attackPotency": null,
+        "speed": null,
+        "durability": null,
+        "forms": [],
+        "status": "unverified",
+        "source": "https://vsbattles.fandom.com/wiki/The_Sentry_(Marvel_Cinematic_Universe)",
+        "reason": "Direct profile inaccessible; no current exact-continuity tier verified."
+      },
+      "status": "official-fields-reviewed",
+      "aliases": [
+        "Bob",
+        "The Void"
+      ],
+      "capabilitySource": "https://thewaltdisneycompany.com/news/bob-thunderbolts-lewis-pullman/",
+      "affiliationSource": "https://thewaltdisneycompany.com/news/bob-thunderbolts-lewis-pullman/",
+      "notes": "Disney identifies Bob and the Void and attributes the strength claim to Valentina. CIA experiment subject is an association, not agency membership. Civilian Bob film still."
+    },
+    {
+      "id": "superman-dcu",
+      "agency": "argus",
+      "name": "Superman",
+      "identity": "Clark Kent",
+      "continuity": "DC • 2025 film",
+      "affiliation": "Daily Planet (reporter)",
+      "capabilities": "Flight, strength, durability, solar recovery",
+      "sources": [
+        {
+          "kind": "official",
+          "url": "https://www.dc.com/movies/superman-2025"
+        },
+        {
+          "kind": "official",
+          "url": "https://www.dc.com/blog/2025/06/11/superman-the-solar-battery"
+        },
+        {
+          "kind": "official",
+          "url": "https://www.dc.com/blog/2025/07/18/why-journalism-had-to-be-at-the-heart-of-superman"
+        },
+        {
+          "kind": "official",
+          "url": "https://www.dc.com/blog/2025-09-03/superman-sequel-coming-to-theaters-in-2027"
+        },
+        {
+          "kind": "official-media",
+          "url": "https://www.aboutamazon.com/news/entertainment/superman-james-gunn-amazon-prime-video"
+        }
+      ],
+      "wiki": [
+        {
+          "host": "dc.fandom.com",
+          "title": "Kal-El (DC Universe)"
+        },
+        {
+          "host": "vsbattles.fandom.com",
+          "title": "Superman (DC Universe)"
+        }
+      ],
+      "portrait": {
+        "url": "https://assets.aboutamazon.com/2d/49/0bac0d9a4f99bdbe5b798a367c5d/superman2025.jpg",
+        "source": "https://www.aboutamazon.com/news/entertainment/superman-james-gunn-amazon-prime-video",
+        "kind": "official-media",
+        "verifiedAt": "2026-12-26"
+      },
+      "power": {
+        "tier": null,
+        "attackPotency": null,
+        "speed": null,
+        "durability": null,
+        "forms": [],
+        "status": "unverified",
+        "source": "https://vsbattles.fandom.com/wiki/Superman_(DC_Universe)",
+        "reason": "Direct profile inaccessible; no current exact-continuity tier verified."
+      },
+      "status": "official-fields-reviewed",
+      "aliases": [
+        "Kal-El"
+      ],
+      "capabilitySource": "https://www.dc.com/blog/2025/06/11/superman-the-solar-battery",
+      "affiliationSource": "https://www.dc.com/blog/2025/07/18/why-journalism-had-to-be-at-the-heart-of-superman",
+      "notes": "DC film and film-specific editorials; the image is distributor promotional media."
+    },
+    {
+      "id": "homelander-tv",
+      "agency": "fbsa",
+      "name": "Homelander",
+      "identity": null,
+      "continuity": "The Boys • Television",
+      "affiliation": "The Seven (leader)",
+      "capabilities": "Flight, enhanced strength, heat vision",
+      "sources": [
+        {
+          "kind": "official",
+          "url": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video"
+        }
+      ],
+      "wiki": [
+        {
+          "host": "the-boys.fandom.com",
+          "title": "Homelander"
+        },
+        {
+          "host": "vsbattles.fandom.com",
+          "title": "Homelander (TV Series)"
+        }
+      ],
+      "portrait": {
+        "url": "https://assets.aboutamazon.com/4b/ae/eea37b4c4e608a41fd4212dfb22f/thby-s4-fg-403-00532518-still454-3000.jpg",
+        "source": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video",
+        "kind": "official-media",
+        "verifiedAt": "2026-12-26"
+      },
+      "power": {
+        "tier": null,
+        "attackPotency": null,
+        "speed": null,
+        "durability": null,
+        "forms": [],
+        "status": "unverified",
+        "source": "https://vsbattles.fandom.com/wiki/Homelander_(TV_Series)",
+        "reason": "Direct profile inaccessible; no current exact-continuity tier verified."
+      },
+      "status": "official-fields-reviewed",
+      "aliases": [],
+      "capabilitySource": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video",
+      "affiliationSource": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video",
+      "notes": "Prime Video cast guide; civilian identity and other aliases not independently verified. Mirror scene promotional still."
+    },
+    {
+      "id": "invincible-tv",
+      "agency": "gda",
+      "name": "Invincible",
+      "identity": "Mark Grayson",
+      "continuity": "Invincible • Animation",
+      "affiliation": "GDA collaborator (S3 conflict)",
+      "capabilities": "Viltrumite powers, flight, enhanced strength",
+      "sources": [
+        {
+          "kind": "official",
+          "url": "https://www.aboutamazon.com/news/entertainment/invincible-season-3-prime-video"
+        }
+      ],
+      "wiki": [
+        {
+          "host": "invincible.fandom.com",
+          "title": "Mark Grayson (TV)"
+        },
+        {
+          "host": "vsbattles.fandom.com",
+          "title": "Invincible (TV Series)"
+        }
+      ],
+      "portrait": {
+        "url": "https://assets.aboutamazon.com/59/95/5fa995eb4437b97c543c0cfc9222/invi-s3-first-look6-3000.jpg",
+        "source": "https://www.aboutamazon.com/news/entertainment/invincible-season-3-prime-video",
+        "kind": "official-media",
+        "verifiedAt": "2026-12-26"
+      },
+      "power": {
+        "tier": null,
+        "attackPotency": null,
+        "speed": null,
+        "durability": null,
+        "forms": [],
+        "status": "unverified",
+        "source": "https://vsbattles.fandom.com/wiki/Invincible_(TV_Series)",
+        "reason": "Direct profile inaccessible; no current exact-continuity tier verified."
+      },
+      "status": "official-fields-reviewed",
+      "aliases": [],
+      "capabilitySource": "https://www.aboutamazon.com/news/entertainment/invincible-season-3-prime-video",
+      "affiliationSource": "https://www.aboutamazon.com/news/entertainment/invincible-season-3-prime-video",
+      "notes": "Prime Video recap and stills show inherited Viltrumite powers, aerial combat and fight with Conquest; GDA collaboration is not formal membership."
+    }
+  ]
+}
