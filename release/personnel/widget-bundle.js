@@ -2,7 +2,7 @@ module.exports.run=async function(key,params){
 if(key!=="personnel")throw Error("Unknown entry");
 // Variables used by Scriptable.
 // icon-color: deep-blue; icon-glyph: star;
-// Multiversal Intelligence HUD — personnel main 6
+// Multiversal Intelligence HUD — personnel main 7
 const BASE="https://raw.githubusercontent.com/lnafi26/Widget-Infrastructure/main/personnel/";
 const MIN=60000,HOUR=60*MIN,now=Date.now(),SLOT=3*HOUR;
 const fm=FileManager.local(),root=fm.joinPath(fm.documentsDirectory(),"multiversal-personnel-v6");
@@ -95,6 +95,27 @@ function choose(chars,slot){
  }
  return bag[index];
 }
+// Filter on the normalized catalog franchise, not the agency header (FBSA is shared).
+function selectPersonnel(chars,parameter,slot){
+  const raw=String(parameter??"").trim().toLowerCase();
+  const exact=chars.find(p=>p.id===raw);
+  if(exact)return {character:exact};
+  const key=raw.replace(/[^a-z0-9]/g,"");
+  if(!raw||["all","random","multiverse"].includes(key))return chars.length?{character:choose(chars,slot)}:{error:"No available characters"};
+  const filters=new Map([
+    ["marvel",["Marvel (MCU)"]],["mcu",["Marvel (MCU)"]],["marvelmcu",["Marvel (MCU)"]],
+    ["dc",["DC (DCU)"]],["dcu",["DC (DCU)"]],["dcdcu",["DC (DCU)"]],
+    ["boys",["The Boys (TV)"]],["theboys",["The Boys (TV)"]],["theboystv",["The Boys (TV)"]],
+    ["genv",["Gen V (TV)"]],["genvtv",["Gen V (TV)"]],
+    ["invincible",["Invincible"]],
+    ["boysuniverse",["The Boys (TV)","Gen V (TV)"]],["theboysuniverse",["The Boys (TV)","Gen V (TV)"]]
+  ]);
+  const franchises=filters.get(key);
+  if(!franchises)return {error:"Unknown parameter"};
+  const pool=chars.filter(p=>franchises.includes(p.franchise));
+  if(!pool.length)return {error:"No characters in this franchise"};
+  return {character:choose(pool,slot)};
+}
 // ROTATION END
 const large=!config.runsInWidget||config.widgetFamily==="large";
 // Wide panels use conservative point widths derived from the phone's short side.
@@ -128,9 +149,17 @@ function frame(image,c,width=76,height=86){
  for(const [x,y,dx,dy] of [[3,3,1,1],[W-3,3,-1,1],[3,H-3,1,-1],[W-3,H-3,-1,-1]]){const p=new Path();p.move(new Point(x+dx*16,y));p.addLine(new Point(x,y));p.addLine(new Point(x,y+dy*16));d.addPath(p);d.strokePath();}
  return d.getImage();
 }
+const selection=data?selectPersonnel(data.characters,params?.widgetParameter,Math.floor(now/SLOT)):null;
 if(!data){w.backgroundColor=new Color("08141E");w.addSpacer();line(w,"INTELLIGENCE ARCHIVE",12,"86BCD6",true,true);line(w,"Open Scriptable to download",12,"FFFFFF");w.addSpacer();}
-else{
- const p=data.characters.find(r=>r.id===params?.widgetParameter)||choose(data.characters,Math.floor(now/SLOT));
+else if(selection.error){
+ w.backgroundColor=new Color("08141E");
+ w.addSpacer();line(w,"INTELLIGENCE ARCHIVE",14,"86BCD6",true,true).centerAlignText();
+ w.addSpacer(5);line(w,selection.error,13,"FFFFFF",true).centerAlignText();
+ w.addSpacer(4);line(w,"Use a franchise or character ID",11,"A2B2C0").centerAlignText();
+ line(w,"marvel · dc · the boys · gen v",11,"A2B2C0").centerAlignText();
+ line(w,"invincible · boys universe · all",11,"A2B2C0").centerAlignText();w.addSpacer();
+}else{
+ const p=selection.character;
  const a=data.agencies[p.agency],c=a.accent,muted="A2B2C0";
  const g=new LinearGradient();g.colors=[new Color(a.background),new Color("080D14")];g.locations=[0,1];w.backgroundGradient=g;
  const [badge,portrait]=await Promise.all([asset(a.badge,"badge-"+p.agency),asset(p.portrait,"portrait-"+p.id)]);
