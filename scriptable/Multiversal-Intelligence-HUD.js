@@ -1,9 +1,9 @@
 // Variables used by Scriptable.
 // icon-color: deep-blue; icon-glyph: star;
-// Multiversal Intelligence HUD — personnel main 1
+// Multiversal Intelligence HUD — personnel main 2
 const BASE="https://raw.githubusercontent.com/lnafi26/Widget-Infrastructure/main/personnel/";
 const MIN=60000,HOUR=60*MIN,now=Date.now(),SLOT=3*HOUR;
-const fm=FileManager.local(),root=fm.joinPath(fm.documentsDirectory(),"multiversal-personnel-v2");
+const fm=FileManager.local(),root=fm.joinPath(fm.documentsDirectory(),"multiversal-personnel-v3");
 if(!fm.fileExists(root))fm.createDirectory(root,true);
 function path(n){return fm.joinPath(root,n);}
 function read(n){try{return JSON.parse(fm.readString(path(n)));}catch(_){return null;}}
@@ -36,30 +36,50 @@ if(!data||now-(cache?.at||0)>=24*HOUR){
 if(!data){const b=read("backup.json");if(valid(b?.data))data=b.data;}
 function mediaURL(a){
   if(!a||a.kind!=="official-media"||typeof a.url!=="string")return null;
+  if(["https://cosmicbook.news/wp-content/uploads/2025/05/thunderbolts-sentry-concept-art1.jpg","https://propstoreauction.com/images/lot/7496/749608_xl.jpg?ts=1759935253","https://images.thedirect.com/media/photos/ARUGS_DCU.jpg","https://cdn.ariseworlds.com/46118410-70fb-4ac4-925c-44e880ff736c/media/xi3M3rxeYR.webp"].includes(a.url))return a.url;
   return /^https:\/\/(assets\.aboutamazon\.com|thewaltdisneycompany\.com)\/[A-Za-z0-9_./%-]+\.(jpg|jpeg|png)$/i.test(a.url)&&!a.url.includes("..")?a.url:null;
 }
 async function asset(a,id){
   const url=mediaURL(a);if(!url)return null;
   const local=path(id+".png"),meta=id+".json";
-  try{if(read(meta)?.url===url&&fm.fileExists(local))return fm.readImage(local);}catch(_){}
+  try{if(read(meta)?.key===JSON.stringify([url,a.crop,a.focus,a.zoom])&&fm.fileExists(local))return fm.readImage(local);}catch(_){}
   const attemptKey=id+"-attempt.json",last=read(attemptKey);
   if(config.runsInWidget&&last?.url===url&&now-last.at<30*MIN)return null;
   try{
     fm.writeString(path(attemptKey),JSON.stringify({url,at:now}));
-    const image=await request(url,"image");
+    let image=await request(url,"image");
+    if(Array.isArray(a.crop)&&a.crop.length===4&&a.crop.every(Number.isFinite)){
+      const [x,y,w,h]=a.crop,s=image.size;
+      if(x>=0&&y>=0&&w>0&&h>0&&x+w<=1&&y+h<=1){
+        const cw=s.width*w,ch=s.height*h,k=192/Math.max(cw,ch);
+        const crop=new DrawContext();crop.size=new Size(Math.max(1,Math.round(cw*k)),Math.max(1,Math.round(ch*k)));crop.opaque=false;crop.respectScreenScale=false;
+        crop.drawImageInRect(image,new Rect(-x*s.width*k,-y*s.height*k,s.width*k,s.height*k));image=crop.getImage();
+      }
+    }
     const c=new DrawContext();c.size=new Size(192,192);c.opaque=false;c.respectScreenScale=false;
     const s=image.size;if(!s.width||!s.height)return null;
-    const k=Math.min(192/s.width,192/s.height);
-    c.drawImageInRect(image,new Rect((192-s.width*k)/2,(192-s.height*k)/2,s.width*k,s.height*k));
+    const isPortrait=id.startsWith("portrait-"),focus=Array.isArray(a.focus)?a.focus:[0.5,0.5];
+    const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+    const zoom=Number.isFinite(a.zoom)?clamp(a.zoom,1,2):1;
+    const k=(isPortrait?Math.max(192/s.width,192/s.height)*zoom:Math.min(192/s.width,192/s.height));
+    const width=s.width*k,height=s.height*k;
+    const x=isPortrait?clamp(96-width*clamp(focus[0],0,1),192-width,0):(192-width)/2;
+    const y=isPortrait?clamp(96-height*clamp(focus[1],0,1),192-height,0):(192-height)/2;
+    c.drawImageInRect(image,new Rect(x,y,width,height));
     const result=c.getImage();
-    try{fm.writeImage(local,result);fm.writeString(path(meta),JSON.stringify({url}));}catch(_){}
+    try{fm.writeImage(local,result);fm.writeString(path(meta),JSON.stringify({key:JSON.stringify([url,a.crop,a.focus,a.zoom])}));}catch(_){}
     return result;
   }catch(e){console.log("Asset: "+String(e));return null;}
 }
 const w=new ListWidget();w.setPadding(8,11,8,11);w.spacing=0;
 w.refreshAfterDate=new Date(Math.min(now+15*MIN,(Math.floor(now/SLOT)+1)*SLOT));
 function line(s,t,n,c,b=false,mono=false){const x=s.addText(String(t));x.font=mono?Font.mediumMonospacedSystemFont(n):b?Font.semiboldSystemFont(n):Font.systemFont(n);x.textColor=new Color(c);x.lineLimit=1;x.minimumScaleFactor=0.82;return x;}
-function rule(s,c){const x=s.addStack();x.size=new Size(0,1);x.backgroundColor=new Color(c,0.45);}
+function rule(s,c){
+  // Empty zero-width stacks collapse on native widgets. A real raster has intrinsic width.
+  const width=280,d=new DrawContext();d.size=new Size(width,2);d.opaque=false;d.respectScreenScale=false;
+  d.setFillColor(new Color(c,0.56));d.fillRect(new Rect(0,0,width,2));
+  const im=s.addImage(d.getImage());im.imageSize=new Size(width,1);im.centerAlignImage();
+}
 function field(s,label,value,c){const x=s.addStack();x.layoutVertically();x.spacing=1;line(x,label,10,c,false,true);line(x,value,12,"E5EDF3",true);return x;}
 function frame(image,c){
  const d=new DrawContext();d.size=new Size(156,168);d.opaque=false;d.respectScreenScale=false;
@@ -107,8 +127,8 @@ else{
  line(w,"Capabilities: "+(p.capabilitySource&&p.capabilities?p.capabilities:"Pending verification"),11,"D4DFE8");
  w.addSpacer(2);rule(w,c);w.addSpacer(2);
  const footer=w.addStack();footer.centerAlignContent();
- line(footer,"PERSONNEL ARCHIVE",11,muted,false,true);footer.addSpacer();
+ line(footer,p.lore?.status==="verified"?"PERSONNEL ARCHIVE":"PERSONNEL ARCHIVE · LORE PENDING",10,muted,false,true);footer.addSpacer();
 
- const url=p.sources?.find(s=>s.kind==="official")?.url;if(typeof url==="string"&&url.startsWith("https://"))w.url=url;
+ const url=p.lore?.status==="verified"?p.lore.source:p.sources?.find(s=>s.kind==="official")?.url;if(typeof url==="string"&&url.startsWith("https://"))w.url=url;
 }
 Script.setWidget(w);if(!config.runsInWidget)await w.presentMedium();Script.complete();

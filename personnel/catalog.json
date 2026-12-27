@@ -1,27 +1,51 @@
 {
   "schemaVersion": 2,
-  "revision": "2026-12-26-main-1",
+  "revision": "2026-12-26-main-2",
   "agencies": {
     "shield": {
       "name": "S.H.I.E.L.D.",
       "accent": "86BCD6",
       "background": "08141E",
-      "badge": null,
+      "badge": {
+        "url": "https://propstoreauction.com/images/lot/7496/749608_xl.jpg?ts=1759935253",
+        "source": "https://propstoreauction.com/lot-details/index/catalog/480/lot/177922/Lot-229-Alphonso-Mack-Mackenzie-s-Director-S-H-I-E-L-D-ID-with-Five-S-H-I-E-L-D-Patches-MARVEL-S-AGENTS-OF-S-H-I-E-L-D-2013-2020",
+        "credit": "ABC Studios / Marvel Television production-used patch, photographed by Propstore; crop of lower-left patch",
+        "crop": [
+          0.104,
+          0.56,
+          0.255,
+          0.37
+        ],
+        "kind": "official-media",
+        "verifiedAt": "2026-12-26"
+      },
       "badgeEvidence": {
-        "url": "https://marvel.propstoreauction.com/lot-details/index/catalog/270/lot/65843/Lot-141-Marvel-s-Agents-of-S-H-I-E-L-D-Set-of-Six-S-H-I-E-L-D-Patches",
-        "status": "pending-isolated-media",
-        "notes": "Studio-partner auction confirms six production-used patches; no isolated direct media verified."
+        "url": "https://propstoreauction.com/lot-details/index/catalog/480/lot/177922/Lot-229-Alphonso-Mack-Mackenzie-s-Director-S-H-I-E-L-D-ID-with-Five-S-H-I-E-L-D-Patches-MARVEL-S-AGENTS-OF-S-H-I-E-L-D-2013-2020",
+        "status": "verified-authentic-media",
+        "notes": "ABC Studios / Marvel Television production-used patch, photographed by Propstore; crop of lower-left patch"
       }
     },
     "argus": {
       "name": "A.R.G.U.S.",
       "accent": "A8BC8D",
       "background": "111B17",
-      "badge": null,
+      "badge": {
+        "url": "https://images.thedirect.com/media/photos/ARUGS_DCU.jpg",
+        "source": "https://thedirect.com/article/james-gunn-arrowverse-dcu-difference",
+        "credit": "DC Studios / James Gunn set photo, reproduced by The Direct; crop of left emblem",
+        "crop": [
+          0.025,
+          0.26,
+          0.105,
+          0.37
+        ],
+        "kind": "official-media",
+        "verifiedAt": "2026-12-26"
+      },
       "badgeEvidence": {
-        "url": "https://heroichollywood.com/james-gunn-peacemaker-season-2-argus-logo-dc-universe/",
-        "status": "pending-isolated-media",
-        "notes": "Reports James Gunn's set photograph; original media not directly verified."
+        "url": "https://thedirect.com/article/james-gunn-arrowverse-dcu-difference",
+        "status": "verified-authentic-media",
+        "notes": "DC Studios / James Gunn set photo, reproduced by The Direct; crop of left emblem"
       }
     },
     "fbsa": {
@@ -32,18 +56,24 @@
       "badgeEvidence": {
         "url": "https://wolfpak.com/products/the-boys-fbsa-patch",
         "status": "pending-isolated-media",
-        "notes": "Licensed Sony/Amazon patch; image endpoint inaccessible during verification."
+        "notes": "Licensed Sony/Amazon patch; image endpoint inaccessible during verification. Prime Video on-screen still reproduced by Nerdist was located but direct image retrieval failed."
       }
     },
     "gda": {
       "name": "GDA",
       "accent": "80C5BF",
       "background": "071B20",
-      "badge": null,
+      "badge": {
+        "url": "https://cdn.ariseworlds.com/46118410-70fb-4ac4-925c-44e880ff736c/media/xi3M3rxeYR.webp",
+        "source": "https://invincible.thosebeyond.io/",
+        "credit": "Invincible HQ promotional experience / Those Beyond; Skybound participation corroborated by partner FAQ",
+        "kind": "official-media",
+        "verifiedAt": "2026-12-26"
+      },
       "badgeEvidence": {
-        "url": "https://www.target.com/p/-/A-1009033137",
-        "status": "pending-isolated-media",
-        "notes": "Licensed shirt with GDA emblem; not an isolated show insignia."
+        "url": "https://invincible.thosebeyond.io/",
+        "status": "verified-authentic-media",
+        "notes": "Invincible HQ promotional experience / Those Beyond; Skybound participation corroborated by partner FAQ"
       }
     }
   },
@@ -54,29 +84,41 @@
       "name": "Sentry",
       "identity": "Robert Reynolds",
       "continuity": "Marvel • MCU",
-      "affiliation": "CIA experiment subject",
+      "affiliation": "New Avengers",
       "capabilities": "Enhanced strength (claimed); Void manifestation",
       "sources": [
         {
           "kind": "official",
           "url": "https://thewaltdisneycompany.com/news/bob-thunderbolts-lewis-pullman/"
+        },
+        {
+          "kind": "official",
+          "url": "https://www.disneyplus.com/en-sg/explore/articles/avengers-doomsday-cast-characters"
         }
       ],
       "wiki": [
         {
-          "host": "marvel.fandom.com",
-          "title": "Robert Reynolds (Earth-199999)"
+          "host": "marvelcinematicuniverse.fandom.com",
+          "title": "Sentry",
+          "role": "lore"
         },
         {
           "host": "vsbattles.fandom.com",
-          "title": "The Sentry (Marvel Cinematic Universe)"
+          "title": "The Sentry (Marvel Cinematic Universe)",
+          "role": "power"
         }
       ],
       "portrait": {
-        "url": "https://thewaltdisneycompany.com/app/uploads/2025/05/800_OAB-03113_R-683x1024.jpg",
-        "source": "https://thewaltdisneycompany.com/news/bob-thunderbolts-lewis-pullman/",
+        "url": "https://cosmicbook.news/wp-content/uploads/2025/05/thunderbolts-sentry-concept-art1.jpg",
+        "source": "https://cosmicbook.news/thunderbolts-sentry-lewis-pullman-concept-art",
         "kind": "official-media",
-        "verifiedAt": "2026-12-26"
+        "verifiedAt": "2026-12-26",
+        "credit": "John Staub / Marvel Studios (approved concept art; rehosted by Cosmic Book News)",
+        "focus": [
+          0.49,
+          0.32
+        ],
+        "zoom": 1.2
       },
       "power": {
         "tier": null,
@@ -86,16 +128,22 @@
         "forms": [],
         "status": "unverified",
         "source": "https://vsbattles.fandom.com/wiki/The_Sentry_(Marvel_Cinematic_Universe)",
-        "reason": "Direct profile inaccessible; no current exact-continuity tier verified."
+        "reason": "Current VS Battles profile could not be accessed; exact revision and form not verified."
       },
-      "status": "official-fields-reviewed",
+      "status": "supplementary-official-only",
       "aliases": [
         "Bob",
         "The Void"
       ],
       "capabilitySource": "https://thewaltdisneycompany.com/news/bob-thunderbolts-lewis-pullman/",
-      "affiliationSource": "https://thewaltdisneycompany.com/news/bob-thunderbolts-lewis-pullman/",
-      "notes": "Disney identifies Bob and the Void and attributes the strength claim to Valentina. CIA experiment subject is an association, not agency membership. Civilian Bob film still."
+      "affiliationSource": "https://www.disneyplus.com/en-sg/explore/articles/avengers-doomsday-cast-characters",
+      "notes": "Disney+ explicitly places Bob with the New Avengers. Strength and Void manifestation are preliminary official-source coverage pending lore-wiki review. Portrait is Marvel Studios approved design by John Staub, reproduced by entertainment press, not a film still.",
+      "lore": {
+        "status": "unverified",
+        "reason": "Franchise wiki access blocked; displayed fields are supplementary official-source summaries.",
+        "source": "https://marvelcinematicuniverse.fandom.com/wiki/Sentry",
+        "revision": null
+      }
     },
     {
       "id": "superman-dcu",
@@ -130,11 +178,13 @@
       "wiki": [
         {
           "host": "dc.fandom.com",
-          "title": "Kal-El (DC Universe)"
+          "title": "Kal-El (DC Universe)",
+          "role": "lore"
         },
         {
           "host": "vsbattles.fandom.com",
-          "title": "Superman (DC Universe)"
+          "title": "Superman (DC Universe)",
+          "role": "power"
         }
       ],
       "portrait": {
@@ -151,15 +201,21 @@
         "forms": [],
         "status": "unverified",
         "source": "https://vsbattles.fandom.com/wiki/Superman_(DC_Universe)",
-        "reason": "Direct profile inaccessible; no current exact-continuity tier verified."
+        "reason": "Current VS Battles profile could not be accessed; exact revision and form not verified."
       },
-      "status": "official-fields-reviewed",
+      "status": "supplementary-official-only",
       "aliases": [
         "Kal-El"
       ],
       "capabilitySource": "https://www.dc.com/blog/2025/06/11/superman-the-solar-battery",
       "affiliationSource": "https://www.dc.com/blog/2025/07/18/why-journalism-had-to-be-at-the-heart-of-superman",
-      "notes": "DC film and film-specific editorials; the image is distributor promotional media."
+      "notes": "DC film and film-specific editorials; the image is distributor promotional media.",
+      "lore": {
+        "status": "unverified",
+        "reason": "Franchise wiki access blocked; displayed fields are supplementary official-source summaries.",
+        "source": "https://dc.fandom.com/wiki/Kal-El_(DC_Universe)",
+        "revision": null
+      }
     },
     {
       "id": "homelander-tv",
@@ -178,11 +234,13 @@
       "wiki": [
         {
           "host": "the-boys.fandom.com",
-          "title": "Homelander"
+          "title": "Homelander",
+          "role": "lore"
         },
         {
           "host": "vsbattles.fandom.com",
-          "title": "Homelander (TV Series)"
+          "title": "Homelander (TV Series)",
+          "role": "power"
         }
       ],
       "portrait": {
@@ -199,13 +257,19 @@
         "forms": [],
         "status": "unverified",
         "source": "https://vsbattles.fandom.com/wiki/Homelander_(TV_Series)",
-        "reason": "Direct profile inaccessible; no current exact-continuity tier verified."
+        "reason": "Current VS Battles profile could not be accessed; exact revision and form not verified."
       },
-      "status": "official-fields-reviewed",
+      "status": "supplementary-official-only",
       "aliases": [],
       "capabilitySource": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video",
       "affiliationSource": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video",
-      "notes": "Prime Video cast guide; civilian identity and other aliases not independently verified. Mirror scene promotional still."
+      "notes": "Prime Video cast guide; civilian identity and other aliases not independently verified. Mirror scene promotional still.",
+      "lore": {
+        "status": "unverified",
+        "reason": "Franchise wiki access blocked; displayed fields are supplementary official-source summaries.",
+        "source": "https://the-boys.fandom.com/wiki/Homelander",
+        "revision": null
+      }
     },
     {
       "id": "invincible-tv",
@@ -224,11 +288,13 @@
       "wiki": [
         {
           "host": "invincible.fandom.com",
-          "title": "Mark Grayson (TV)"
+          "title": "Mark Grayson (TV)",
+          "role": "lore"
         },
         {
           "host": "vsbattles.fandom.com",
-          "title": "Invincible (TV Series)"
+          "title": "Invincible (TV Series)",
+          "role": "power"
         }
       ],
       "portrait": {
@@ -245,13 +311,19 @@
         "forms": [],
         "status": "unverified",
         "source": "https://vsbattles.fandom.com/wiki/Invincible_(TV_Series)",
-        "reason": "Direct profile inaccessible; no current exact-continuity tier verified."
+        "reason": "Current VS Battles profile could not be accessed; exact revision and form not verified."
       },
-      "status": "official-fields-reviewed",
+      "status": "supplementary-official-only",
       "aliases": [],
       "capabilitySource": "https://www.aboutamazon.com/news/entertainment/invincible-season-3-prime-video",
       "affiliationSource": "https://www.aboutamazon.com/news/entertainment/invincible-season-3-prime-video",
-      "notes": "Prime Video recap and stills show inherited Viltrumite powers, aerial combat and fight with Conquest; GDA collaboration is not formal membership."
+      "notes": "Prime Video recap and stills show inherited Viltrumite powers, aerial combat and fight with Conquest; GDA collaboration is not formal membership.",
+      "lore": {
+        "status": "unverified",
+        "reason": "Franchise wiki access blocked; displayed fields are supplementary official-source summaries.",
+        "source": "https://invincible.fandom.com/wiki/Mark_Grayson_(TV)",
+        "revision": null
+      }
     }
   ]
 }

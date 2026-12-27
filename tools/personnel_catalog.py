@@ -7,7 +7,12 @@ import urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FILE = ROOT / "personnel/catalog.json"
-HOSTS = {"marvel.fandom.com", "dc.fandom.com", "the-boys.fandom.com", "invincible.fandom.com", "vsbattles.fandom.com"}
+HOSTS = {"marvelcinematicuniverse.fandom.com", "dc.fandom.com", "the-boys.fandom.com", "invincible.fandom.com", "vsbattles.fandom.com"}
+
+LORE_HOSTS = {"shield":"marvelcinematicuniverse.fandom.com", "argus":"dc.fandom.com", "fbsa":"the-boys.fandom.com", "gda":"invincible.fandom.com"}
+
+def wiki_url(q):
+    return "https://" + q["host"] + "/wiki/" + urllib.parse.quote(q["title"].replace(" ", "_"), safe="()")
 
 def validate(d, root=ROOT):
     assert d["schemaVersion"] == 2
@@ -18,10 +23,17 @@ def validate(d, root=ROOT):
             return
         assert value["kind"] == "official-media"
         url = value["url"]
-        assert re.fullmatch(r"https://(assets\.aboutamazon\.com|thewaltdisneycompany\.com)/[A-Za-z0-9_./%-]+\.(jpg|jpeg|png)", url, re.I)
+        assert url in {"https://cosmicbook.news/wp-content/uploads/2025/05/thunderbolts-sentry-concept-art1.jpg", "https://propstoreauction.com/images/lot/7496/749608_xl.jpg?ts=1759935253", "https://images.thedirect.com/media/photos/ARUGS_DCU.jpg", "https://cdn.ariseworlds.com/46118410-70fb-4ac4-925c-44e880ff736c/media/xi3M3rxeYR.webp"} or re.fullmatch(r"https://(assets\.aboutamazon\.com|thewaltdisneycompany\.com)/[A-Za-z0-9_./%-]+\.(jpg|jpeg|png)", url, re.I)
         assert ".." not in url
         assert urllib.parse.urlsplit(value["source"]).scheme == "https"
         assert value["verifiedAt"]
+        if "crop" in value:
+            x,y,w,h = value["crop"]
+            assert 0 <= x and 0 <= y and 0 < w and 0 < h and x+w <= 1 and y+h <= 1
+        if "focus" in value:
+            assert len(value["focus"]) == 2 and all(isinstance(n, (int,float)) and 0 <= n <= 1 for n in value["focus"])
+        if "zoom" in value:
+            assert 1 <= value["zoom"] <= 2
     assert d["agencies"] and d["characters"]
     for a in d["agencies"].values():
         assert a["name"]
@@ -43,40 +55,78 @@ def validate(d, root=ROOT):
         else:
             assert c["power"]["tier"] and c["power"]["source"] and c["power"].get("revision")
         assert all(k in c["power"] for k in ("tier","attackPotency","speed","durability","forms"))
-        for q in c["wiki"]:
-            assert q["host"] in HOSTS and q["title"]
+        lore, power = c["wiki"]
+        assert lore["role"] == "lore" and lore["host"] == LORE_HOSTS[c["agency"]] and lore["title"]
+        assert power["role"] == "power" and power["host"] == "vsbattles.fandom.com" and power["title"]
+        assert c["lore"]["source"] == wiki_url(lore)
+        assert c["power"]["source"] == wiki_url(power)
+        if c["lore"]["status"] == "verified":
+            assert type(c["lore"]["revision"]) is int and c["lore"]["revision"] > 0
+            assert c["capabilitySource"] == c["affiliationSource"] == c["lore"]["source"]
+            assert c["status"] == "wiki-reviewed"
+        else:
+            assert c["lore"]["status"] == "unverified" and c["lore"]["revision"] is None and c["lore"]["reason"]
+            assert c["status"] == "supplementary-official-only"
     return len(ids)
 
+def review_response(q, obj):
+    """Describe exact-title MediaWiki response. No prose or auto-promotion."""
+    from pipelines.personnel import identity_matches, structural_summary, field_values, tier_candidates
+    if q["host"] not in HOSTS:
+        raise ValueError("Unapproved wiki")
+    pages = obj["query"]["pages"]
+    if len(pages) != 1:
+        return {"status":"identity-unverified"}
+    page = pages[0]
+    if page.get("missing") or not identity_matches(page["title"],q["title"]):
+        return {"status":"identity-unverified","actual_title":page.get("title")}
+    rev = page["revisions"][0]
+    raw = rev["slots"]["main"].get("content") or rev["slots"]["main"].get("*")
+    if not isinstance(raw,str) or not raw or type(rev["revid"]) is not int or rev["revid"] <= 0:
+        raise ValueError("Missing revision or page content")
+    report = {"status":"review-required","revision":rev["revid"],"source":wiki_url(q),
+              "portrait_metadata":bool(page.get("thumbnail"))}
+    if q["role"]=="power":
+        report["tier_structure"]=structural_summary(raw)
+        report["tier_candidates"]=tier_candidates(raw)
+    else:
+        report["field_presence"]={name:bool(field_values(raw,name)) for name in
+            ("Real Name","Name","Alias","Aliases","Affiliation","Affiliations","Powers","Abilities")}
+        report["powers_heading"]=bool(re.search(r"(?im)^={2,5}\s*(Powers(?: and Abilities)?|Abilities)\s*={2,5}",raw))
+    return report
+
 def probe(q, client):
-    from pipelines.personnel import identity_matches, structural_summary
-    query = urllib.parse.urlencode(dict(action="query",format="json",formatversion=2,redirects=1,prop="revisions|pageimages",rvprop="ids|content",rvslots="main",titles=q["title"]))
+    if q["host"] not in HOSTS:
+        raise ValueError("Unapproved wiki")
+    query = urllib.parse.urlencode(dict(action="query",format="json",formatversion=2,prop="revisions|pageimages",rvprop="ids|content",rvslots="main",titles=q["title"]))
     try:
         result = client.get("https://"+q["host"]+"/api.php?"+query,limit=4*1024*1024)
-        obj = json.loads(result.body)
-        page = obj["query"]["pages"][0]
-        if page.get("missing") or not identity_matches(page["title"],q["title"]):
-            return {"status":"identity-unverified","actual_title":page.get("title")}
-        rev = page["revisions"][0]
-        raw = rev["slots"]["main"].get("content") or rev["slots"]["main"].get("*")
-        assert isinstance(raw,str) and raw
-        report = {"status":"exact-title","revision":rev["revid"],"portrait_metadata":bool(page.get("thumbnail"))}
-        if q["host"]=="vsbattles.fandom.com":
-            report["tier_structure"]=structural_summary(raw)
-        return report
+        return review_response(q,json.loads(result.body))
     except Exception as e:
-        return {"status":"unavailable","reason":type(e).__name__}
+        return {"status":"unavailable","reason":getattr(e,"category",type(e).__name__),"http":getattr(e,"status",None)}
 
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--probe",action="store_true")
+    ap.add_argument("--review-file",type=pathlib.Path,help="Locally saved MediaWiki API JSON; never modifies catalog")
+    ap.add_argument("--character",choices=["sentry-mcu","superman-dcu","homelander-tv","invincible-tv"])
+    ap.add_argument("--role",choices=["lore","power"])
     args=ap.parse_args()
     d=json.loads(FILE.read_text())
     print("Validated",validate(d),"records")
-    if args.probe:
+    if args.review_file:
+        if not args.character or not args.role: ap.error("--review-file requires --character and --role")
+        if args.review_file.stat().st_size > 4*1024*1024: ap.error("Review file too large")
+        p=next(c for c in d["characters"] if c["id"]==args.character)
+        q=next(q for q in p["wiki"] if q["role"]==args.role)
+        print(json.dumps({"id":p["id"],"candidate":q,**review_response(q,json.loads(args.review_file.read_text()))}))
+    elif args.probe:
         from pipelines.common.fetch import FetchClient
         client=FetchClient()
         for c in d["characters"]:
+            if args.character and c["id"] != args.character: continue
             for q in c["wiki"]:
+                if args.role and q["role"] != args.role: continue
                 print(json.dumps({"id":c["id"],"candidate":q,**probe(q,client)}))
 
 if __name__=="__main__":

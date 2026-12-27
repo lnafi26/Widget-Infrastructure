@@ -68,3 +68,24 @@ def structural_summary(raw):
 
 def identity_matches(actual, expected):
     return actual.replace("_"," ").strip() == expected.replace("_"," ").strip()
+
+def tier_candidates(raw):
+    """Return only plain tier codes in independently reviewable groups; reject prose.
+
+    Form names are not emitted because they can include arbitrary page markup.
+    Index identifies the corresponding group for manual form selection.
+    """
+    result = tier_groups(raw)
+    if result["state"] not in ("single_unkeyed", "candidate_aligned"):
+        return []
+    out = []
+    for index, (_, value) in enumerate(result["pairs"]):
+        # Accept a full exact code, optionally a simple wiki link or bold wrapper.
+        value = re.sub(r"'{2,3}", "", value).strip()
+        link = re.fullmatch(r"\[\[(?:[^|\[\]]+\|)?([^|\[\]]+)\]\]", value)
+        if link:
+            value = link.group(1).strip()
+        if not re.fullmatch(r"(?:(?:High|Low) )?(?:[0-9]|1[01])(?:-[ABC])?\+?", value):
+            return []
+        out.append({"index":index,"tier":value})
+    return out

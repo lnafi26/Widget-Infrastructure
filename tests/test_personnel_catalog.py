@@ -39,3 +39,28 @@ class PersonnelCatalogTest(unittest.TestCase):
         self.data["characters"][0]["capabilitySource"] = "https://example.com"
         with self.assertRaises(AssertionError):
             validate(self.data)
+
+    def test_lore_host_locked(self):
+        self.data["characters"][0]["wiki"][0]["host"] = "marvel.fandom.com"
+        with self.assertRaises(AssertionError):
+            validate(self.data)
+
+    def test_wiki_review_requires_revision(self):
+        self.data["characters"][0]["lore"]["status"] = "verified"
+        with self.assertRaises(AssertionError):
+            validate(self.data)
+
+    def test_exact_profile_review(self):
+        from tools.personnel_catalog import review_response
+        q=self.data["characters"][0]["wiki"][1]
+        obj={"query":{"pages":[{"title":q["title"],"revisions":[{"revid":7,"slots":{"main":{"content":"'''Tier:''' 5-C"}}}]}]}}
+        result=review_response(q,obj)
+        self.assertEqual(result["status"],"review-required")
+        self.assertEqual(result["tier_candidates"],[{"index":0,"tier":"5-C"}])
+        obj["query"]["pages"][0]["title"]="Different continuity"
+        self.assertEqual(review_response(q,obj)["status"],"identity-unverified")
+
+    def test_tier_candidates_refuse_ambiguous(self):
+        from pipelines.personnel import tier_candidates
+        self.assertEqual(tier_candidates("'''Tier:''' 5-C | 4-B"),[])
+        self.assertEqual(tier_candidates("'''Tier:''' 5-C, possibly higher"),[])
