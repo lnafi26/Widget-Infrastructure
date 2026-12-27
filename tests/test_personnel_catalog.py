@@ -17,6 +17,23 @@ class PersonnelCatalogTest(unittest.TestCase):
         with self.assertRaises(AssertionError):
             validate(self.data)
 
+    def test_direct_live_profile_provenance(self):
+        p=next(c for c in self.data["characters"] if c["id"]=="superman-dcu")["power"]
+        self.assertEqual(p["tier"],"7-C")
+        self.assertEqual(p["verification"],"live-profile")
+        self.assertIsNone(p["revision"])
+        p.pop("retrieved")
+        with self.assertRaises((AssertionError, KeyError)):
+            validate(self.data)
+
+    def test_form_specific_tier(self):
+        p=next(c for c in self.data["characters"] if c["id"]=="sentry-mcu")["power"]
+        self.assertIn("likely 4-B",p["tier"])
+        self.assertEqual(p["forms"][-1],{"form":"Bob Reynolds","tier":"Unknown"})
+        p.pop("form")
+        with self.assertRaises(AssertionError):
+            validate(self.data)
+
     def test_normalized_profile(self):
         k=next(c for c in self.data["characters"] if c["id"]=="kimiko-tv")
         self.assertEqual(k["franchise"],"The Boys (TV)")
@@ -53,7 +70,7 @@ class PersonnelCatalogTest(unittest.TestCase):
             validate(self.data)
 
     def test_unverified_tier_rejected(self):
-        self.data["characters"][0]["power"]["tier"] = "5-C"
+        next(c for c in self.data["characters"] if c["power"]["status"] == "unverified")["power"]["tier"] = "5-C"
         with self.assertRaises(AssertionError):
             validate(self.data)
 

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "revision": "2026-12-26-main-4",
+  "revision": "2026-12-26-main-5",
   "agencies": {
     "shield": {
       "name": "S.H.I.E.L.D.",
@@ -121,14 +121,32 @@
         "zoom": 1.2
       },
       "power": {
-        "tier": null,
-        "attackPotency": null,
-        "speed": null,
-        "durability": null,
-        "forms": [],
-        "status": "unverified",
+        "tier": "At least Low 4-C, likely 4-B, possibly higher",
+        "attackPotency": "At least Small Star; likely Solar System; possibly higher",
+        "speed": "At least Subsonic",
+        "durability": "At least Small Star; likely Solar System; possibly higher",
+        "forms": [
+          {
+            "form": "The Sentry",
+            "tier": "At least Low 4-C, likely 4-B, possibly higher"
+          },
+          {
+            "form": "The Void",
+            "tier": "At least Low 4-C, likely 4-B, possibly higher"
+          },
+          {
+            "form": "Bob Reynolds",
+            "tier": "Unknown"
+          }
+        ],
+        "status": "verified",
         "source": "https://vsbattles.fandom.com/wiki/The_Sentry_(Marvel_Cinematic_Universe)",
-        "reason": "Current VS Battles profile could not be accessed; exact revision and form not verified."
+        "revision": null,
+        "verification": "live-profile",
+        "retrieved": "2026-12-26",
+        "form": "The Sentry / The Void",
+        "displayTier": "≥ Low 4-C\nlikely 4-B",
+        "tierQualifier": "Possibly higher"
       },
       "status": "supplementary-official-only",
       "aliases": [
@@ -234,14 +252,18 @@
         "verifiedAt": "2026-12-26"
       },
       "power": {
-        "tier": null,
-        "attackPotency": null,
-        "speed": null,
-        "durability": null,
+        "tier": "7-C",
+        "attackPotency": "Town level",
+        "speed": "Relativistic flight; Relativistic+ combat/reactions",
+        "durability": "Town level",
         "forms": [],
-        "status": "unverified",
+        "status": "verified",
         "source": "https://vsbattles.fandom.com/wiki/Superman_(DC_Universe)",
-        "reason": "Current VS Battles profile could not be accessed; exact revision and form not verified."
+        "revision": null,
+        "verification": "live-profile",
+        "retrieved": "2026-12-26",
+        "revisionDate": "2026-11-27",
+        "speedDetail": "Relativistic flight; Relativistic+ combat and reactions; light-speed heat vision attacks"
       },
       "status": "supplementary-official-only",
       "aliases": [
@@ -526,14 +548,26 @@
         "credit": "Marvel Studios / Disney+ promotional film still"
       },
       "power": {
-        "tier": null,
+        "tier": "8-C",
         "attackPotency": null,
         "speed": null,
         "durability": null,
-        "forms": [],
-        "status": "unverified",
+        "forms": [
+          {
+            "form": "Pre-Healing",
+            "tier": "9-A"
+          },
+          {
+            "form": "Post-Healing",
+            "tier": "8-C"
+          }
+        ],
+        "status": "verified",
         "source": "https://vsbattles.fandom.com/wiki/Ghost_(Marvel_Cinematic_Universe)",
-        "reason": "Exact profile candidate and form require direct review."
+        "revision": null,
+        "verification": "live-profile",
+        "retrieved": "2026-12-26",
+        "form": "Post-Healing"
       },
       "status": "supplementary-official-only",
       "capabilitySource": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters",
@@ -614,14 +648,18 @@
         "credit": "Marvel Studios / Disney+ promotional film still"
       },
       "power": {
-        "tier": null,
-        "attackPotency": null,
-        "speed": null,
-        "durability": null,
+        "tier": "9-A, higher with Widow’s Bite",
+        "attackPotency": "Small Building level",
+        "speed": "Peak Human travel; Subsonic combat",
+        "durability": "Small Building level",
         "forms": [],
-        "status": "unverified",
+        "status": "verified",
         "source": "https://vsbattles.fandom.com/wiki/Yelena_Belova_(Marvel_Cinematic_Universe)",
-        "reason": "Exact profile candidate and form require direct review."
+        "revision": null,
+        "verification": "live-profile",
+        "retrieved": "2026-12-26",
+        "displayTier": "9-A",
+        "tierQualifier": "Higher: Widow’s Bite"
       },
       "status": "supplementary-official-only",
       "capabilitySource": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters",
@@ -710,14 +748,16 @@
         "credit": "Marvel Studios / Disney+ promotional film still"
       },
       "power": {
-        "tier": null,
-        "attackPotency": null,
-        "speed": null,
-        "durability": null,
+        "tier": "8-C",
+        "attackPotency": "Building level",
+        "speed": "Subsonic",
+        "durability": "Building level",
         "forms": [],
-        "status": "unverified",
+        "status": "verified",
         "source": "https://vsbattles.fandom.com/wiki/Red_Guardian_(Marvel_Cinematic_Universe)",
-        "reason": "Exact profile candidate and form require direct review."
+        "revision": null,
+        "verification": "live-profile",
+        "retrieved": "2026-12-26"
       },
       "status": "supplementary-official-only",
       "capabilitySource": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters",
@@ -798,7 +838,17 @@
         "forms": [],
         "status": "unverified",
         "source": "https://vsbattles.fandom.com/wiki/Starlight_(TV_Series)",
-        "reason": "Exact profile candidate and form require direct review."
+        "reason": "Exact profile candidate and form require direct review.",
+        "fallback": {
+          "status": "secondary",
+          "source": "https://powerscale.online/character.html?id=7046",
+          "form": "TV profile",
+          "tier": "8-C, up to High 8-C",
+          "attackPotency": "Building to Large Building",
+          "speed": "Athletic Human to Supersonic",
+          "durability": "Building level",
+          "retrieved": "2026-12-26"
+        }
       },
       "status": "supplementary-official-only",
       "capabilitySource": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video",
@@ -1203,14 +1253,18 @@
         "credit": "Studio promotional still"
       },
       "power": {
-        "tier": null,
-        "attackPotency": null,
-        "speed": null,
-        "durability": null,
+        "tier": "8-C, higher with Bionic Arm",
+        "attackPotency": "Building level",
+        "speed": "Subsonic",
+        "durability": "Building level",
         "forms": [],
-        "status": "unverified",
+        "status": "verified",
         "source": "https://vsbattles.fandom.com/wiki/Winter_Soldier_(Marvel_Cinematic_Universe)",
-        "reason": "Direct profile and form not yet verified."
+        "revision": null,
+        "verification": "live-profile",
+        "retrieved": "2026-12-26",
+        "displayTier": "8-C",
+        "tierQualifier": "Higher: bionic arm"
       },
       "status": "supplementary-official-only",
       "capabilitySource": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters",
@@ -1301,14 +1355,28 @@
         "credit": "Studio promotional still"
       },
       "power": {
-        "tier": null,
+        "tier": "8-C, higher with Vibranium Shield",
         "attackPotency": null,
         "speed": null,
         "durability": null,
-        "forms": [],
-        "status": "unverified",
+        "forms": [
+          {
+            "form": "Pre-Serum",
+            "tier": "9-A, at least 8-C with Vibranium Shield"
+          },
+          {
+            "form": "Post-Serum",
+            "tier": "8-C, higher with Vibranium Shield"
+          }
+        ],
+        "status": "verified",
         "source": "https://vsbattles.fandom.com/wiki/U.S._Agent_(Marvel_Cinematic_Universe)",
-        "reason": "Direct profile and form not yet verified."
+        "revision": null,
+        "verification": "live-profile",
+        "retrieved": "2026-12-26",
+        "form": "Post-Serum",
+        "displayTier": "8-C",
+        "tierQualifier": "Higher: shield"
       },
       "status": "supplementary-official-only",
       "capabilitySource": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters",
@@ -1388,14 +1456,28 @@
         "credit": "Studio promotional still"
       },
       "power": {
-        "tier": null,
+        "tier": "8-C, higher with Kinetic Energy Pulse; at least Low 5-B with Vibranium Claws",
         "attackPotency": null,
         "speed": null,
         "durability": null,
-        "forms": [],
-        "status": "unverified",
+        "forms": [
+          {
+            "form": "Pre-Heart Shaped Herb",
+            "tier": "9-A physically; 8-C with Vibranium Gauntlets and Sonic Spear"
+          },
+          {
+            "form": "Black Panther",
+            "tier": "8-C, higher with Kinetic Energy Pulse; at least Low 5-B with Vibranium Claws"
+          }
+        ],
+        "status": "verified",
         "source": "https://vsbattles.fandom.com/wiki/Shuri_(Marvel_Cinematic_Universe)",
-        "reason": "Direct profile and form not yet verified."
+        "revision": null,
+        "verification": "live-profile",
+        "retrieved": "2026-12-26",
+        "form": "Black Panther",
+        "displayTier": "8-C\n≥ Low 5-B claws",
+        "tierQualifier": "Higher: kinetic pulse"
       },
       "status": "supplementary-official-only",
       "capabilitySource": "https://www.disneyplus.com/explore/articles/avengers-doomsday-cast-characters",
@@ -1430,7 +1512,7 @@
       "id": "guy-gardner-dcu",
       "agency": "argus",
       "name": "Guy Gardner",
-      "identity": null,
+      "identity": "Guy Gardner",
       "continuity": "DC • DCU (2025)",
       "franchise": "DC (DCU)",
       "aliases": [
@@ -1497,7 +1579,7 @@
         "forms": [],
         "status": "unverified",
         "source": "https://vsbattles.fandom.com/wiki/Guy_Gardner_(DC_Universe)",
-        "reason": "Direct profile and form not yet verified."
+        "reason": "Exact continuity-specific profile not reviewed; direct site rate-limited further requests. No other continuity substituted."
       },
       "status": "supplementary-official-only",
       "capabilitySource": "https://www.dc.com/blog/2025/05/14/all-the-amazing-things-we-found-in-the-superman-trailer",
@@ -1526,7 +1608,8 @@
           "value": "Justice Gang",
           "source": "https://www.dc.com/blog/2025/07/23/in-superman-kal-el-brings-out-the-best-in-everyone"
         }
-      ]
+      ],
+      "identitySource": "https://www.dc.com/blog/2025/05/14/all-the-amazing-things-we-found-in-the-superman-trailer"
     },
     {
       "id": "mister-terrific-dcu",
@@ -1597,7 +1680,7 @@
         "forms": [],
         "status": "unverified",
         "source": "https://vsbattles.fandom.com/wiki/Mister_Terrific_(DC_Universe)",
-        "reason": "Direct profile and form not yet verified."
+        "reason": "Exact continuity-specific profile not reviewed; direct site rate-limited further requests. No other continuity substituted."
       },
       "status": "supplementary-official-only",
       "capabilitySource": "https://www.dc.com/blog/2025/05/14/all-the-amazing-things-we-found-in-the-superman-trailer",
@@ -1696,7 +1779,19 @@
         "forms": [],
         "status": "unverified",
         "source": "https://vsbattles.fandom.com/wiki/Hawkgirl_(DC_Universe)",
-        "reason": "Direct profile and form not yet verified."
+        "reason": "Exact continuity-specific profile not reviewed; direct site rate-limited further requests. No other continuity substituted.",
+        "fallback": {
+          "status": "secondary",
+          "source": "https://powerscale.online/compare.html?a=15907&b=6476",
+          "method": "comparison-raw",
+          "form": "DCU profile",
+          "tier": "9-A",
+          "attackPotency": "Small Building level",
+          "speed": "Relativistic+",
+          "durability": "Small Building level",
+          "retrieved": "2026-12-26",
+          "notes": "Exact DCU character explicitly identified in the mirror’s raw stat breakdown; not its predicted outcome. Individual profile unavailable."
+        }
       },
       "status": "supplementary-official-only",
       "capabilitySource": "https://www.dc.com/blog/2024/12/20/all-the-amazing-things-we-found-in-the-superman-teaser",
@@ -1783,7 +1878,17 @@
         "forms": [],
         "status": "unverified",
         "source": "https://vsbattles.fandom.com/wiki/The_Deep",
-        "reason": "Direct profile and form not yet verified."
+        "reason": "Direct profile and form not yet verified.",
+        "fallback": {
+          "status": "secondary",
+          "source": "https://powerscale.online/character.html?id=7049",
+          "form": "TV profile (varies)",
+          "tier": "9-B, up to at least 8-C",
+          "attackPotency": "Wall to at least Building",
+          "speed": "Superhuman to Subsonic (combat)",
+          "durability": "At least Building",
+          "retrieved": "2026-12-26"
+        }
       },
       "status": "supplementary-official-only",
       "capabilitySource": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video",
@@ -1867,7 +1972,17 @@
         "forms": [],
         "status": "unverified",
         "source": "https://vsbattles.fandom.com/wiki/Black_Noir_II",
-        "reason": "Direct profile and form not yet verified."
+        "reason": "Direct profile and form not yet verified.",
+        "fallback": {
+          "status": "secondary",
+          "source": "https://powerscale.online/character.html?id=7014",
+          "form": "TV profile",
+          "tier": "9-B, up to possibly 8-C",
+          "attackPotency": "Wall to possibly Building",
+          "speed": "Likely Superhuman combat; Superhuman flight",
+          "durability": "Wall to possibly Building",
+          "retrieved": "2026-12-26"
+        }
       },
       "status": "supplementary-official-only",
       "capabilitySource": "https://www.aboutamazon.com/news/entertainment/the-boys-season-4-cast-guide-prime-video",
@@ -2067,7 +2182,17 @@
         "forms": [],
         "status": "unverified",
         "source": "https://vsbattles.fandom.com/wiki/Emma_Meyer",
-        "reason": "Direct profile and form not yet verified."
+        "reason": "Direct profile and form not yet verified.",
+        "fallback": {
+          "status": "secondary",
+          "source": "https://powerscale.online/character.html?id=7020",
+          "form": "TV profile",
+          "tier": "10-C, up to 8-C",
+          "attackPotency": "Below Average Human to Building",
+          "speed": "Below Average Human to Superhuman",
+          "durability": "Below Average Human to Building",
+          "retrieved": "2026-12-26"
+        }
       },
       "status": "supplementary-official-only",
       "capabilitySource": "https://www.gamesradar.com/gen-v-character-descriptions-jaz-sinclair/",

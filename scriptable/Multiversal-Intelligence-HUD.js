@@ -1,9 +1,9 @@
 // Variables used by Scriptable.
 // icon-color: deep-blue; icon-glyph: star;
-// Multiversal Intelligence HUD — personnel main 4
+// Multiversal Intelligence HUD — personnel main 5
 const BASE="https://raw.githubusercontent.com/lnafi26/Widget-Infrastructure/main/personnel/";
 const MIN=60000,HOUR=60*MIN,now=Date.now(),SLOT=3*HOUR;
-const fm=FileManager.local(),root=fm.joinPath(fm.documentsDirectory(),"multiversal-personnel-v5");
+const fm=FileManager.local(),root=fm.joinPath(fm.documentsDirectory(),"multiversal-personnel-v6");
 if(!fm.fileExists(root))fm.createDirectory(root,true);
 function path(n){return fm.joinPath(root,n);}
 function read(n){try{return JSON.parse(fm.readString(path(n)));}catch(_){return null;}}
@@ -139,7 +139,7 @@ else{
  w.addSpacer(3);rule(w,c);w.addSpacer(3);
  const power=p.power||{},fallback=power.fallback;
  const verified=power.status==="verified"&&typeof power.tier==="string"&&power.tier.trim()&&!/^(unknown|unverified|pending)$/i.test(power.tier.trim());
- const secondary=!verified&&fallback?.status==="secondary"&&typeof fallback.tier==="string"&&/^https:\/\/powerscale\.online\/character\.html\?id=\d+$/.test(fallback.source)&&fallback.form;
+ const secondary=!verified&&fallback?.status==="secondary"&&typeof fallback.tier==="string"&&(/^https:\/\/powerscale\.online\/character\.html\?id=\d+$/.test(fallback.source)||(fallback.method==="comparison-raw"&&/^https:\/\/powerscale\.online\/compare\.html\?a=\d+&b=\d+$/.test(fallback.source)))&&fallback.form;
  const rating=verified?power.tier:secondary?fallback.tier:null,scale=verified?power:secondary?fallback:null;
  const continuity=p.franchise||p.continuity.replace(" • Animation","").replace(" • Television"," • TV");
  const aliases=p.aliases?.length?p.aliases.join(", "):"Not verified";
@@ -149,7 +149,13 @@ else{
    const tier=row.addStack();tier.layoutVertically();tier.centerAlignContent();tier.size=new Size(size,height);tier.setPadding(5,3,5,3);tier.cornerRadius=5;tier.borderWidth=1;tier.borderColor=new Color(c,0.65);tier.backgroundColor=new Color("101D28");
    function centered(t,n,color,b=false,m=1){const r=tier.addStack();r.addSpacer();line(r,t,n,color,b,false,m).centerAlignText();r.addSpacer();}
    centered("POWER TIER",large?13:10,c,true);tier.addSpacer();
-   if(rating){centered(rating.replace(", up to ","\nup to "),large?(rating.length>12?21:34):15,"FFFFFF",true,2);if(secondary)centered(fallback.form,large?12:9,muted,false,2);centered(secondary?"Secondary":"Verified",large?11:9,muted);}
+   if(rating){
+     const shown=scale.displayTier||rating.replace(", up to ","\nup to ");
+     centered(shown,large?(shown.length>12?18:34):15,"FFFFFF",true,2);
+     if(scale.form)centered(scale.form,large?11:9,muted,false,1);
+     if(scale.tierQualifier)centered(scale.tierQualifier,large?10:8,muted,false,1);
+     centered(secondary?"Secondary":"Verified",large?10:8,muted);
+   }
    else{centered("—",large?36:29,"E5EDF3",true);centered("Unverified",large?13:10,muted);}
    tier.addSpacer();
  }

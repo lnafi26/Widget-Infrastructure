@@ -68,13 +68,30 @@ def validate(d, root=ROOT):
         if c["power"]["status"] == "unverified":
             assert c["power"]["tier"] is None and c["power"]["reason"]
         else:
-            assert c["power"]["tier"] and c["power"]["source"] and c["power"].get("revision")
+            power_record = c["power"]
+            assert power_record["tier"] and power_record["source"]
+            # A dated direct public profile observation is distinct from an API revision.
+            if power_record.get("verification") == "live-profile":
+                assert power_record.get("revision") is None
+                assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", power_record["retrieved"])
+                if power_record.get("revisionDate"):
+                    assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", power_record["revisionDate"])
+                assert re.search(r"\d{1,2}-[ABC]", power_record["tier"])
+                assert all(isinstance(x.get("tier"), str) and x.get("form") for x in power_record["forms"])
+                if power_record["forms"]:
+                    assert power_record.get("form")
+            else:
+                assert type(power_record.get("revision")) is int and power_record["revision"] > 0
         fallback = c["power"].get("fallback")
         if fallback:
             assert c["power"]["status"] == "unverified"
             assert fallback["status"] == "secondary"
-            assert re.fullmatch(r"https://powerscale\.online/character\.html\?id=\d+", fallback["source"])
-            assert re.fullmatch(r"(?:High |Low )?\d{1,2}-[ABC](?:\+)?(?:, up to (?:High |Low )?\d{1,2}-[ABC](?:\+)?)?", fallback["tier"])
+            if fallback.get("method") == "comparison-raw":
+                assert re.fullmatch(r"https://powerscale\.online/compare\.html\?a=\d+&b=\d+", fallback["source"])
+                assert fallback.get("notes")
+            else:
+                assert re.fullmatch(r"https://powerscale\.online/character\.html\?id=\d+", fallback["source"])
+            assert re.fullmatch(r"(?:High |Low )?\d{1,2}-[ABC](?:\+)?(?:, up to (?:at least |possibly )?(?:High |Low )?\d{1,2}-[ABC](?:\+)?)?", fallback["tier"])
             assert all(fallback.get(k) for k in ("form","retrieved","attackPotency","speed","durability"))
         if c.get("appearance"):
             assert c["appearanceSource"] in {s["url"] for s in c["sources"]}

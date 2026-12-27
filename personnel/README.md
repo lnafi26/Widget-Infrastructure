@@ -1,4 +1,4 @@
-# Multiversal Intelligence HUD — main preview 4
+# Multiversal Intelligence HUD — main preview 5
 
 The original four dossiers retain the Preview 6 medium-widget layout (portrait and power tier frames, dividers, aliases). Agency headers describe fictional archive perspectives, not membership. Affiliation(s) is a separate field. The catalog distinguishes official editorial facts, publisher-hosted images and community power ratings. No third-party images are committed; Scriptable loads allowlisted HTTPS media on demand with redirects refused and device-local caching. The source owner retains all rights; remote links can disappear. No generated insignia or portrait.
 
@@ -8,7 +8,7 @@ The original four dossiers retain the Preview 6 medium-widget layout (portrait a
 - The Boys TV Homelander: Amazon's cast guide (Seven leader, flight, strength, heat vision and show still).
 - Invincible TV Mark Grayson: Prime Video recap (Viltrumite inheritance, fights, GDA director Cecil and conflict, blue suit still). No comic scaling imported.
 
-Exact URLs and character-level notes are in catalog.json. The original four direct VS Battles profile candidates were inaccessible; direct ratings remain null. Preview 3 adds source-labeled secondary estimates, described below. Forum discussion is not an authoritative profile revision. Agency image evidence and any crop geometry are stored separately from character lore; see Main preview 2 below. 
+Exact URLs and character-level notes are in catalog.json. At the time of the initial review the direct profile candidates were inaccessible; preview 3 added source-labeled secondary estimates. Preview 5 supersedes that initial coverage as documented below. Forum discussion is not an authoritative profile revision. Agency image evidence and any crop geometry are stored separately from character lore; see Main preview 2 below. 
 
 ## Run
 Use scriptable/Multiversal-Intelligence-HUD.js as a large Scriptable widget (medium remains supported), optionally set its parameter to one catalog character ID; otherwise rotates on balanced shuffled three-hour slots when iOS refreshes it. The dedicated Personnel-Repo-Launcher.js supports explicitly approved commit:manifest SHA-256 tokens; no executable code is fetched during rendering. Catalog refresh is requested every 24 hours and image retries are throttled. iOS controls actual widget refresh. Main preview only; unrelated widgets and production are not touched.
@@ -59,3 +59,13 @@ Catalog remains schemaVersion 2 for older launcher bundles; profileSchemaVersion
 - Secondary profiles for Kimiko (8-C, up to High 8-C), A-Train (8-C), Marie (post level-up, High 8-C), Atom Eve (season 3, High 6-A) added with forms and separate source URLs; 7 secondary ratings total. VS Battles direct revision verification remains incomplete. FBSA emblem remains pending actual accessible licensed isolated image. No automatic API promotions: 11 new dossiers were sourced/reviewed individually. The discovery adapter is unchanged.
 - 17 Python unit cases, 67 mock render cases (large 430- and 375-point phone widths, medium, and offline portrait), rotation and digest verification. Mocks test structure, not a screenshot or actual WidgetKit height.
 
+
+
+
+## Main preview 5: power data completeness (2026-12-26)
+
+22 existing dossiers retained. 8 direct live VS Battles profiles checked manually against the exact continuity (all seven MCU records and 2025 DCU Superman). 12 separately marked Powerscale secondary ratings, including Hawkgirl's exact DCU raw comparison statistics, not the comparison verdict. 2 tiers remain unverified (Guy Gardner and Mister Terrific). No comic or DCEU ratings were substituted. The VS Battles wiki returned HTTP 429 after direct profile review; individual historical revision IDs require login, so direct observations carry verification=live-profile, a retrieval date and a null revision, not a fabricated API revision. Superman's latest visible history entry was 2026-11-27; the live rating is 7-C, Town level, with separately qualified flight, combat/reaction and heat-vision speed. The site is useful for community power assessments, not official franchise canon.
+
+Sentry's powered forms share the qualified rating (at least Low 4-C, likely 4-B, possibly higher); unpowered Bob is explicitly Unknown. Ghost uses Post-Healing, U.S. Agent uses Post-Serum, and Shuri uses Black Panther. Equipment-dependent ratings and alternate form keys are retained in the catalog; the renderer prints compact tier text and qualifiers. Three multi-key profiles have null stat fields where the selected form's separate stats could not be reviewed confidently. No power profile was used as a source for official capabilities or affiliation. Guy Gardner's identity was added from DC's official 2025 trailer analysis.
+
+Preview 5 changes only the personnel catalog, renderer qualification logic, bundle, tests and documentation. Layout and rotation remain as approved. New cache namespace triggers a fresh catalog download. Native-device font fit, remote media availability, missing individual lore fields and the two pending DCU power profiles remain follow-up checks.

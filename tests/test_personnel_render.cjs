@@ -13,8 +13,8 @@ async function render(id,fail=false,family="large",screenWidth=430){
  const ctx={module:{exports:{}},FileManager:{local:()=>fm},config:{runsInWidget:true,widgetFamily:family},Device:{screenSize:()=>({width:screenWidth,height:932})},Request,DrawContext:Draw,Size,Rect:class{},Point:class{},Path:class{move(){}addLine(){}},ListWidget:Widget,Color:class{},LinearGradient:class{},Font:new Proxy({},{get:()=>()=>null}),SFSymbol:{named:()=>({image:{size:new Size(10,10)}})},Script:{setWidget(w){assert(w)},complete(){}},console:{log(){}},Date,Set};
  vm.runInNewContext(bundle,ctx);await ctx.module.exports.run("personnel",{widgetParameter:id});
  const p=catalog.characters.find(x=>x.id===id);
- assert(strings.includes(p.name.toUpperCase()));assert(strings.includes("POWER TIER"));assert(strings.includes(p.power.fallback?"Secondary":"Unverified"));assert(strings.includes(p.franchise));
- const isLarge=family==="large",width=Math.max(260,Math.min(340,screenWidth-90)),card=Math.floor((width-10)/2),compact=width<300,hasPower=!!p.power.fallback;
+ assert(strings.includes(p.name.toUpperCase()));assert(strings.includes("POWER TIER"));assert(strings.includes(p.power.status==="verified"?"Verified":p.power.fallback?"Secondary":"Unverified"));assert(strings.includes(p.franchise));
+ const isLarge=family==="large",width=Math.max(260,Math.min(340,screenWidth-90)),card=Math.floor((width-10)/2),compact=width<300,hasPower=p.power.status==="verified"||!!p.power.fallback;
  if(isLarge){
    assert(strings.includes("Alias(es):")&&strings.includes(p.aliases.length?p.aliases.join(", "):"Not verified"));
    assert(strings.includes("Affiliation(s):")&&strings.includes(p.affiliation));
@@ -22,7 +22,7 @@ async function render(id,fail=false,family="large",screenWidth=430){
    const height=hasPower?(compact?100:112):(compact?126:148);
    assert.equal(sizes.filter(s=>s.width===card&&s.height===height).length,2);
    assert.equal(sizes.filter(s=>s.width===width&&s.height===2).length,hasPower?3:2);
-   if(hasPower){for(const k of ["attackPotency","speed","durability"])assert(strings.includes(p.power.fallback[k]));}
+   if(hasPower){const scale=p.power.status==="verified"?p.power:p.power.fallback;for(const k of ["attackPotency","speed","durability"])assert(strings.includes(scale[k]||"Unverified"));assert(strings.includes(scale.displayTier||scale.tier.replace(", up to ","\nup to ")));if(scale.form)assert(strings.includes(scale.form));if(scale.tierQualifier)assert(strings.includes(scale.tierQualifier));}
    assert(!strings.includes("Power assessment pending"));
  }else{
    assert(strings.includes("Alias(es): "+(p.aliases.length?p.aliases.join(", "):"Not verified")));
