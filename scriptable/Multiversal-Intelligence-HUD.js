@@ -1,8 +1,9 @@
 // Variables used by Scriptable.
 // icon-color: deep-blue; icon-glyph: star;
-// Multiversal Intelligence HUD — personnel main 8
+// Multiversal Intelligence HUD — personnel main 9
 const BASE="https://raw.githubusercontent.com/lnafi26/Widget-Infrastructure/main/personnel/";
-const MIN=60000,HOUR=60*MIN,now=Date.now(),SLOT=3*HOUR;
+// Character rotation is independent of the catalog freshness and retry policies.
+const MIN=60000,HOUR=60*MIN,now=Date.now(),ROTATION_MINUTES=60,SLOT=ROTATION_MINUTES*MIN;
 const fm=FileManager.local(),root=fm.joinPath(fm.documentsDirectory(),"multiversal-personnel-v6");
 if(!fm.fileExists(root))fm.createDirectory(root,true);
 function path(n){return fm.joinPath(root,n);}

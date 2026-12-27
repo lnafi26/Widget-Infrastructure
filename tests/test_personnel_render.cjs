@@ -4,8 +4,9 @@ assert.equal(Buffer.byteLength(bundle),manifest.bundle.bytes);assert.equal(crypt
 const source=fs.readFileSync("scriptable/Multiversal-Intelligence-HUD.js","utf8");
 assert.equal(bundle,"module.exports.run=async function(key,params){\nif(key!==\"personnel\")throw Error(\"Unknown entry\");\n"+source.replace("args.widgetParameter","params?.widgetParameter")+"\n};\n");
 const sampleTime=Date.UTC(2026,11,26,18);
-class FixedDate extends Date{static now(){return sampleTime;}}
-async function render(id,fail=false,family="large",screenWidth=430,parameter=id,mode="normal"){
+const HOUR=60*60000;
+async function render(id,fail=false,family="large",screenWidth=430,parameter=id,mode="normal",at=sampleTime){
+ class FixedDate extends Date{static now(){return at;}}
  const strings=[],images=[],network=[],sizes=[],lines=[],store=new Map();
  let rendered;
  if(mode.startsWith("legacy")){
@@ -30,6 +31,7 @@ async function render(id,fail=false,family="large",screenWidth=430,parameter=id,
  const fm={documentsDirectory:()=>"/",joinPath:(a,b)=>a+"/"+b,fileExists:p=>store.has(p),createDirectory(){},readString:p=>store.get(p),writeString:(p,s)=>store.set(p,s),writeImage:(p,s)=>store.set(p,s),readImage:p=>store.get(p)};
  const ctx={module:{exports:{}},FileManager:{local:()=>fm},config:{runsInWidget:true,widgetFamily:family},Device:{screenSize:()=>({width:screenWidth,height:932})},Request,DrawContext:Draw,Size,Rect:class{},Point:class{},Path:class{move(){}addLine(){}},ListWidget:Widget,Color:class{},LinearGradient:class{},Font:new Proxy({},{get:()=>()=>null}),SFSymbol:{named:()=>({image:{size:new Size(10,10)}})},Script:{setWidget(w){assert(w);rendered=w},complete(){}},console:{log(){}},Date:FixedDate,Set};
  vm.runInNewContext(bundle,ctx);await ctx.module.exports.run("personnel",{widgetParameter:parameter});
+ assert.equal(Number(rendered.refreshAfterDate),Math.min(at+15*60000,(Math.floor(at/HOUR)+1)*HOUR));
  if(id===null){
    assert(strings.includes("Unknown parameter"));assert(!strings.includes("POWER TIER"));assert.equal(images.length,0);assert.equal(network.length,1);return;
  }
@@ -129,9 +131,20 @@ assert.equal(selectPersonnel(catalog.characters,"!!!",0).error,"Unknown paramete
 assert.equal(selectPersonnel(catalog.characters.filter(p=>p.franchise!=="DC (DCU)"),"dc",0).error,"No characters in this franchise");
 (async()=>{for(const p of catalog.characters){await render(p.id);await render(p.id,false,"medium");await render(p.id,false,"large",375);await render(p.id,false,"large",390);await render(p.id,false,"large",320);}await render(catalog.characters[0].id,true);
 for(const [parameter] of filters){
- const id=selectPersonnel(catalog.characters,parameter,Math.floor(sampleTime/(3*60*60000))).character.id;
+ const id=selectPersonnel(catalog.characters,parameter,Math.floor(sampleTime/HOUR)).character.id;
  await render(id,false,"large",430,parameter);
 }
 await render(null,false,"large",430,"bad-parameter");
 for(const mode of ["legacy-online","legacy-offline","legacy-malformed"])await render("us-agent-mcu",false,"large",430,"us-agent-mcu",mode);
-console.log("121 render smoke cases passed; dated appearance migration,  franchise confinement, no-repeat cycles, individual IDs, error states, centered geometry, rotation and bundle hash passed");})().catch(e=>{console.error(e);process.exitCode=1;});
+// Simulate actual clock boundaries, not just consecutive abstract rotation slots.
+for(const [parameter] of filters){
+ const before=sampleTime+HOUR-1000,after=sampleTime+HOUR;
+ const a=selectPersonnel(catalog.characters,parameter,Math.floor(before/HOUR)).character.id;
+ const b=selectPersonnel(catalog.characters,parameter,Math.floor(after/HOUR)).character.id;
+ assert.notEqual(a,b);
+ await render(a,false,"large",430,parameter,"normal",before);
+ await render(b,false,"large",430,parameter,"normal",after);
+}
+await render("superman-dcu",false,"large",430,"superman-dcu","normal",sampleTime+HOUR-1000);
+await render("superman-dcu",false,"large",430,"superman-dcu","normal",sampleTime+HOUR);
+console.log("135 render smoke cases passed; hourly boundaries, refresh requests, pinned IDs, dated appearance migration, franchise confinement, rotation and bundle hash passed");})().catch(e=>{console.error(e);process.exitCode=1;});
